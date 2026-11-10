@@ -10,6 +10,7 @@ class DSBadge extends StatelessWidget {
   final Widget? icon;
   final DSBadgeVariant variant;
   final bool isOutlined;
+  final bool isSmall;
 
   const DSBadge({
     super.key,
@@ -17,6 +18,7 @@ class DSBadge extends StatelessWidget {
     this.icon,
     this.variant = DSBadgeVariant.primary,
     this.isOutlined = false,
+    this.isSmall = false,
   });
 
   @override
@@ -25,7 +27,7 @@ class DSBadge extends StatelessWidget {
 
     Color bg;
     Color fg;
-    Color border = Colors.transparent;
+    Color border = AppColors.transparent;
 
     switch (variant) {
       case DSBadgeVariant.primary:
@@ -56,20 +58,20 @@ class DSBadge extends StatelessWidget {
 
     if (isOutlined) {
       border = fg.withValues(alpha: 0.4);
-      bg = Colors.transparent;
+      bg = AppColors.transparent;
     }
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.sm,
-        vertical: AppSpacing.xs - 1,
+      padding: EdgeInsets.symmetric(
+        horizontal: isSmall ? 5.0 : AppSpacing.sm,
+        vertical: isSmall ? 1.0 : AppSpacing.xs - 1,
       ),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(AppSpacing.radiusFull),
-        border: border != Colors.transparent
-            ? Border.all(color: border, width: 1.2)
+        border: border != AppColors.transparent
+            ? Border.all(color: border, width: isSmall ? 0.9 : 1.2)
             : null,
       ),
       child: Row(
@@ -77,10 +79,10 @@ class DSBadge extends StatelessWidget {
         children: [
           if (icon != null) ...[
             IconTheme(
-              data: IconThemeData(size: 12, color: fg),
+              data: IconThemeData(size: isSmall ? 10 : 12, color: fg),
               child: icon!,
             ),
-            const SizedBox(width: 4),
+            SizedBox(width: isSmall ? 3 : 4),
           ],
           Flexible(
             child: Text(
@@ -89,7 +91,7 @@ class DSBadge extends StatelessWidget {
               style: AppTypography.caption.copyWith(
                 color: fg,
                 fontWeight: FontWeight.w600,
-                fontSize: 11,
+                fontSize: isSmall ? 9.5 : 11,
               ),
             ),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Reusable vector-drawn hero illustration component for onboarding & auth screens.
 class DSHeroIllustration extends StatelessWidget {
@@ -8,13 +9,13 @@ class DSHeroIllustration extends StatelessWidget {
   const DSHeroIllustration({
     super.key,
     this.height = 290.0,
-    this.lineColor = const Color(0xFF1E293B),
+    this.lineColor = AppColors.pitchBlack,
   });
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final effectiveLineColor = isDark ? Colors.white : lineColor;
+    final effectiveLineColor = isDark ? AppColors.pureWhite : lineColor;
 
     return SizedBox(
       height: height,
@@ -50,7 +51,7 @@ class _HeroIllustrationPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     final Paint fillPaint = Paint()
-      ..color = Colors.white
+      ..color = AppColors.pureWhite
       ..style = PaintingStyle.fill;
 
     final Paint fillDarkPaint = Paint()

@@ -252,7 +252,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             ),
           ),
           centerTitle: false,
-          backgroundColor: Colors.transparent,
+          backgroundColor: AppColors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           actions: const [],

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Activity Progress Card ("Card 5" / Last progress card from image).
 /// Features top title and a full-width monochrome activity matrix of squares.
@@ -28,7 +29,7 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
         ? null
         : [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.pitchBlack.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -42,7 +43,7 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
         boxShadow: cardShadow,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(22),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/flashcard_item.dart';
 import '../screens/word_definition_screen.dart';
 
@@ -128,7 +129,7 @@ class WordBankItemCard extends StatelessWidget {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                                Icon(Icons.delete_outline, color: AppColors.danger, size: 18),
                                 SizedBox(width: 8),
                                 Text('Delete Word'),
                               ],

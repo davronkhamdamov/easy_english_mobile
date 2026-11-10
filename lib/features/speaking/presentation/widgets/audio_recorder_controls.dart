@@ -55,11 +55,11 @@ class _AudioRecorderControlsState extends State<AudioRecorderControls>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : Colors.white,
+        color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
+            color: AppColors.pitchBlack.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -108,7 +108,7 @@ class _AudioRecorderControlsState extends State<AudioRecorderControls>
               heroTag: 'stop_btn',
               onPressed: widget.onStopRecording,
               backgroundColor: AppColors.danger,
-              child: const Icon(Icons.stop_rounded, size: 40, color: Colors.white),
+              child: const Icon(Icons.stop_rounded, size: 40, color: AppColors.pureWhite),
             ),
           );
         },
@@ -120,7 +120,7 @@ class _AudioRecorderControlsState extends State<AudioRecorderControls>
         heroTag: 'prep_btn',
         onPressed: widget.onStartRecording,
         backgroundColor: AppColors.warning,
-        child: const Icon(Icons.play_arrow_rounded, size: 44, color: Colors.black),
+        child: const Icon(Icons.play_arrow_rounded, size: 44, color: AppColors.pitchBlack),
       );
     }
 
@@ -128,7 +128,7 @@ class _AudioRecorderControlsState extends State<AudioRecorderControls>
       heroTag: 'record_btn',
       onPressed: widget.onStartRecording,
       backgroundColor: AppColors.primary,
-      child: const Icon(Icons.mic_rounded, size: 38, color: Colors.white),
+      child: const Icon(Icons.mic_rounded, size: 38, color: AppColors.pureWhite),
     );
   }
 
@@ -163,7 +163,7 @@ class _AudioRecorderControlsState extends State<AudioRecorderControls>
             label: const Text('Evaluate with AI'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.pureWhite,
             ),
           ),
         ],

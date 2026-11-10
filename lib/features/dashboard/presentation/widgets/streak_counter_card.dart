@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/achievement_motivation.dart';
 
 class StreakCounterCard extends StatelessWidget {
@@ -21,15 +22,15 @@ class StreakCounterCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           gradient: LinearGradient(
             colors: [
-              Colors.orange.shade800.withValues(alpha: 0.85),
-              Colors.deepOrange.shade900.withValues(alpha: 0.95),
+              AppColors.accentOrange.withValues(alpha: 0.85),
+              AppColors.accentOrange.withValues(alpha: 0.95),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.orange.withValues(alpha: 0.3),
+              color: AppColors.accentOrange.withValues(alpha: 0.3),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -47,12 +48,12 @@ class StreakCounterCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
+                        color: AppColors.pureWhite.withValues(alpha: 0.2),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(
                         Icons.local_fire_department,
-                        color: Colors.amberAccent,
+                        color: AppColors.accentAmber,
                         size: 32,
                       ),
                     ),
@@ -63,7 +64,7 @@ class StreakCounterCard extends StatelessWidget {
                         Text(
                           '${streakInfo.streakCount} Day Streak',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.pureWhite,
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 0.5,
@@ -74,7 +75,7 @@ class StreakCounterCard extends StatelessWidget {
                               ? 'Active Today • Keep it up!'
                               : 'Practice today to keep your streak!',
                           style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.85),
+                            color: AppColors.pureWhite.withValues(alpha: 0.85),
                             fontSize: 12,
                           ),
                         ),
@@ -93,27 +94,27 @@ class StreakCounterCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: streakInfo.streakFreezeAvailable
-                          ? Colors.cyan.shade600.withValues(alpha: 0.85)
-                          : Colors.white.withValues(alpha: 0.15),
+                          ? AppColors.accentCyan.withValues(alpha: 0.85)
+                          : AppColors.pureWhite.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
                         color: streakInfo.streakFreezeAvailable
-                            ? Colors.cyanAccent
-                            : Colors.white.withValues(alpha: 0.3),
+                            ? AppColors.accentCyan
+                            : AppColors.pureWhite.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.ac_unit,
-                          color: Colors.cyanAccent,
+                          color: AppColors.accentCyan,
                           size: 16,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${streakInfo.streakFreezeCount} Shield',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.pureWhite,
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
                           ),
@@ -145,33 +146,33 @@ class StreakCounterCard extends StatelessWidget {
     Widget iconChild;
 
     if (info.isFrozen) {
-      bg = Colors.cyan.shade400;
-      iconChild = const Icon(Icons.ac_unit, color: Colors.white, size: 14);
+      bg = AppColors.accentCyan;
+      iconChild = const Icon(Icons.ac_unit, color: AppColors.pureWhite, size: 14);
     } else if (info.isActive) {
-      bg = Colors.amberAccent;
-      iconChild = const Icon(Icons.check, color: Colors.deepOrange, size: 14);
+      bg = AppColors.accentAmber;
+      iconChild = const Icon(Icons.check, color: AppColors.accentOrange, size: 14);
     } else if (info.isFuture) {
-      bg = Colors.white.withValues(alpha: 0.1);
+      bg = AppColors.pureWhite.withValues(alpha: 0.1);
       iconChild = Text(
         info.day[0],
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.5),
+          color: AppColors.pureWhite.withValues(alpha: 0.5),
           fontSize: 11,
         ),
       );
     } else {
-      bg = Colors.black.withValues(alpha: 0.2);
+      bg = AppColors.pitchBlack.withValues(alpha: 0.2);
       iconChild = Text(
         info.day[0],
         style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.7),
+          color: AppColors.pureWhite.withValues(alpha: 0.7),
           fontSize: 11,
         ),
       );
     }
 
     if (info.isToday) {
-      border = Border.all(color: Colors.white, width: 2);
+      border = Border.all(color: AppColors.pureWhite, width: 2);
     }
 
     return Column(
@@ -190,7 +191,7 @@ class StreakCounterCard extends StatelessWidget {
         Text(
           info.day,
           style: TextStyle(
-            color: info.isToday ? Colors.white : Colors.white70,
+            color: info.isToday ? AppColors.pureWhite : AppColors.pureWhite.withValues(alpha: 0.7),
             fontSize: 11,
             fontWeight: info.isToday ? FontWeight.bold : FontWeight.normal,
           ),

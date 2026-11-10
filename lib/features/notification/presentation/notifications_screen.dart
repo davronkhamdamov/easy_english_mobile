@@ -7,8 +7,6 @@ import '../domain/models/notification_item.dart';
 import 'notification_settings_screen.dart';
 
 /// Notifications Screen displaying all app notifications.
-///
-/// TODO: Remove mock notifications data source and replace with live backend API sync.
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -21,7 +19,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   List<NotificationItem> _notifications = [];
   bool _isLoading = true;
-  bool _showMockBanner = true;
 
   @override
   void initState() {
@@ -180,7 +177,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: isDark ? Colors.white24 : Colors.grey.shade300,
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -256,7 +253,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppColors.pureWhite,
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -337,7 +334,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 child: Text(
                   '$_unreadCount',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: AppColors.pureWhite,
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
                   ),
@@ -402,82 +399,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           const SizedBox(width: 4),
         ],
       ),
-      body: Column(
-        children: [
-          // TODO: Remove this mock notification banner when live backend API is connected
-          if (_showMockBanner) _buildMockDataBanner(isDark),
-
-          // Notification Cards List or Empty View
-          Expanded(
-            child: _isLoading
-                ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  )
-                : _notifications.isEmpty
-                    ? _buildEmptyState(isDark)
-                    : RefreshIndicator(
-                        onRefresh: _loadNotifications,
-                        color: AppColors.primary,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
-                          itemCount: _notifications.length,
-                          separatorBuilder: (ctx, index) =>
-                              const SizedBox(height: 8),
-                          itemBuilder: (ctx, index) {
-                            final item = _notifications[index];
-                            return _buildNotificationCard(item, isDark);
-                          },
-                        ),
-                      ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Banner explaining mock notification data status.
-  /// TODO: Remove mock banner widget when backend notifications integration is finished.
-  Widget _buildMockDataBanner(bool isDark) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark
-            ? AppColors.primary.withValues(alpha: 0.12)
-            : AppColors.primaryLight.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline_rounded,
-              color: AppColors.primary, size: 16),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Mock notifications mode. Connect to backend service when ready.',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => setState(() => _showMockBanner = false),
-            child: Icon(
-              Icons.close_rounded,
-              size: 16,
-              color: isDark ? Colors.white60 : Colors.black45,
-            ),
-          ),
-        ],
-      ),
+      body: _isLoading
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            )
+          : _notifications.isEmpty
+              ? _buildEmptyState(isDark)
+              : RefreshIndicator(
+                  onRefresh: _loadNotifications,
+                  color: AppColors.primary,
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 12, vertical: 8),
+                    itemCount: _notifications.length,
+                    separatorBuilder: (ctx, index) =>
+                        const SizedBox(height: 8),
+                    itemBuilder: (ctx, index) {
+                      final item = _notifications[index];
+                      return _buildNotificationCard(item, isDark);
+                    },
+                  ),
+                ),
     );
   }
 
@@ -503,13 +445,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             Text(
               'Delete',
               style: TextStyle(
-                color: Colors.white,
+                color: AppColors.pureWhite,
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
               ),
             ),
             SizedBox(width: 6),
-            Icon(Icons.delete_outline_rounded, color: Colors.white, size: 18),
+            Icon(Icons.delete_outline_rounded, color: AppColors.pureWhite, size: 18),
           ],
         ),
       ),
@@ -527,7 +469,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: item.isRead
-                      ? (isDark ? Colors.white10 : Colors.grey.shade100)
+                      ? (isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant)
                       : AppColors.primary.withValues(alpha: 0.15),
                   child: Icon(
                     item.isRead

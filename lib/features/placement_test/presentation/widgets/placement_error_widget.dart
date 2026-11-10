@@ -51,7 +51,7 @@ class PlacementErrorWidget extends StatelessWidget {
               label: const Text('Retry Connection'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.pureWhite,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 12,

@@ -138,8 +138,8 @@ class _DSShowcaseScreenState extends State<DSShowcaseScreen> {
             backgroundColor: isDark
                 ? AppColors.darkSurface
                 : AppColors.lightSurface,
-            surfaceTintColor: Colors.transparent,
-            shadowColor: Colors.black12,
+            surfaceTintColor: AppColors.transparent,
+            shadowColor: AppColors.pitchBlack.withValues(alpha: 0.12),
             elevation: 2,
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsets.only(
@@ -156,7 +156,7 @@ class _DSShowcaseScreenState extends State<DSShowcaseScreen> {
                     ),
                     child: const Icon(
                       Icons.palette_rounded,
-                      color: Colors.white,
+                      color: AppColors.pureWhite,
                       size: 18,
                     ),
                   ),
@@ -437,7 +437,7 @@ class _DSShowcaseScreenState extends State<DSShowcaseScreen> {
                           const Icon(
                             Icons.arrow_forward_rounded,
                             size: 16,
-                            color: Colors.grey,
+                            color: AppColors.mutedGrey,
                           ),
                         ],
                       ),
@@ -605,7 +605,7 @@ class _DSShowcaseScreenState extends State<DSShowcaseScreen> {
       child: Text(
         label,
         style: AppTypography.caption.copyWith(
-          color: Colors.white,
+          color: AppColors.pureWhite,
           fontWeight: FontWeight.bold,
         ),
       ),

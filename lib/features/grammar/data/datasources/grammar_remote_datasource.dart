@@ -55,7 +55,7 @@ class GrammarRemoteDataSourceImpl implements GrammarRemoteDataSource {
 
   @override
   Future<List<GrammarTopicModel>> fetchRoadmapTopics() async {
-    final response = await _client.get('/api/v1/grammar/topics');
+    final response = await _client.get('/api/v1/grammar/topics/');
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
@@ -71,7 +71,7 @@ class GrammarRemoteDataSourceImpl implements GrammarRemoteDataSource {
 
   @override
   Future<List<GrammarMistakeRecordModel>> fetchMistakeRecords() async {
-    final response = await _client.get('/api/v1/grammar/mistakes');
+    final response = await _client.get('/api/v1/grammar/mistakes/');
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);

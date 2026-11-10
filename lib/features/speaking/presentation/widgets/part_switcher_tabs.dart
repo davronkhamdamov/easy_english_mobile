@@ -43,7 +43,7 @@ class PartSwitcherTabs extends StatelessWidget {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.primary : Colors.transparent,
+                  color: isSelected ? AppColors.primary : AppColors.transparent,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: isSelected
                       ? [
@@ -60,7 +60,7 @@ class PartSwitcherTabs extends StatelessWidget {
                     label,
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: isSelected
-                          ? Colors.white
+                          ? AppColors.pureWhite
                           : (isDark
                               ? AppColors.darkTextSecondary
                               : AppColors.lightTextSecondary),

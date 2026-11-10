@@ -61,18 +61,18 @@ extension DSAlertCalloutTypeMeta on DSAlertCalloutType {
     switch (this) {
       case DSAlertCalloutType.note:
       case DSAlertCalloutType.info:
-        return isDark ? const Color(0xFF60A5FA) : const Color(0xFF2563EB);
+        return AppColors.info;
       case DSAlertCalloutType.tip:
       case DSAlertCalloutType.success:
-        return isDark ? const Color(0xFF34D399) : const Color(0xFF059669);
+        return AppColors.success;
       case DSAlertCalloutType.important:
-        return isDark ? const Color(0xFFA78BFA) : const Color(0xFF7C3AED);
+        return AppColors.accentPurple;
       case DSAlertCalloutType.warning:
-        return isDark ? const Color(0xFFFBBF24) : const Color(0xFFD97706);
+        return AppColors.warning;
       case DSAlertCalloutType.caution:
-        return isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+        return AppColors.danger;
       case DSAlertCalloutType.question:
-        return isDark ? const Color(0xFF38BDF8) : const Color(0xFF0284C7);
+        return AppColors.accentSky;
     }
   }
 
@@ -160,10 +160,84 @@ class DSRichMarkdownThemeData {
     required this.hrColor,
     required this.checkboxActiveColor,
     this.blockSpacing = 14.0,
-    this.listIndent = 14.0,
+    this.listIndent = 24.0,
     this.codeBlockBorderRadius = 12.0,
     this.tableBorderRadius = 10.0,
   });
+
+  DSRichMarkdownThemeData copyWith({
+    TextStyle? p,
+    TextStyle? h1,
+    TextStyle? h2,
+    TextStyle? h3,
+    TextStyle? h4,
+    TextStyle? h5,
+    TextStyle? h6,
+    TextStyle? strong,
+    TextStyle? em,
+    TextStyle? del,
+    TextStyle? a,
+    TextStyle? inlineCode,
+    TextStyle? codeBlock,
+    TextStyle? blockquote,
+    TextStyle? tableHeader,
+    TextStyle? tableBody,
+    Color? codeBlockBackground,
+    Color? codeBlockBorder,
+    Color? codeBlockHeaderBackground,
+    Color? inlineCodeBackground,
+    Color? inlineCodeBorder,
+    Color? highlightBackground,
+    Color? highlightText,
+    Color? blockquoteBorder,
+    Color? blockquoteBackground,
+    Color? tableBorder,
+    Color? tableHeaderBackground,
+    Color? tableAltRowBackground,
+    Color? hrColor,
+    Color? checkboxActiveColor,
+    double? blockSpacing,
+    double? listIndent,
+    double? codeBlockBorderRadius,
+    double? tableBorderRadius,
+  }) {
+    return DSRichMarkdownThemeData(
+      p: p ?? this.p,
+      h1: h1 ?? this.h1,
+      h2: h2 ?? this.h2,
+      h3: h3 ?? this.h3,
+      h4: h4 ?? this.h4,
+      h5: h5 ?? this.h5,
+      h6: h6 ?? this.h6,
+      strong: strong ?? this.strong,
+      em: em ?? this.em,
+      del: del ?? this.del,
+      a: a ?? this.a,
+      inlineCode: inlineCode ?? this.inlineCode,
+      codeBlock: codeBlock ?? this.codeBlock,
+      blockquote: blockquote ?? this.blockquote,
+      tableHeader: tableHeader ?? this.tableHeader,
+      tableBody: tableBody ?? this.tableBody,
+      codeBlockBackground: codeBlockBackground ?? this.codeBlockBackground,
+      codeBlockBorder: codeBlockBorder ?? this.codeBlockBorder,
+      codeBlockHeaderBackground: codeBlockHeaderBackground ?? this.codeBlockHeaderBackground,
+      inlineCodeBackground: inlineCodeBackground ?? this.inlineCodeBackground,
+      inlineCodeBorder: inlineCodeBorder ?? this.inlineCodeBorder,
+      highlightBackground: highlightBackground ?? this.highlightBackground,
+      highlightText: highlightText ?? this.highlightText,
+      blockquoteBorder: blockquoteBorder ?? this.blockquoteBorder,
+      blockquoteBackground: blockquoteBackground ?? this.blockquoteBackground,
+      tableBorder: tableBorder ?? this.tableBorder,
+      tableHeaderBackground: tableHeaderBackground ?? this.tableHeaderBackground,
+      tableAltRowBackground: tableAltRowBackground ?? this.tableAltRowBackground,
+      hrColor: hrColor ?? this.hrColor,
+      checkboxActiveColor: checkboxActiveColor ?? this.checkboxActiveColor,
+      blockSpacing: blockSpacing ?? this.blockSpacing,
+      listIndent: listIndent ?? this.listIndent,
+      codeBlockBorderRadius: codeBlockBorderRadius ?? this.codeBlockBorderRadius,
+      tableBorderRadius: tableBorderRadius ?? this.tableBorderRadius,
+    );
+  }
 
   factory DSRichMarkdownThemeData.light({
     Color? primaryColor,
@@ -233,16 +307,18 @@ class DSRichMarkdownThemeData {
         decoration: TextDecoration.underline,
       ),
       inlineCode: TextStyle(
-        fontFamily: 'Courier',
-        fontSize: baseFontSize * 0.88,
+        fontFamily: 'monospace',
+        fontFamilyFallback: const ['SF Mono', 'Menlo', 'Monaco', 'Courier'],
+        fontSize: baseFontSize * 0.80,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFFC026D3),
+        letterSpacing: -0.3,
+        color: AppColors.accentPink,
       ),
       codeBlock: TextStyle(
         fontFamily: 'Courier',
         fontSize: baseFontSize * 0.88,
         height: 1.5,
-        color: const Color(0xFF1E293B),
+        color: AppColors.pitchBlack,
       ),
       blockquote: TextStyle(
         fontSize: baseFontSize,
@@ -259,19 +335,19 @@ class DSRichMarkdownThemeData {
         fontSize: baseFontSize * 0.88,
         color: textPrimary,
       ),
-      codeBlockBackground: const Color(0xFFF1F5F9),
-      codeBlockBorder: const Color(0xFFCBD5E1),
-      codeBlockHeaderBackground: const Color(0xFFE2E8F0),
-      inlineCodeBackground: const Color(0xFFFDF4FF),
-      inlineCodeBorder: const Color(0xFFF0ABFC),
-      highlightBackground: const Color(0xFFFEF08A),
-      highlightText: const Color(0xFF854D0E),
+      codeBlockBackground: AppColors.lightSurfaceVariant,
+      codeBlockBorder: AppColors.lightBorder,
+      codeBlockHeaderBackground: AppColors.lightGrey,
+      inlineCodeBackground: AppColors.lightSurfaceVariant,
+      inlineCodeBorder: AppColors.lightBorder,
+      highlightBackground: AppColors.warningLight,
+      highlightText: AppColors.warning,
       blockquoteBorder: primary,
       blockquoteBackground: primary.withValues(alpha: 0.05),
-      tableBorder: const Color(0xFFE2E8F0),
-      tableHeaderBackground: const Color(0xFFF8FAFC),
-      tableAltRowBackground: const Color(0xFFF8FAFC),
-      hrColor: const Color(0xFFE2E8F0),
+      tableBorder: AppColors.lightBorder,
+      tableHeaderBackground: AppColors.lightSurface,
+      tableAltRowBackground: AppColors.lightSurface,
+      hrColor: AppColors.lightBorder,
       checkboxActiveColor: primary,
     );
   }
@@ -339,21 +415,23 @@ class DSRichMarkdownThemeData {
         color: textSecondary,
       ),
       a: TextStyle(
-        color: const Color(0xFF60A5FA),
+        color: AppColors.info,
         fontWeight: FontWeight.w600,
         decoration: TextDecoration.underline,
       ),
       inlineCode: TextStyle(
-        fontFamily: 'Courier',
-        fontSize: baseFontSize * 0.88,
+        fontFamily: 'monospace',
+        fontFamilyFallback: const ['SF Mono', 'Menlo', 'Monaco', 'Courier'],
+        fontSize: baseFontSize * 0.80,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFFF472B6),
+        letterSpacing: -0.3,
+        color: AppColors.accentPink,
       ),
       codeBlock: TextStyle(
         fontFamily: 'Courier',
         fontSize: baseFontSize * 0.88,
         height: 1.5,
-        color: const Color(0xFFE2E8F0),
+        color: AppColors.lightGrey,
       ),
       blockquote: TextStyle(
         fontSize: baseFontSize,
@@ -370,19 +448,19 @@ class DSRichMarkdownThemeData {
         fontSize: baseFontSize * 0.88,
         color: textPrimary,
       ),
-      codeBlockBackground: const Color(0xFF1E2638),
-      codeBlockBorder: const Color(0xFF334155),
-      codeBlockHeaderBackground: const Color(0xFF161A26),
-      inlineCodeBackground: const Color(0xFF3B1D36),
-      inlineCodeBorder: const Color(0xFF831843),
+      codeBlockBackground: AppColors.darkSurfaceVariant,
+      codeBlockBorder: AppColors.darkBorder,
+      codeBlockHeaderBackground: AppColors.obsidianDark,
+      inlineCodeBackground: AppColors.darkSurfaceVariant,
+      inlineCodeBorder: AppColors.darkBorder,
       highlightBackground: AppColors.warning.withValues(alpha: 0.35),
-      highlightText: const Color(0xFFFDE68A),
+      highlightText: AppColors.warningLight,
       blockquoteBorder: primary,
       blockquoteBackground: primary.withValues(alpha: 0.1),
-      tableBorder: const Color(0xFF334155),
-      tableHeaderBackground: const Color(0xFF1E293B),
-      tableAltRowBackground: const Color(0xFF131A29),
-      hrColor: const Color(0xFF334155),
+      tableBorder: AppColors.darkBorder,
+      tableHeaderBackground: AppColors.darkSurfaceVariant,
+      tableAltRowBackground: AppColors.darkSurface,
+      hrColor: AppColors.darkBorder,
       checkboxActiveColor: primary,
     );
   }

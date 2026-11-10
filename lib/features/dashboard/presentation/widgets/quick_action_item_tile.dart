@@ -38,7 +38,7 @@ class QuickActionItemTile extends StatelessWidget {
         primaryAccent.withValues(alpha: isDark ? 0.28 : 0.18);
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -62,7 +62,7 @@ class QuickActionItemTile extends StatelessWidget {
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: (isDark ? Colors.black : primaryAccent).withValues(
+                      color: (isDark ? AppColors.pitchBlack : primaryAccent).withValues(
                         alpha: isDark ? 0.25 : 0.06,
                       ),
                       blurRadius: 6,

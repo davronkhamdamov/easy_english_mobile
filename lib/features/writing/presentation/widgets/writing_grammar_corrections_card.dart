@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/writing_evaluation.dart';
 
 class WritingGrammarCorrectionsCard extends StatelessWidget {
@@ -12,11 +13,12 @@ class WritingGrammarCorrectionsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (corrections.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ExpansionTile(
-        leading: const Icon(Icons.spellcheck, color: Colors.redAccent),
+        leading: const Icon(Icons.spellcheck, color: AppColors.danger),
         title: Text(
           'Grammar & Spelling Corrections (${corrections.length})',
           style: const TextStyle(fontWeight: FontWeight.bold),
@@ -27,16 +29,16 @@ class WritingGrammarCorrectionsCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.05),
+                color: AppColors.danger.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.red.withValues(alpha: 0.2)),
+                border: Border.all(color: AppColors.danger.withValues(alpha: 0.25)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      const Text('Original: ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.red)),
+                      const Text('Original: ', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.danger)),
                       Expanded(
                         child: Text(
                           corr.original,
@@ -49,11 +51,11 @@ class WritingGrammarCorrectionsCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Text('Corrected: ', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
+                        const Text('Corrected: ', style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.success)),
                         Expanded(
                           child: Text(
                             corr.corrected,
-                            style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green),
+                            style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.success),
                           ),
                         ),
                       ],
@@ -63,7 +65,10 @@ class WritingGrammarCorrectionsCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       corr.explanation,
-                      style: const TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ],

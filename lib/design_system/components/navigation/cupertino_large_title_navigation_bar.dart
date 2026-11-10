@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// A complete, self-contained iOS view demonstrating Apple HIG-compliant
 /// collapsible Large Title navigation bar using pure [CupertinoPageScaffold]
@@ -157,7 +158,7 @@ class CupertinoSettingsScreen extends StatelessWidget {
             child: Icon(
               icon,
               size: 18,
-              color: CupertinoColors.white,
+              color: AppColors.pureWhite,
             ),
           ),
           const SizedBox(width: 12),

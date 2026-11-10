@@ -66,40 +66,49 @@ class _GrammarMistakesScreenState extends State<GrammarMistakesScreen> {
           ),
         ],
       ),
-      body: isLoading
+      body: isLoading && mistakes.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : errorMessage != null
+          : errorMessage != null && mistakes.isEmpty
               ? GrammarErrorWidget(
                   errorMessage: errorMessage,
                   onRetry: () => _provider.loadMistakes(),
                 )
-              : mistakes.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.check_circle_outline_rounded, size: 48, color: theme.colorScheme.outline),
-                          const SizedBox(height: 12),
-                          Text('No grammar mistakes logged!', style: theme.textTheme.bodyLarge),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: () => _provider.loadMistakes(),
-                            child: const Text('Refresh'),
+              : RefreshIndicator(
+                  color: theme.colorScheme.primary,
+                  backgroundColor: theme.colorScheme.surface,
+                  onRefresh: () => _provider.loadMistakes(),
+                  child: mistakes.isEmpty
+                      ? Center(
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.check_circle_outline_rounded, size: 48, color: theme.colorScheme.outline),
+                                const SizedBox(height: 12),
+                                Text('No grammar mistakes logged!', style: theme.textTheme.bodyLarge),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () => _provider.loadMistakes(),
+                                  child: const Text('Refresh'),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 24, top: 8),
-                      itemCount: mistakes.length,
-                      itemBuilder: (context, index) {
-                        final item = mistakes[index];
-                        return MistakeRecordCard(
-                          mistake: item,
-                          onRetry: () => _retryMistake(item),
-                        );
-                      },
-                    ),
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(bottom: 24, top: 8),
+                          itemCount: mistakes.length,
+                          itemBuilder: (context, index) {
+                            final item = mistakes[index];
+                            return MistakeRecordCard(
+                              mistake: item,
+                              onRetry: () => _retryMistake(item),
+                            );
+                          },
+                        ),
+                ),
     );
   }
 }

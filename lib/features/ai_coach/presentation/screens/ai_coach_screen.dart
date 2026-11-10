@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../di/ai_coach_di.dart';
 import '../providers/ai_coach_provider.dart';
 import '../widgets/ai_coach_error_widget.dart';
@@ -55,7 +56,7 @@ class _AICoachScreenState extends State<AICoachScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         title: Text(
           'AI Personal Coach',
           style: theme.textTheme.titleLarge?.copyWith(

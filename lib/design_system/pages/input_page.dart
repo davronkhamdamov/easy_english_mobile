@@ -192,7 +192,7 @@ class _DSInputPageState extends State<DSInputPage> {
                     selectedColor: AppColors.primary,
                     labelStyle: TextStyle(
                       color: isSelected
-                          ? Colors.white
+                          ? AppColors.pureWhite
                           : (isDark
                                 ? AppColors.darkTextPrimary
                                 : AppColors.lightTextPrimary),
@@ -398,7 +398,7 @@ DSInput(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF0F172A) : const Color(0xFF1E293B),
+            color: isDark ? AppColors.darkSurface : AppColors.darkSurfaceVariant,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
           ),
@@ -407,7 +407,7 @@ DSInput(
             style: const TextStyle(
               fontFamily: 'monospace',
               fontSize: 14,
-              color: Color(0xFF38BDF8),
+              color: AppColors.accentSky,
               height: 1.5,
             ),
           ),
@@ -591,7 +591,7 @@ DSInput(
                           p['default']!,
                           style: const TextStyle(
                             fontFamily: 'monospace',
-                            color: Colors.grey,
+                            color: AppColors.mutedGrey,
                           ),
                         ),
                       ),

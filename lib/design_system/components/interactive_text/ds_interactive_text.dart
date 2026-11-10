@@ -204,7 +204,7 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) {
         return Padding(
           padding: EdgeInsets.only(
@@ -279,12 +279,13 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
         : (spaceBelow - 16.0).clamp(160.0, 480.0);
 
     // Horizontal positioning clamped inside screen
-    double left = (wordOffset.dx + wordSize.width / 2) - (popoverWidth / 2);
-    left = left.clamp(16.0, screenSize.width - popoverWidth - 16.0);
-
-    // Calculate relative arrow offset (0.0 to 1.0)
+    const double minMargin = 10.0;
     final wordCenterGlobalX = wordOffset.dx + wordSize.width / 2;
-    final arrowOffset = ((wordCenterGlobalX - left) / popoverWidth).clamp(0.08, 0.92);
+    double left = wordCenterGlobalX - (popoverWidth / 2);
+    left = left.clamp(minMargin, (screenSize.width - popoverWidth - minMargin).clamp(minMargin, double.infinity));
+
+    final double arrowX = (wordCenterGlobalX - left).clamp(18.0, popoverWidth - 18.0);
+    final double arrowOffset = (arrowX / popoverWidth).clamp(0.06, 0.94);
 
     _currentOverlay = OverlayEntry(
       builder: (context) {
@@ -296,7 +297,7 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
                 behavior: HitTestBehavior.translucent,
                 onTap: _removeOverlay,
                 child: Container(
-                  color: Colors.black.withValues(alpha: 0.15),
+                  color: AppColors.pitchBlack.withValues(alpha: 0.15),
                 ),
               ),
             ),
@@ -304,9 +305,9 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
             // Floating Dropdown Card with Animation
             Positioned(
               left: left,
-              top: placeAbove ? null : (wordOffset.dy + wordSize.height + 4.0),
+              top: placeAbove ? null : (wordOffset.dy + wordSize.height + 7.0),
               bottom: placeAbove
-                  ? ((screenSize.height - wordOffset.dy) + 4.0)
+                  ? ((screenSize.height - wordOffset.dy) + 7.0)
                   : null,
               child: TweenAnimationBuilder<double>(
                 duration: const Duration(milliseconds: 200),
@@ -317,9 +318,10 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
                     opacity: ((scale - 0.85) / 0.15).clamp(0.0, 1.0),
                     child: Transform.scale(
                       scale: scale,
-                      alignment: placeAbove
-                          ? Alignment.bottomCenter
-                          : Alignment.topCenter,
+                      alignment: Alignment(
+                        (arrowX / popoverWidth) * 2 - 1,
+                        placeAbove ? 1.0 : -1.0,
+                      ),
                       child: child,
                     ),
                   );
@@ -335,6 +337,7 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
                         maxHeight: availableHeight,
                         isArrowPointingDown: placeAbove,
                         arrowOffset: arrowOffset,
+                        arrowX: arrowX,
                         onClose: _removeOverlay,
                       );
                     }
@@ -354,6 +357,7 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
                       maxHeight: availableHeight,
                       isArrowPointingDown: placeAbove,
                       arrowOffset: arrowOffset,
+                      arrowX: arrowX,
                       onClose: _removeOverlay,
                       onSaveToggle: (saved) =>
                           widget.onWordSaved?.call(state.info!, saved),
@@ -478,7 +482,7 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
         );
 
     final activeColor = widget.activeWordColor ??
-        (isDark ? const Color(0xFF60A5FA) : AppColors.primary);
+        (isDark ? AppColors.info : AppColors.primary);
     final searchKeywords = _extractSearchKeywords();
     final cleanText =
         widget.text.replaceAll('<mark>', '').replaceAll('</mark>', '');
@@ -592,7 +596,7 @@ class _InteractiveWordChipState extends State<_InteractiveWordChip> {
       fontWeight = FontWeight.w700;
     } else if (widget.isSearchHighlighted) {
       textColor = widget.searchHighlightColor ??
-          (widget.isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E));
+          (widget.isDark ? AppColors.warningLight : AppColors.warning);
       fontWeight = FontWeight.w700;
     } else if (_isHovered) {
       textColor = widget.activeColor;
@@ -628,13 +632,13 @@ class _InteractiveWordChipState extends State<_InteractiveWordChip> {
       containerDecoration = BoxDecoration(
         color: widget.searchHighlightBackgroundColor ??
             (widget.isDark
-                ? const Color(0xFF78350F).withValues(alpha: 0.5)
-                : const Color(0xFFFEF3C7)),
+                ? AppColors.warning.withValues(alpha: 0.25)
+                : AppColors.warningLight),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: widget.isDark
-              ? const Color(0xFFF59E0B).withValues(alpha: 0.6)
-              : const Color(0xFFF59E0B),
+              ? AppColors.warning.withValues(alpha: 0.6)
+              : AppColors.warning,
           width: 1.2,
         ),
       );

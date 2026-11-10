@@ -16,7 +16,6 @@ class GrammarArticleData {
   final String title;
   final String category;
   final String cefrLevel;
-  final String readTime;
   final String markdownContent;
   final List<GrammarQuizQuestion> quizQuestions;
 
@@ -25,7 +24,6 @@ class GrammarArticleData {
     required this.title,
     required this.category,
     required this.cefrLevel,
-    required this.readTime,
     required this.markdownContent,
     required this.quizQuestions,
   });
@@ -71,7 +69,6 @@ class _GrammarArticleScreenState extends State<GrammarArticleScreen> {
       title: 'English Articles: A, An, The & Zero Article',
       category: 'Determiners & Nouns',
       cefrLevel: 'A2 - B2',
-      readTime: '5 min read',
       markdownContent: '''# 📚 Master English Articles: A, An, The & Zero Article
 
 Articles are among the most frequent words in English, yet they present continuous hurdles for second-language learners. Understanding when to specify with **the**, generalize with **a/an**, or omit articles entirely is crucial for achieving high accuracy in academic writing and IELTS Band 7.0+.
@@ -194,7 +191,6 @@ The **Zero Article** (omission of an article) is applied in generalized academic
       title: 'Conditional Sentences: Zero to 3rd & Mixed',
       category: 'Complex Sentences',
       cefrLevel: 'B1 - C1',
-      readTime: '6 min read',
       markdownContent: '''# ⚡ Conditional Sentences: From Zero to Mixed
 
 Conditional clauses express hypothetical scenarios, cause-effect relationships, and speculative reasoning in formal English.
@@ -240,7 +236,7 @@ Conditional clauses express hypothetical scenarios, cause-effect relationships, 
             'Had we recognize the warning signs, we would have mitigated the risks.',
           ],
           correctIndex: 0,
-          explanation: '"Had we recognized..." is the correct inverted third conditional form replacing "If we had recognized...".',
+          explanation: '> [!IMPORTANT] Inverted Third Conditional\n> ==Had we recognized...== is the correct inverted third conditional form replacing *If we had recognized...*.',
         ),
       ],
     ),
@@ -249,7 +245,6 @@ Conditional clauses express hypothetical scenarios, cause-effect relationships, 
       title: 'Subject-Verb Agreement: Advanced Diagnostics',
       category: 'Syntax & Accuracy',
       cefrLevel: 'B1 - B2',
-      readTime: '4 min read',
       markdownContent: '''# 🔍 Subject-Verb Agreement Rules & Pitfalls
 
 Subject-verb agreement seems straightforward, yet intervening prepositional phrases and collective nouns frequently trigger errors.
@@ -298,7 +293,6 @@ The verb agrees with the **core subject**, *not* with the noun in the prepositio
       title: 'Relative & Noun Clauses: Cohesion & Band 8+ Structures',
       category: 'Complex Sentences',
       cefrLevel: 'B2 - C1',
-      readTime: '5 min read',
       markdownContent: '''# 🔗 Relative & Noun Clauses in Academic Writing
 
 Relative clauses and noun clauses allow you to combine ideas efficiently, eliminating choppy short sentences and showcasing complex grammar.
@@ -350,7 +344,6 @@ To make your academic sentences more concise, reduce relative clauses to present
       title: 'Passive Voice Mastery: Academic Reporting & Impersonal Style',
       category: 'Academic Style',
       cefrLevel: 'B2 - C1',
-      readTime: '5 min read',
       markdownContent: '''# 🧪 Passive Voice for Academic & Scientific Writing
 
 In scientific and academic discourse, the **action or result** is often more significant than the agent who performed it. Passive voice creates an objective, impersonal tone essential for IELTS Task 1 and Task 2.
@@ -501,7 +494,6 @@ When presenting opinions, theories, or general consensus without attributing to 
       title: topic.title,
       category: topic.category,
       cefrLevel: topic.cefrLevel,
-      readTime: topic.readTime,
       markdownContent: content,
       quizQuestions: topic.exercises.map((e) {
         final corrIdx = e.options.indexWhere(
@@ -645,8 +637,8 @@ When presenting opinions, theories, or general consensus without attributing to 
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF1E2638), const Color(0xFF161A26)]
-              : [const Color(0xFFEBF3FF), const Color(0xFFF3F7FF)],
+              ? [AppColors.darkSurfaceVariant, AppColors.darkSurface]
+              : [AppColors.lightSurfaceVariant, AppColors.lightSurface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -668,21 +660,6 @@ When presenting opinions, theories, or general consensus without attributing to 
               DSBadge(
                 label: _selectedArticle.category,
                 variant: DSBadgeVariant.neutral,
-              ),
-              const Spacer(),
-              Icon(
-                Icons.schedule_rounded,
-                size: 15,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                _selectedArticle.readTime,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-                ),
               ),
             ],
           ),
@@ -746,7 +723,7 @@ When presenting opinions, theories, or general consensus without attributing to 
             margin: const EdgeInsets.only(bottom: 16),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF13151B) : const Color(0xFFF8FAFD),
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -755,13 +732,24 @@ When presenting opinions, theories, or general consensus without attributing to 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${qIndex + 1}. ${q.question}',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                  ),
+                DSRichMarkdown(
+                  '**${qIndex + 1}.** ${q.question}',
+                  shrinkWrap: true,
+                  enableInteractiveWordLookup: _enableWordLookup,
+                  themeData: (isDark
+                          ? DSRichMarkdownThemeData.dark(baseFontSize: 14.0)
+                          : DSRichMarkdownThemeData.light(baseFontSize: 14.0))
+                      .copyWith(
+                        blockSpacing: 2.0,
+                        p: (isDark
+                                ? DSRichMarkdownThemeData.dark(baseFontSize: 14.0)
+                                : DSRichMarkdownThemeData.light(baseFontSize: 14.0))
+                            .p
+                            .copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                            ),
+                      ),
                 ),
                 const SizedBox(height: 10),
                 ...List.generate(q.options.length, (optIndex) {
@@ -770,7 +758,7 @@ When presenting opinions, theories, or general consensus without attributing to 
                   final isCorrect = optIndex == q.correctIndex;
 
                   Color itemBorder = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-                  Color itemBg = Colors.transparent;
+                  Color itemBg = AppColors.transparent;
 
                   if (isAnswered) {
                     if (isCorrect) {
@@ -819,23 +807,36 @@ When presenting opinions, theories, or general consensus without attributing to 
                               ),
                               color: isAnswered && isCorrect
                                   ? AppColors.success
-                                  : (isSelected ? AppColors.primary : Colors.transparent),
+                                  : (isSelected ? AppColors.primary : AppColors.transparent),
                             ),
                             child: isAnswered && isCorrect
-                                ? const Icon(Icons.check, size: 14, color: Colors.white)
+                                ? const Icon(Icons.check, size: 14, color: AppColors.pureWhite)
                                 : (isSelected
-                                    ? const Icon(Icons.circle, size: 10, color: Colors.white)
+                                    ? const Icon(Icons.circle, size: 10, color: AppColors.pureWhite)
                                     : null),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              optionText,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isDark
-                                    ? AppColors.darkTextPrimary
-                                    : AppColors.lightTextPrimary,
+                            child: IgnorePointer(
+                              child: DSRichMarkdown(
+                                optionText,
+                                shrinkWrap: true,
+                                enableInteractiveWordLookup: false,
+                                themeData: (isDark
+                                        ? DSRichMarkdownThemeData.dark(baseFontSize: 13.0)
+                                        : DSRichMarkdownThemeData.light(baseFontSize: 13.0))
+                                    .copyWith(
+                                      blockSpacing: 2.0,
+                                      p: (isDark
+                                              ? DSRichMarkdownThemeData.dark(baseFontSize: 13.0)
+                                              : DSRichMarkdownThemeData.light(baseFontSize: 13.0))
+                                          .p
+                                          .copyWith(
+                                            color: isDark
+                                                ? AppColors.darkTextPrimary
+                                                : AppColors.lightTextPrimary,
+                                          ),
+                                    ),
                               ),
                             ),
                           ),
@@ -846,41 +847,63 @@ When presenting opinions, theories, or general consensus without attributing to 
                 }),
                 if (isAnswered) ...[
                   const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: selectedOption == q.correctIndex
-                          ? AppColors.success.withValues(alpha: 0.1)
-                          : AppColors.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          selectedOption == q.correctIndex
-                              ? Icons.check_circle_outline_rounded
-                              : Icons.info_outline_rounded,
-                          size: 16,
-                          color: selectedOption == q.correctIndex
-                              ? AppColors.success
-                              : AppColors.danger,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            q.explanation,
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary,
+                  if (q.explanation.trimLeft().startsWith('>'))
+                    DSRichMarkdown(
+                      q.explanation,
+                      shrinkWrap: true,
+                      enableInteractiveWordLookup: _enableWordLookup,
+                      themeData: (isDark
+                              ? DSRichMarkdownThemeData.dark(baseFontSize: 13.0)
+                              : DSRichMarkdownThemeData.light(baseFontSize: 13.0))
+                          .copyWith(blockSpacing: 4.0),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: selectedOption == q.correctIndex
+                            ? AppColors.success.withValues(alpha: 0.1)
+                            : AppColors.danger.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            selectedOption == q.correctIndex
+                                ? Icons.check_circle_outline_rounded
+                                : Icons.info_outline_rounded,
+                            size: 16,
+                            color: selectedOption == q.correctIndex
+                                ? AppColors.success
+                                : AppColors.danger,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: DSRichMarkdown(
+                              q.explanation,
+                              shrinkWrap: true,
+                              enableInteractiveWordLookup: _enableWordLookup,
+                              themeData: (isDark
+                                      ? DSRichMarkdownThemeData.dark(baseFontSize: 12.5)
+                                      : DSRichMarkdownThemeData.light(baseFontSize: 12.5))
+                                  .copyWith(
+                                    blockSpacing: 4.0,
+                                    p: (isDark
+                                            ? DSRichMarkdownThemeData.dark(baseFontSize: 12.5)
+                                            : DSRichMarkdownThemeData.light(baseFontSize: 12.5))
+                                        .p
+                                        .copyWith(
+                                          color: isDark
+                                              ? AppColors.darkTextPrimary
+                                              : AppColors.lightTextPrimary,
+                                        ),
+                                  ),
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
                 ],
               ],
             ),

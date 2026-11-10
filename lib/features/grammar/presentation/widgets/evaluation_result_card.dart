@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../domain/entities/grammar_evaluation.dart';
 
@@ -19,7 +20,7 @@ class EvaluationResultCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(vertical: 12),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 3,
-      color: isCorrect ? Colors.green.shade50 : Colors.red.shade50,
+      color: isCorrect ? AppColors.successLight : AppColors.dangerLight,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
@@ -28,10 +29,10 @@ class EvaluationResultCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: isCorrect ? Colors.green : Colors.red,
+                  backgroundColor: isCorrect ? AppColors.success : AppColors.danger,
                   child: Icon(
                     isCorrect ? Icons.check_rounded : Icons.close_rounded,
-                    color: Colors.white,
+                    color: AppColors.pureWhite,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -43,14 +44,14 @@ class EvaluationResultCard extends StatelessWidget {
                         isCorrect ? 'Grammatically Correct!' : 'Error Detected',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: isCorrect ? Colors.green.shade900 : Colors.red.shade900,
+                          color: isCorrect ? AppColors.accentGreenDark : AppColors.dangerHover,
                         ),
                       ),
                       if (evaluation.errorType.isNotEmpty)
                         Text(
                           'Category: ${evaluation.errorType}',
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: isCorrect ? Colors.green.shade700 : Colors.red.shade700,
+                            color: isCorrect ? AppColors.accentGreenDark : AppColors.dangerHover,
                           ),
                         ),
                     ],
@@ -59,14 +60,14 @@ class EvaluationResultCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isCorrect ? Colors.green.shade200 : Colors.red.shade200,
+                    color: isCorrect ? AppColors.accentGreenLight : AppColors.dangerLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     'Score: ${evaluation.score}/100',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: isCorrect ? Colors.green.shade900 : Colors.red.shade900,
+                      color: isCorrect ? AppColors.accentGreenDark : AppColors.dangerHover,
                     ),
                   ),
                 ),
@@ -76,12 +77,12 @@ class EvaluationResultCard extends StatelessWidget {
             const Divider(),
             const SizedBox(height: 8),
             Text('Original Sentence:', style: theme.textTheme.labelSmall),
-            Text(evaluation.originalSentence, style: const TextStyle(decoration: TextDecoration.lineThrough, color: Colors.grey)),
+            Text(evaluation.originalSentence, style: const TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.mutedGrey)),
             const SizedBox(height: 8),
             Text('Corrected Sentence:', style: theme.textTheme.labelSmall),
             Text(
               evaluation.correctedSentence,
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade800, fontSize: 16),
+              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentGreenDark, fontSize: 16),
             ),
             if (evaluation.explanation.isNotEmpty) ...[
               const SizedBox(height: 12),
@@ -89,7 +90,7 @@ class EvaluationResultCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.8),
+                  color: AppColors.pureWhite.withValues(alpha: 0.8),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(

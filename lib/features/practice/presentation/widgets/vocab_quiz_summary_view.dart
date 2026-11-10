@@ -69,7 +69,7 @@ class VocabQuizSummaryView extends StatelessWidget {
               shape: BoxShape.circle,
               color: isDark
                   ? AppColors.primary.withValues(alpha: 0.2)
-                  : const Color(0xFFEEF2FF),
+                  : AppColors.lightSurfaceVariant,
               border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.4),
                 width: 2,
@@ -108,7 +108,7 @@ class VocabQuizSummaryView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1B1D24) : Colors.white,
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               border: Border.all(
                 color: isDark
@@ -117,7 +117,7 @@ class VocabQuizSummaryView extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+                  color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.25 : 0.05),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -205,7 +205,7 @@ class VocabQuizSummaryView extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF16181F) : const Color(0xFFF9FAFD),
+                color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isCorrect

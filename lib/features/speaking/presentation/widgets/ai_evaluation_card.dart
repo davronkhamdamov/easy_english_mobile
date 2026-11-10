@@ -15,7 +15,7 @@ class AIEvaluationCard extends StatelessWidget {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      color: isDark ? AppColors.darkSurface : Colors.white,
+      color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
       child: Padding(
         padding: const EdgeInsets.all(20.0),
         child: Column(
@@ -63,7 +63,7 @@ class AIEvaluationCard extends StatelessWidget {
           ),
           child: Text(
             'Band ${evaluation.overallScore.toStringAsFixed(1)}',
-            style: theme.textTheme.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
+            style: theme.textTheme.titleMedium?.copyWith(color: AppColors.pureWhite, fontWeight: FontWeight.bold),
           ),
         ),
       ],

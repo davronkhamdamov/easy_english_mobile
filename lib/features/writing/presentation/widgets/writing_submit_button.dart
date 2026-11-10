@@ -20,7 +20,7 @@ class WritingSubmitButton extends StatelessWidget {
       child: ElevatedButton.icon(
         style: ElevatedButton.styleFrom(
           backgroundColor: theme.colorScheme.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: theme.colorScheme.onPrimary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -28,12 +28,12 @@ class WritingSubmitButton extends StatelessWidget {
         ),
         onPressed: isEvaluating ? null : onPressed,
         icon: isEvaluating
-            ? const SizedBox(
+            ? SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.onPrimary),
                 ),
               )
             : const Icon(Icons.auto_awesome),

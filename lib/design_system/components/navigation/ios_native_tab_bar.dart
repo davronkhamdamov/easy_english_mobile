@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart' show Theme;
 import 'package:flutter/services.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Navigation item model for [IosNativeTabBar].
 class IosNavItem {
@@ -46,10 +47,11 @@ class IosNativeTabBar extends StatelessWidget implements PreferredSizeWidget {
         Brightness.dark;
 
     final barBg = backgroundColor ??
-        (isDark ? const Color(0xCC1D1D1F) : const Color(0xCCF9F9F9));
+        (isDark ? AppColors.darkGlassBackground : AppColors.lightGlassBackground);
 
-    final activeCl = activeColor ?? CupertinoColors.activeBlue;
-    final inactiveCl = inactiveColor ?? const Color(0xFF8E8E93);
+    final activeCl = activeColor ?? AppColors.primary;
+    final inactiveCl = inactiveColor ??
+        (isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted);
 
     return CupertinoTabBar(
       currentIndex: currentIndex,
@@ -64,8 +66,8 @@ class IosNativeTabBar extends StatelessWidget implements PreferredSizeWidget {
       border: Border(
         top: BorderSide(
           color: isDark
-              ? const Color(0x33FFFFFF)
-              : const Color(0x33000000),
+              ? AppColors.pureWhite.withValues(alpha: 0.2)
+              : AppColors.pitchBlack.withValues(alpha: 0.2),
           width: 0.0,
         ),
       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/services/review_rating.dart';
 
 class FlashcardRatingButtons extends StatelessWidget {
@@ -17,7 +18,7 @@ class FlashcardRatingButtons extends StatelessWidget {
           child: _buildButton(
             context,
             rating: ReviewRating.again,
-            color: Colors.red,
+            color: AppColors.danger,
           ),
         ),
         const SizedBox(width: 8),
@@ -25,7 +26,7 @@ class FlashcardRatingButtons extends StatelessWidget {
           child: _buildButton(
             context,
             rating: ReviewRating.hard,
-            color: Colors.amber.shade700,
+            color: AppColors.warning,
           ),
         ),
         const SizedBox(width: 8),
@@ -33,7 +34,7 @@ class FlashcardRatingButtons extends StatelessWidget {
           child: _buildButton(
             context,
             rating: ReviewRating.good,
-            color: Colors.blue,
+            color: AppColors.info,
           ),
         ),
         const SizedBox(width: 8),
@@ -41,7 +42,7 @@ class FlashcardRatingButtons extends StatelessWidget {
           child: _buildButton(
             context,
             rating: ReviewRating.easy,
-            color: Colors.green,
+            color: AppColors.success,
           ),
         ),
       ],

@@ -64,7 +64,7 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
               Navigator.of(ctx).pop();
               _provider.submitTest();
             },
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.pureWhite),
             child: const Text('Submit Test'),
           ),
         ],
@@ -158,9 +158,9 @@ class _PlacementTestScreenState extends State<PlacementTestScreen> {
           const Spacer(),
           ElevatedButton.icon(
             onPressed: _provider.isSubmitting ? null : () => isLast ? _showSubmitConfirmationDialog() : _provider.nextQuestion(),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: AppColors.pureWhite, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12)),
             icon: _provider.isSubmitting
-                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.pureWhite))
                 : Icon(isLast ? Icons.check_circle_outline : Icons.arrow_forward),
             label: Text(isLast ? 'Submit Test' : 'Next Question'),
           ),

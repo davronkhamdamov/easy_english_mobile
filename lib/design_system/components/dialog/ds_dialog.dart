@@ -87,7 +87,7 @@ class DSDialog extends StatelessWidget {
                 boxShadow: AppShadows.lg(isDark),
               ),
               child: Material(
-                color: Colors.transparent,
+                color: AppColors.transparent,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [

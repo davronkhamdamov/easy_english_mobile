@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/writing_evaluation.dart';
 
 class WritingCriterionRow extends StatelessWidget {
@@ -12,10 +13,10 @@ class WritingCriterionRow extends StatelessWidget {
   });
 
   Color _getScoreColor(double score) {
-    if (score >= 8.0) return Colors.green;
-    if (score >= 7.0) return Colors.teal;
-    if (score >= 6.0) return Colors.orange;
-    return Colors.red;
+    if (score >= 7.5) return AppColors.success;
+    if (score >= 6.5) return AppColors.accentGreen;
+    if (score >= 5.5) return AppColors.warning;
+    return AppColors.danger;
   }
 
   @override
@@ -44,7 +45,7 @@ class WritingCriterionRow extends StatelessWidget {
           child: LinearProgressIndicator(
             value: progress,
             minHeight: 8,
-            backgroundColor: Colors.grey.withValues(alpha: 0.2),
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
             valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
@@ -52,7 +53,9 @@ class WritingCriterionRow extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             criterionScore.feedback,
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey.shade700),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],

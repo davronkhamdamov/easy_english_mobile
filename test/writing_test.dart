@@ -1,3 +1,4 @@
+import 'package:easy_english/design_system/components/interactive_text/ds_word_dropdown.dart';
 import 'package:easy_english/features/writing/data/models/writing_evaluation_model.dart';
 import 'package:easy_english/features/writing/data/models/writing_prompt_model.dart';
 import 'package:easy_english/features/writing/data/models/writing_submission_model.dart';
@@ -262,8 +263,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('IELTS Writing Practice'), findsOneWidget);
-        expect(find.text('Task 1 (Graph/Diagram)'), findsOneWidget);
-        expect(find.text('Task 2 (Essay)'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Task 1'), findsOneWidget);
+        expect(find.widgetWithText(ChoiceChip, 'Task 2'), findsOneWidget);
         expect(find.byType(WritingEditor), findsOneWidget);
         expect(find.text('Evaluate Essay with AI'), findsOneWidget);
       },
@@ -288,7 +289,37 @@ void main() {
 
         expect(find.text('Task 1'), findsWidgets);
         expect(find.text('Task 1 Graph'), findsOneWidget);
-        expect(find.text('Target: 150+ words'), findsOneWidget);
+        expect(find.text('Target: 150+ words'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'WritingPromptCard content words are interactive and show dictionary popover when tapped',
+      (WidgetTester tester) async {
+        final provider = WritingProvider(
+          getWritingPrompts: FakeGetWritingPromptsUseCase(),
+          initialTaskType: 'task1',
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            home: WritingScreen(
+              provider: provider,
+              initialTaskType: 'task1',
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Prompt text has word 'Summarise'
+        final wordFinder = find.text('Summarise');
+        expect(wordFinder, findsOneWidget);
+
+        // Tap the word
+        await tester.tap(wordFinder);
+        await tester.pump();
+
+        // Verify popover appears
+        expect(find.byType(DSWordDropdownCard), findsOneWidget);
       },
     );
 

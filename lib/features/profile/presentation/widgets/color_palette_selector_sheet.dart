@@ -290,10 +290,10 @@ class _ColorPaletteSelectorSheetState extends State<ColorPaletteSelectorSheet> {
       height: 44,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B1D22) : const Color(0xFFEDEDED),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+          color: (isDark ? AppColors.pureWhite : AppColors.pitchBlack).withValues(alpha: 0.08),
         ),
       ),
       child: GridView.count(
@@ -307,7 +307,7 @@ class _ColorPaletteSelectorSheetState extends State<ColorPaletteSelectorSheet> {
               color: c,
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.black.withValues(alpha: 0.1),
+                color: AppColors.pitchBlack.withValues(alpha: 0.1),
                 width: 0.5,
               ),
             ),

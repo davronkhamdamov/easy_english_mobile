@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/writing_evaluation.dart';
 import 'writing_criterion_row.dart';
 import 'writing_grammar_corrections_card.dart';
@@ -10,10 +11,10 @@ class WritingEvaluationWidget extends StatelessWidget {
   const WritingEvaluationWidget({super.key, required this.evaluation});
 
   Color _getScoreColor(double score) {
-    if (score >= 8.0) return Colors.green;
-    if (score >= 7.0) return Colors.teal;
-    if (score >= 6.0) return Colors.orange;
-    return Colors.red;
+    if (score >= 7.5) return AppColors.success;
+    if (score >= 6.5) return AppColors.accentGreen;
+    if (score >= 5.5) return AppColors.warning;
+    return AppColors.danger;
   }
 
   @override
@@ -39,7 +40,7 @@ class WritingEvaluationWidget extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.bold,
-                      color: Colors.white,
+                      color: AppColors.pureWhite,
                     ),
                   ),
                 ),
@@ -57,7 +58,9 @@ class WritingEvaluationWidget extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         'Evaluated Essay Word Count: ${evaluation.wordCount} words',
-                        style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -122,7 +125,7 @@ class WritingEvaluationWidget extends StatelessWidget {
           Card(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             child: ExpansionTile(
-              leading: const Icon(Icons.star, color: Colors.amber),
+              leading: const Icon(Icons.star, color: AppColors.warning),
               title: const Text(
                 'Band 9 Sample Model Answer',
                 style: TextStyle(fontWeight: FontWeight.bold),
@@ -133,9 +136,9 @@ class WritingEvaluationWidget extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: Colors.amber.withValues(alpha: 0.08),
+                      color: AppColors.warning.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
+                      border: Border.all(color: AppColors.warning.withValues(alpha: 0.3)),
                     ),
                     child: SelectableText(
                       evaluation.sampleAnswer,

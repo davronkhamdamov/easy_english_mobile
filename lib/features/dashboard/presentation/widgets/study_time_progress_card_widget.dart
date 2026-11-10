@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Represents a category segment within the learning time progress bar.
 class LearningTimeSegment {
@@ -135,7 +136,7 @@ class _StudyTimeProgressCardWidgetState
         ? null
         : [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.pitchBlack.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -151,7 +152,7 @@ class _StudyTimeProgressCardWidgetState
         boxShadow: cardShadow,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: () {
             setState(() {
@@ -340,28 +341,28 @@ class _StudyTimeProgressCardWidgetState
       showDuration: const Duration(seconds: 4),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       textStyle: const TextStyle(
-        color: Colors.white,
+        color: AppColors.pureWhite,
         fontSize: 13,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.2,
       ),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2C2C2E) : const Color(0xFF1C1C1E),
+        color: isDark ? AppColors.obsidianBorder : AppColors.obsidianElevated,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.15),
+          color: AppColors.pureWhite.withValues(alpha: 0.15),
           width: 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
+            color: AppColors.pitchBlack.withValues(alpha: 0.25),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           key: Key('study_time_bar_${segment.key}'),
           onTap: () => _handleSegmentTap(segment),
@@ -373,7 +374,7 @@ class _StudyTimeProgressCardWidgetState
               borderRadius: BorderRadius.circular(4),
               border: isSelected
                   ? Border.all(
-                      color: isDark ? Colors.white : Colors.black,
+                      color: isDark ? AppColors.pureWhite : AppColors.pitchBlack,
                       width: 1.5,
                     )
                   : null,

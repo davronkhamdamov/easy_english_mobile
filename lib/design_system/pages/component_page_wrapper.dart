@@ -57,7 +57,7 @@ class _ComponentPageWrapperState extends State<ComponentPageWrapper>
         backgroundColor: isDark
             ? AppColors.darkSurface
             : AppColors.lightSurface,
-        surfaceTintColor: Colors.transparent,
+        surfaceTintColor: AppColors.transparent,
         elevation: 0,
         leading: widget.onBackToOverview != null
             ? IconButton(
@@ -82,7 +82,7 @@ class _ComponentPageWrapperState extends State<ComponentPageWrapper>
                 ),
                 const Text(
                   '  /  ',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                  style: TextStyle(color: AppColors.mutedGrey, fontSize: 12),
                 ),
                 Text(
                   widget.title,

@@ -5,34 +5,35 @@ import 'package:markdown/markdown.dart' as md;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../badge/ds_badge.dart';
-import '../interactive_text/ds_interactive_text.dart';
+import '../interactive_text/ds_word_dropdown.dart';
 import '../interactive_text/word_lookup_info.dart';
+import 'ds_rich_markdown.dart';
 import 'ds_rich_markdown_theme.dart';
 
 /// Builder for highlighted text (`<mark>` and `==text==`).
 class DSHighlightBuilder extends MarkdownElementBuilder {
+  final BuildContext? context;
   final DSRichMarkdownThemeData themeData;
+  final bool isDark;
+  final bool enableInteractiveWordLookup;
+  final ValueChanged<String>? onWordTap;
+  final void Function(WordLookupInfo, bool)? onWordSaved;
 
-  DSHighlightBuilder({required this.themeData});
+  DSHighlightBuilder({
+    this.context,
+    required this.themeData,
+    this.isDark = false,
+    this.enableInteractiveWordLookup = false,
+    this.onWordTap,
+    this.onWordSaved,
+  });
+
+  static final RegExp _tokenRegex = RegExp(r"([a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?|[^\s\w]+|\s+)");
+  static final RegExp _wordRegex = RegExp(r"^[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?$");
 
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
-    final text = element.textContent;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
-      margin: const EdgeInsets.symmetric(horizontal: 1),
-      decoration: BoxDecoration(
-        color: themeData.highlightBackground,
-        borderRadius: BorderRadius.circular(3),
-      ),
-      child: Text(
-        text,
-        style: (preferredStyle ?? const TextStyle()).copyWith(
-          color: themeData.highlightText,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
+    return _buildChild(context, element, preferredStyle);
   }
 
   @override
@@ -42,7 +43,94 @@ class DSHighlightBuilder extends MarkdownElementBuilder {
     TextStyle? preferredStyle,
     TextStyle? parentStyle,
   ) {
-    return visitElementAfter(element, preferredStyle ?? parentStyle);
+    return _buildChild(context, element, preferredStyle ?? parentStyle);
+  }
+
+  Widget? _buildChild(BuildContext? ctx, md.Element element, TextStyle? preferredStyle) {
+    final text = element.textContent;
+    final style = (preferredStyle ?? const TextStyle()).copyWith(
+      color: themeData.highlightText,
+      fontWeight: FontWeight.w600,
+    );
+
+    Widget childWidget;
+    if (enableInteractiveWordLookup) {
+      final matches = _tokenRegex.allMatches(text);
+      final wordSpans = <InlineSpan>[];
+      for (final match in matches) {
+        final token = match.group(0) ?? '';
+        if (token.isEmpty) continue;
+        if (_wordRegex.hasMatch(token)) {
+          final chipId = Object();
+          Offset? tapPosition;
+          wordSpans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Listener(
+                onPointerDown: (event) => tapPosition = event.position,
+                child: DSMarkdownWordChip(
+                  word: token,
+                  style: style,
+                  activeColor: isDark ? AppColors.info : AppColors.primary,
+                  isDark: isDark,
+                  chipId: chipId,
+                  onTap: () {
+                    final pos = tapPosition;
+                    if (pos != null && ctx != null) {
+                      DSWordLookupPopover.showAtPosition(
+                        context: ctx,
+                        rawWord: token,
+                        anchorPosition: pos,
+                        activeChipId: chipId,
+                        onWordTap: onWordTap,
+                        onWordSaved: onWordSaved,
+                      );
+                    } else {
+                      onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                    }
+                  },
+                  onTapWithRect: (rect) {
+                    if (ctx != null) {
+                      DSWordLookupPopover.showAtPosition(
+                        context: ctx,
+                        rawWord: token,
+                        anchorPosition: rect.center,
+                        targetRect: rect,
+                        activeChipId: chipId,
+                        onWordTap: onWordTap,
+                        onWordSaved: onWordSaved,
+                      );
+                    } else {
+                      onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                    }
+                  },
+                ),
+              ),
+            ),
+          );
+        } else {
+          wordSpans.add(TextSpan(text: token, style: style));
+        }
+      }
+      childWidget = Text.rich(TextSpan(children: wordSpans));
+    } else {
+      childWidget = Text(text, style: style);
+    }
+
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 0.5),
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(
+            color: themeData.highlightBackground,
+            borderRadius: BorderRadius.circular(3),
+          ),
+          child: childWidget,
+        ),
+      ),
+    );
   }
 }
 
@@ -52,13 +140,18 @@ class DSSuperscriptBuilder extends MarkdownElementBuilder {
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
     final text = element.textContent;
     final baseStyle = preferredStyle ?? const TextStyle();
-    return Transform.translate(
-      offset: Offset(0, -(baseStyle.fontSize ?? 14) * 0.35),
-      child: Text(
-        text,
-        style: baseStyle.copyWith(
-          fontSize: (baseStyle.fontSize ?? 14) * 0.75,
-          fontWeight: FontWeight.w600,
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Transform.translate(
+          offset: Offset(0, -(baseStyle.fontSize ?? 14) * 0.35),
+          child: Text(
+            text,
+            style: baseStyle.copyWith(
+              fontSize: (baseStyle.fontSize ?? 14) * 0.75,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
     );
@@ -81,13 +174,18 @@ class DSSubscriptBuilder extends MarkdownElementBuilder {
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
     final text = element.textContent;
     final baseStyle = preferredStyle ?? const TextStyle();
-    return Transform.translate(
-      offset: Offset(0, (baseStyle.fontSize ?? 14) * 0.25),
-      child: Text(
-        text,
-        style: baseStyle.copyWith(
-          fontSize: (baseStyle.fontSize ?? 14) * 0.75,
-          fontWeight: FontWeight.w600,
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Transform.translate(
+          offset: Offset(0, (baseStyle.fontSize ?? 14) * 0.25),
+          child: Text(
+            text,
+            style: baseStyle.copyWith(
+              fontSize: (baseStyle.fontSize ?? 14) * 0.75,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
     );
@@ -104,29 +202,42 @@ class DSSubscriptBuilder extends MarkdownElementBuilder {
   }
 }
 
-/// Builder for custom badge elements `<ds-badge variant="variant">Label</ds-badge>`.
+/// Builder for Badges (`<ds-badge variant="..." label="...">`).
 class DSBadgeElementBuilder extends MarkdownElementBuilder {
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
-    final variantStr = element.attributes['variant']?.toLowerCase() ?? 'primary';
-    final label = element.textContent.trim();
+    final variantStr = element.attributes['variant'] ?? 'neutral';
+    final label = element.attributes['label'] ?? element.textContent;
 
-    DSBadgeVariant variant = DSBadgeVariant.primary;
-    if (variantStr == 'success' || variantStr == 'green') {
-      variant = DSBadgeVariant.success;
-    } else if (variantStr == 'warning' || variantStr == 'yellow' || variantStr == 'amber') {
-      variant = DSBadgeVariant.warning;
-    } else if (variantStr == 'danger' || variantStr == 'error' || variantStr == 'red') {
-      variant = DSBadgeVariant.danger;
-    } else if (variantStr == 'neutral' || variantStr == 'gray' || variantStr == 'grey') {
-      variant = DSBadgeVariant.neutral;
+    DSBadgeVariant variant;
+    switch (variantStr) {
+      case 'primary':
+        variant = DSBadgeVariant.primary;
+        break;
+      case 'success':
+        variant = DSBadgeVariant.success;
+        break;
+      case 'warning':
+        variant = DSBadgeVariant.warning;
+        break;
+      case 'danger':
+        variant = DSBadgeVariant.danger;
+        break;
+      default:
+        variant = DSBadgeVariant.neutral;
     }
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      child: DSBadge(
-        label: label,
-        variant: variant,
+    return Text.rich(
+      WidgetSpan(
+        alignment: PlaceholderAlignment.middle,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 1.5),
+          child: DSBadge(
+            label: label,
+            variant: variant,
+            isSmall: true,
+          ),
+        ),
       ),
     );
   }
@@ -144,6 +255,7 @@ class DSBadgeElementBuilder extends MarkdownElementBuilder {
 
 /// Builder for blockquotes, including GitHub Alert Callouts (`> [!NOTE]`, `> [!TIP]`, etc.).
 class DSBlockquoteBuilder extends MarkdownElementBuilder {
+  final BuildContext? context;
   final DSRichMarkdownThemeData themeData;
   final bool isDark;
   final ValueChanged<String>? onWordTap;
@@ -151,6 +263,7 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
   final bool enableInteractiveWordLookup;
 
   DSBlockquoteBuilder({
+    this.context,
     required this.themeData,
     required this.isDark,
     this.onWordTap,
@@ -163,19 +276,55 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
     caseSensitive: false,
   );
 
+  static String _extractElementMarkdown(md.Node node) {
+    if (node is md.Text) {
+      return node.text;
+    }
+    if (node is md.Element) {
+      final inner = (node.children ?? []).map(_extractElementMarkdown).join('');
+      switch (node.tag) {
+        case 'p':
+          return '$inner\n\n';
+        case 'strong':
+        case 'b':
+          return '**$inner**';
+        case 'em':
+        case 'i':
+          return '*$inner*';
+        case 'del':
+          return '~~$inner~~';
+        case 'code':
+          return '`$inner`';
+        case 'mark':
+          return '<mark>$inner</mark>';
+        case 'li':
+          return '- $inner\n';
+        case 'ul':
+        case 'ol':
+          return '$inner\n';
+        default:
+          return inner;
+      }
+    }
+    return '';
+  }
+
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    final reconstructedMarkdown = (element.children ?? []).map(_extractElementMarkdown).join('').trim();
     final rawText = element.textContent.trim();
-    final match = _alertHeaderRegex.firstMatch(rawText);
+    final match = _alertHeaderRegex.firstMatch(reconstructedMarkdown.isNotEmpty ? reconstructedMarkdown : rawText);
     if (match != null) {
       final typeStr = (match.group(1) ?? 'NOTE').toLowerCase();
       final headerTail = (match.group(2) ?? '').trim();
       final fullMatchStr = match.group(0) ?? '';
 
-      var bodyText = rawText.replaceFirst(fullMatchStr, '').trim();
+      var bodyMarkdown = (reconstructedMarkdown.isNotEmpty ? reconstructedMarkdown : rawText)
+          .replaceFirst(fullMatchStr, '')
+          .trim();
       String title;
-      if (bodyText.isEmpty) {
-        bodyText = headerTail;
+      if (bodyMarkdown.isEmpty) {
+        bodyMarkdown = headerTail;
         title = _getTypeTitle(typeStr);
       } else {
         title = headerTail.isNotEmpty ? headerTail : _getTypeTitle(typeStr);
@@ -216,13 +365,15 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
                     color: primaryColor,
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    title.toUpperCase(),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.6,
-                      color: primaryColor,
+                  Expanded(
+                    child: Text(
+                      title.toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.6,
+                        color: primaryColor,
+                      ),
                     ),
                   ),
                 ],
@@ -230,23 +381,20 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
             ),
             // Body
             Padding(
-              padding: const EdgeInsets.all(14),
-              child: enableInteractiveWordLookup
-                  ? DSInteractiveText(
-                      bodyText,
-                      style: themeData.p.copyWith(
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                      ),
-                      isInteractive: true,
-                      onWordTap: onWordTap,
-                      onWordSaved: onWordSaved,
-                    )
-                  : Text(
-                      bodyText,
-                      style: themeData.p.copyWith(
-                        color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-                      ),
-                    ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: DSRichMarkdown(
+                bodyMarkdown,
+                shrinkWrap: true,
+                enableInteractiveWordLookup: enableInteractiveWordLookup,
+                onWordTap: onWordTap,
+                onWordSaved: onWordSaved,
+                themeData: themeData.copyWith(
+                  blockSpacing: 4.0,
+                  p: themeData.p.copyWith(
+                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -268,18 +416,19 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
           ),
         ),
       ),
-      child: enableInteractiveWordLookup
-          ? DSInteractiveText(
-              rawText,
-              style: themeData.blockquote,
-              isInteractive: true,
-              onWordTap: onWordTap,
-              onWordSaved: onWordSaved,
-            )
-          : Text(
-              rawText,
-              style: themeData.blockquote,
-            ),
+      child: DSRichMarkdown(
+        reconstructedMarkdown.isNotEmpty ? reconstructedMarkdown : rawText,
+        shrinkWrap: true,
+        enableInteractiveWordLookup: enableInteractiveWordLookup,
+        onWordTap: onWordTap,
+        onWordSaved: onWordSaved,
+        themeData: themeData.copyWith(
+          blockSpacing: 4.0,
+          p: themeData.blockquote.copyWith(
+            color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+          ),
+        ),
+      ),
     );
   }
 
@@ -338,15 +487,26 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
 
 /// Builder for Code elements: handles both Fenced Code Blocks (`<pre>` / `<code>`) and Inline Code.
 class DSCodeBuilder extends MarkdownElementBuilder {
+  final BuildContext? context;
   final DSRichMarkdownThemeData themeData;
   final bool isDark;
   final bool showLineNumbers;
+  final bool enableInteractiveWordLookup;
+  final ValueChanged<String>? onWordTap;
+  final void Function(WordLookupInfo, bool)? onWordSaved;
 
   DSCodeBuilder({
+    this.context,
     required this.themeData,
     required this.isDark,
     this.showLineNumbers = false,
+    this.enableInteractiveWordLookup = false,
+    this.onWordTap,
+    this.onWordSaved,
   });
+
+  static final RegExp _tokenRegex = RegExp(r"([a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?|[^\s\w]+|\s+)");
+  static final RegExp _wordRegex = RegExp(r"^[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?$");
 
   @override
   Widget? visitText(md.Text text, TextStyle? preferredStyle) {
@@ -355,6 +515,20 @@ class DSCodeBuilder extends MarkdownElementBuilder {
 
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    return _buildChild(context, element, preferredStyle);
+  }
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return _buildChild(context, element, preferredStyle ?? parentStyle);
+  }
+
+  Widget? _buildChild(BuildContext? ctx, md.Element element, TextStyle? preferredStyle) {
     final rawCode = element.textContent;
 
     // Determine language from attributes
@@ -377,18 +551,87 @@ class DSCodeBuilder extends MarkdownElementBuilder {
     final isCodeBlock = element.tag == 'pre' || rawCode.contains('\n') || classAttr != null;
 
     if (!isCodeBlock) {
-      // Inline code capsule
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
-        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-        decoration: BoxDecoration(
-          color: themeData.inlineCodeBackground,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: themeData.inlineCodeBorder, width: 0.8),
-        ),
-        child: Text(
-          rawCode,
-          style: themeData.inlineCode,
+      final codeStyle = themeData.inlineCode;
+
+      Widget childWidget;
+      if (enableInteractiveWordLookup) {
+        final matches = _tokenRegex.allMatches(rawCode);
+        final wordSpans = <InlineSpan>[];
+        for (final match in matches) {
+          final token = match.group(0) ?? '';
+          if (token.isEmpty) continue;
+          if (_wordRegex.hasMatch(token)) {
+            final chipId = Object();
+            Offset? tapPosition;
+            wordSpans.add(
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Listener(
+                  onPointerDown: (event) => tapPosition = event.position,
+                  child: DSMarkdownWordChip(
+                    word: token,
+                    style: codeStyle,
+                    activeColor: isDark ? AppColors.info : AppColors.primary,
+                    isDark: isDark,
+                    chipId: chipId,
+                    onTap: () {
+                      final effectiveCtx = ctx ?? context;
+                      final pos = tapPosition;
+                      if (pos != null && effectiveCtx != null) {
+                        DSWordLookupPopover.showAtPosition(
+                          context: effectiveCtx,
+                          rawWord: token,
+                          anchorPosition: pos,
+                          activeChipId: chipId,
+                          onWordTap: onWordTap,
+                          onWordSaved: onWordSaved,
+                        );
+                      } else {
+                        onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                      }
+                    },
+                    onTapWithRect: (rect) {
+                      final effectiveCtx = ctx ?? context;
+                      if (effectiveCtx != null) {
+                        DSWordLookupPopover.showAtPosition(
+                          context: effectiveCtx,
+                          rawWord: token,
+                          anchorPosition: rect.center,
+                          targetRect: rect,
+                          activeChipId: chipId,
+                          onWordTap: onWordTap,
+                          onWordSaved: onWordSaved,
+                        );
+                      } else {
+                        onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                      }
+                    },
+                  ),
+                ),
+              ),
+            );
+          } else {
+            wordSpans.add(TextSpan(text: token, style: codeStyle));
+          }
+        }
+        childWidget = Text.rich(TextSpan(children: wordSpans));
+      } else {
+        childWidget = Text(rawCode, style: codeStyle);
+      }
+
+      return Text.rich(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 2.5, vertical: 0.0),
+            margin: const EdgeInsets.symmetric(horizontal: 0.5),
+            decoration: BoxDecoration(
+              color: themeData.inlineCodeBackground,
+              borderRadius: BorderRadius.circular(3.0),
+              border: Border.all(color: themeData.inlineCodeBorder, width: 0.65),
+            ),
+            child: childWidget,
+          ),
         ),
       );
     }
@@ -400,16 +643,6 @@ class DSCodeBuilder extends MarkdownElementBuilder {
       isDark: isDark,
       showLineNumbers: showLineNumbers,
     );
-  }
-
-  @override
-  Widget? visitElementAfterWithContext(
-    BuildContext context,
-    md.Element element,
-    TextStyle? preferredStyle,
-    TextStyle? parentStyle,
-  ) {
-    return visitElementAfter(element, preferredStyle ?? parentStyle);
   }
 }
 
@@ -436,91 +669,178 @@ class _CodeBlockCardState extends State<_CodeBlockCard> {
   bool _copied = false;
 
   void _copyToClipboard() async {
-    setState(() => _copied = true);
-    try {
-      await Clipboard.setData(ClipboardData(text: widget.code));
-      HapticFeedback.lightImpact();
-    } catch (_) {}
-
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        setState(() => _copied = false);
-      }
-    });
+    await Clipboard.setData(ClipboardData(text: widget.code));
+    if (mounted) {
+      setState(() => _copied = true);
+      Future.delayed(const Duration(seconds: 2), () {
+        if (mounted) setState(() => _copied = false);
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final cleanCode = widget.code.trimRight();
-    final isDark = widget.isDark;
-
-    final accentColor = isDark ? const Color(0xFF818CF8) : const Color(0xFF6366F1);
-    final bgColor = isDark ? const Color(0xFF1E2638) : const Color(0xFFF1F5F9);
-    final borderColor = isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1);
+    final lines = widget.code.split('\n');
+    if (lines.isNotEmpty && lines.last.isEmpty) {
+      lines.removeLast();
+    }
 
     return Container(
-      width: double.infinity,
       margin: EdgeInsets.symmetric(vertical: widget.themeData.blockSpacing * 0.6),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: borderColor, width: 1.0),
+        color: widget.themeData.codeBlockBackground,
+        borderRadius: BorderRadius.circular(widget.themeData.codeBlockBorderRadius),
+        border: Border.all(color: widget.themeData.codeBlockBorder, width: 1.0),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Left subtle accent bar
-            Container(
-              width: 3.5,
-              color: accentColor,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header Bar
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: widget.themeData.codeBlockHeaderBackground,
+              border: Border(
+                bottom: BorderSide(color: widget.themeData.codeBlockBorder, width: 1.0),
+              ),
             ),
-            // Body text container
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: SelectableText(
-                  cleanCode,
-                  style: (widget.themeData.p).copyWith(
-                    fontSize: (widget.themeData.p.fontSize ?? 15.0) * 0.93,
-                    height: 1.55,
-                    letterSpacing: 0.1,
-                    color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEF4444),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF59E0B),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      width: 9,
+                      height: 9,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF10B981),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      widget.language.toUpperCase(),
+                      style: TextStyle(
+                        fontFamily: 'Courier',
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.8,
+                        color: widget.isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+                InkWell(
+                  onTap: _copyToClipboard,
+                  borderRadius: BorderRadius.circular(4),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _copied ? Icons.check_rounded : Icons.copy_rounded,
+                          size: 13,
+                          color: _copied
+                              ? AppColors.success
+                              : (widget.isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          _copied ? 'Copied' : 'Copy',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _copied
+                                ? AppColors.success
+                                : (widget.isDark
+                                    ? AppColors.darkTextSecondary
+                                    : AppColors.lightTextSecondary),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
-            // Copy button
-            Padding(
-              padding: const EdgeInsets.only(top: 6, right: 6),
-              child: IconButton(
-                icon: Icon(
-                  _copied ? Icons.check_rounded : Icons.copy_rounded,
-                  size: 16,
-                  color: _copied
-                      ? (isDark ? const Color(0xFF4ADE80) : const Color(0xFF16A34A))
-                      : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary),
+          ),
+          // Code Content
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (widget.showLineNumbers) ...[
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: List.generate(
+                      lines.length,
+                      (i) => Text(
+                        '${i + 1} ',
+                        style: widget.themeData.codeBlock.copyWith(
+                          color: (widget.isDark
+                                  ? AppColors.darkTextSecondary
+                                  : AppColors.lightTextSecondary)
+                              .withValues(alpha: 0.5),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: List.generate(
+                    lines.length,
+                    (i) => Text(
+                      lines[i].isNotEmpty ? lines[i] : ' ',
+                      style: widget.themeData.codeBlock,
+                    ),
+                  ),
                 ),
-                tooltip: 'Copy code',
-                onPressed: _copyToClipboard,
-              ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-
-
-/// Builder for image elements with thumbnail preview, loading spinner, and tap-to-zoom modal.
+/// Builder for responsive, interactive images.
 class DSImageElementBuilder extends MarkdownElementBuilder {
   final DSRichMarkdownThemeData themeData;
   final bool isDark;
 
-  DSImageElementBuilder({required this.themeData, required this.isDark});
+  DSImageElementBuilder({
+    required this.themeData,
+    required this.isDark,
+  });
 
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
@@ -529,92 +849,27 @@ class DSImageElementBuilder extends MarkdownElementBuilder {
 
     if (src.isEmpty) return const SizedBox.shrink();
 
-    return _MarkdownImageCard(
-      src: src,
-      alt: alt,
-      themeData: themeData,
-      isDark: isDark,
-    );
-  }
-
-  @override
-  Widget? visitElementAfterWithContext(
-    BuildContext context,
-    md.Element element,
-    TextStyle? preferredStyle,
-    TextStyle? parentStyle,
-  ) {
-    return visitElementAfter(element, preferredStyle ?? parentStyle);
-  }
-}
-
-class _MarkdownImageCard extends StatelessWidget {
-  final String src;
-  final String alt;
-  final DSRichMarkdownThemeData themeData;
-  final bool isDark;
-
-  const _MarkdownImageCard({
-    required this.src,
-    required this.alt,
-    required this.themeData,
-    required this.isDark,
-  });
-
-  void _openImageDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(16),
-        child: Stack(
-          alignment: Alignment.topRight,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: InteractiveViewer(
-                child: Image.network(
-                  src,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) => Container(
-                    padding: const EdgeInsets.all(32),
-                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                    child: const Text('Failed to load image preview'),
-                  ),
-                ),
-              ),
-            ),
-            IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
-              onPressed: () => Navigator.of(ctx).pop(),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(vertical: themeData.blockSpacing * 0.7),
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: themeData.blockSpacing * 0.7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          GestureDetector(
-            onTap: () => _openImageDialog(context),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+                  width: 1,
                 ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: InteractiveViewer(
+                minScale: 1.0,
+                maxScale: 3.0,
                 child: Image.network(
                   src,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   loadingBuilder: (context, child, loadingProgress) {
                     if (loadingProgress == null) return child;
                     return Container(
@@ -675,9 +930,13 @@ class _MarkdownImageCard extends StatelessWidget {
   }
 }
 
-/// Builder for paragraph elements (`<p>`) that wraps text into [DSInteractiveText]
+/// Builder for paragraph elements (`<p>`, `<li>`, `h1`-`h6`) that wraps text into clickable [DSMarkdownWordChip]s
 /// when interactive word lookup is enabled.
+///
+/// Returning a [Text.rich] composed of [WidgetSpan] chips allows `flutter_markdown` to merge all adjacent inline
+/// spans into a single continuous [RichText] widget, preventing line fracturing and ensuring inline badges flow naturally.
 class DSInteractiveParagraphBuilder extends MarkdownElementBuilder {
+  final BuildContext? context;
   final DSRichMarkdownThemeData themeData;
   final bool isDark;
   final bool enableInteractiveWordLookup;
@@ -685,6 +944,7 @@ class DSInteractiveParagraphBuilder extends MarkdownElementBuilder {
   final void Function(WordLookupInfo, bool)? onWordSaved;
 
   DSInteractiveParagraphBuilder({
+    this.context,
     required this.themeData,
     required this.isDark,
     required this.enableInteractiveWordLookup,
@@ -692,31 +952,86 @@ class DSInteractiveParagraphBuilder extends MarkdownElementBuilder {
     this.onWordSaved,
   });
 
+  static final RegExp _tokenRegex = RegExp(r"([a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?|[^\s\w]+|\s+)");
+  static final RegExp _wordRegex = RegExp(r"^[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?$");
+
   @override
   Widget? visitText(md.Text text, TextStyle? preferredStyle) {
     if (!enableInteractiveWordLookup) return null;
-    return const SizedBox.shrink();
+    final trimmed = text.text.trim();
+    if (trimmed.isEmpty) return null;
+
+    final style = (preferredStyle ?? themeData.p).copyWith(
+      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+    );
+
+    final matches = _tokenRegex.allMatches(text.text);
+    final spans = <InlineSpan>[];
+
+    for (final match in matches) {
+      final token = match.group(0) ?? '';
+      if (token.isEmpty) continue;
+
+      if (_wordRegex.hasMatch(token)) {
+        final chipId = Object();
+        Offset? tapPosition;
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Listener(
+              onPointerDown: (event) => tapPosition = event.position,
+              child: DSMarkdownWordChip(
+                word: token,
+                style: style,
+                activeColor: isDark ? AppColors.info : AppColors.primary,
+                isDark: isDark,
+                chipId: chipId,
+                onTap: () {
+                  final pos = tapPosition;
+                  if (pos != null && context != null) {
+                    DSWordLookupPopover.showAtPosition(
+                      context: context!,
+                      rawWord: token,
+                      anchorPosition: pos,
+                      activeChipId: chipId,
+                      onWordTap: onWordTap,
+                      onWordSaved: onWordSaved,
+                    );
+                  } else {
+                    onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                  }
+                },
+                onTapWithRect: (rect) {
+                  if (context != null) {
+                    DSWordLookupPopover.showAtPosition(
+                      context: context!,
+                      rawWord: token,
+                      anchorPosition: rect.center,
+                      targetRect: rect,
+                      activeChipId: chipId,
+                      onWordTap: onWordTap,
+                      onWordSaved: onWordSaved,
+                    );
+                  } else {
+                    onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                  }
+                },
+              ),
+            ),
+          ),
+        );
+      } else {
+        spans.add(TextSpan(text: token, style: style));
+      }
+    }
+
+    if (spans.isEmpty) return null;
+    return Text.rich(TextSpan(children: spans));
   }
 
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
-    if (!enableInteractiveWordLookup) return null;
-
-    final text = element.textContent.trim();
-    if (text.isEmpty) return null;
-
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: themeData.blockSpacing * 0.35),
-      child: DSInteractiveText(
-        text,
-        style: (preferredStyle ?? themeData.p).copyWith(
-          color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-        ),
-        isInteractive: true,
-        onWordTap: onWordTap,
-        onWordSaved: onWordSaved,
-      ),
-    );
+    return null;
   }
 
   @override
@@ -730,3 +1045,211 @@ class DSInteractiveParagraphBuilder extends MarkdownElementBuilder {
   }
 }
 
+/// Builder for Table Rows (`<tr>`): provides interactive word lookup within all table cells (`th` and `td`).
+class DSTableRowBuilder extends MarkdownElementBuilder {
+  final BuildContext? context;
+  final DSRichMarkdownThemeData themeData;
+  final bool isDark;
+  final bool enableInteractiveWordLookup;
+  final ValueChanged<String>? onWordTap;
+  final void Function(WordLookupInfo, bool)? onWordSaved;
+
+  DSTableRowBuilder({
+    this.context,
+    required this.themeData,
+    required this.isDark,
+    this.enableInteractiveWordLookup = false,
+    this.onWordTap,
+    this.onWordSaved,
+  });
+
+  static final RegExp _tokenRegex = RegExp(r"([a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?|[^\s\w]+|\s+)");
+  static final RegExp _wordRegex = RegExp(r"^[a-zA-Z0-9]+(?:'[a-zA-Z0-9]+)?$");
+
+  @override
+  Widget? visitText(md.Text text, TextStyle? preferredStyle) {
+    if (!enableInteractiveWordLookup) return null;
+    final trimmed = text.text.trim();
+    if (trimmed.isEmpty) return null;
+
+    final baseStyle = preferredStyle ?? themeData.tableBody;
+    final style = baseStyle.copyWith(
+      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+    );
+
+    final matches = _tokenRegex.allMatches(text.text);
+    final spans = <InlineSpan>[];
+
+    for (final match in matches) {
+      final token = match.group(0) ?? '';
+      if (token.isEmpty) continue;
+
+      if (_wordRegex.hasMatch(token)) {
+        final chipId = Object();
+        Offset? tapPosition;
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Listener(
+              onPointerDown: (event) => tapPosition = event.position,
+              child: DSMarkdownWordChip(
+                word: token,
+                style: style,
+                activeColor: isDark ? AppColors.info : AppColors.primary,
+                isDark: isDark,
+                chipId: chipId,
+                onTap: () {
+                  final pos = tapPosition;
+                  if (pos != null && context != null) {
+                    DSWordLookupPopover.showAtPosition(
+                      context: context!,
+                      rawWord: token,
+                      anchorPosition: pos,
+                      activeChipId: chipId,
+                      onWordTap: onWordTap,
+                      onWordSaved: onWordSaved,
+                    );
+                  } else {
+                    onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                  }
+                },
+                onTapWithRect: (rect) {
+                  if (context != null) {
+                    DSWordLookupPopover.showAtPosition(
+                      context: context!,
+                      rawWord: token,
+                      anchorPosition: rect.center,
+                      targetRect: rect,
+                      activeChipId: chipId,
+                      onWordTap: onWordTap,
+                      onWordSaved: onWordSaved,
+                    );
+                  } else {
+                    onWordTap?.call(WordLookupDictionaryService.cleanToken(token));
+                  }
+                },
+              ),
+            ),
+          ),
+        );
+      } else {
+        spans.add(TextSpan(text: token, style: style));
+      }
+    }
+
+    if (spans.isEmpty) return null;
+    return Text.rich(TextSpan(children: spans));
+  }
+
+  @override
+  Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
+    return null;
+  }
+
+  @override
+  Widget? visitElementAfterWithContext(
+    BuildContext context,
+    md.Element element,
+    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
+  ) {
+    return visitElementAfter(element, preferredStyle ?? parentStyle);
+  }
+}
+
+/// Interactive word chip that highlights with a subtle pill container while active (peeking)
+/// or hovered, and launches the word lookup popover on tap.
+class DSMarkdownWordChip extends StatefulWidget {
+  final String word;
+  final TextStyle style;
+  final Color activeColor;
+  final bool isDark;
+  final Object chipId;
+  final VoidCallback onTap;
+  final void Function(Rect targetRect)? onTapWithRect;
+
+  const DSMarkdownWordChip({
+    super.key,
+    required this.word,
+    required this.style,
+    required this.activeColor,
+    required this.isDark,
+    required this.chipId,
+    required this.onTap,
+    this.onTapWithRect,
+  });
+
+  @override
+  State<DSMarkdownWordChip> createState() => _DSMarkdownWordChipState();
+}
+
+class _DSMarkdownWordChipState extends State<DSMarkdownWordChip> {
+  bool _isHovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<Object?>(
+      valueListenable: DSWordLookupPopover.activeChipIdNotifier,
+      builder: (context, activeId, _) {
+        final isActive = activeId != null && activeId == widget.chipId;
+
+        final Color textColor = isActive
+            ? widget.activeColor
+            : (_isHovered
+                ? widget.activeColor
+                : (widget.style.color ??
+                    (widget.isDark
+                        ? AppColors.darkTextPrimary
+                        : AppColors.lightTextPrimary)));
+
+        final decoration = BoxDecoration(
+          color: isActive
+              ? widget.activeColor.withValues(alpha: 0.16)
+              : (_isHovered
+                  ? widget.activeColor.withValues(alpha: 0.08)
+                  : Colors.transparent),
+          borderRadius: BorderRadius.circular(3.5),
+          border: Border.all(
+            color: isActive
+                ? widget.activeColor.withValues(alpha: 0.45)
+                : Colors.transparent,
+            width: 0.7,
+          ),
+        );
+
+        const padding = EdgeInsets.symmetric(horizontal: 1.2, vertical: 0.5);
+
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              final box = context.findRenderObject() as RenderBox?;
+              if (box != null && box.hasSize) {
+                final targetRect = box.localToGlobal(Offset.zero) & box.size;
+                if (widget.onTapWithRect != null) {
+                  widget.onTapWithRect!(targetRect);
+                  return;
+                }
+              }
+              widget.onTap();
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 150),
+              decoration: decoration,
+              padding: padding,
+              child: Text(
+                widget.word,
+                style: widget.style.copyWith(
+                  color: textColor,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

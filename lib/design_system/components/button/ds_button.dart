@@ -104,7 +104,7 @@ class _DSButtonState extends State<DSButton>
     // Colors according to variant & state
     Color backgroundColor;
     Color textColor;
-    Color borderColor = Colors.transparent;
+    Color borderColor = AppColors.transparent;
     List<BoxShadow> shadows = [];
 
     if (_effectiveDisabled) {
@@ -118,7 +118,7 @@ class _DSButtonState extends State<DSButton>
           backgroundColor = _isHovered
               ? AppColors.primaryHover
               : AppColors.primary;
-          textColor = Colors.white;
+          textColor = AppColors.pureWhite;
           if (_isHovered) {
             shadows = AppShadows.glow(AppColors.primary, blurRadius: 16);
           }
@@ -128,7 +128,7 @@ class _DSButtonState extends State<DSButton>
           backgroundColor = _isHovered
               ? AppColors.secondary
               : AppColors.secondaryLight;
-          textColor = _isHovered ? Colors.white : AppColors.secondary;
+          textColor = _isHovered ? AppColors.pureWhite : AppColors.secondary;
           break;
 
         case DSButtonVariant.outline:
@@ -136,7 +136,7 @@ class _DSButtonState extends State<DSButton>
               ? (isDark
                     ? AppColors.darkSurfaceVariant
                     : AppColors.lightSurfaceVariant)
-              : Colors.transparent;
+              : AppColors.transparent;
           borderColor = isDark ? AppColors.darkBorder : AppColors.lightBorder;
           textColor = isDark
               ? AppColors.darkTextPrimary
@@ -148,7 +148,7 @@ class _DSButtonState extends State<DSButton>
               ? (isDark
                     ? AppColors.darkSurfaceVariant.withValues(alpha: 0.5)
                     : AppColors.lightSurfaceVariant)
-              : Colors.transparent;
+              : AppColors.transparent;
           textColor = isDark
               ? AppColors.darkTextPrimary
               : AppColors.lightTextPrimary;
@@ -158,7 +158,7 @@ class _DSButtonState extends State<DSButton>
           backgroundColor = _isHovered
               ? AppColors.dangerHover
               : AppColors.danger;
-          textColor = Colors.white;
+          textColor = AppColors.pureWhite;
           if (_isHovered) {
             shadows = AppShadows.glow(AppColors.danger, blurRadius: 14);
           }
@@ -176,8 +176,8 @@ class _DSButtonState extends State<DSButton>
           break;
 
         case DSButtonVariant.socialApple:
-          backgroundColor = isDark ? Colors.white : AppColors.socialAppleBg;
-          textColor = isDark ? Colors.black : Colors.white;
+          backgroundColor = isDark ? AppColors.pureWhite : AppColors.socialAppleBg;
+          textColor = isDark ? AppColors.pitchBlack : AppColors.pureWhite;
           break;
 
         case DSButtonVariant.socialGuest:
@@ -288,7 +288,7 @@ class _DSButtonState extends State<DSButton>
             decoration: BoxDecoration(
               color: backgroundColor,
               borderRadius: BorderRadius.circular(effectiveRadius),
-              border: borderColor != Colors.transparent
+              border: borderColor != AppColors.transparent
                   ? Border.all(color: borderColor, width: 1.5)
                   : null,
               boxShadow: shadows,

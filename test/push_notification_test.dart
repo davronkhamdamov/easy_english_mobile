@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easy_english/core/notifications/push_notification_service.dart';
+import 'package:easy_english/features/notification/data/repositories/notification_repository.dart';
 import 'package:easy_english/features/notification/presentation/notification_settings_screen.dart';
+import 'package:easy_english/features/notification/presentation/notifications_screen.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -92,5 +94,54 @@ void main() {
         expect(find.text('Trigger Go Gateway Push'), findsOneWidget);
       },
     );
+  });
+
+  group('NotificationRepository Tests', () {
+    final repo = NotificationRepository();
+    final service = PushNotificationService();
+
+    test('getNotifications returns empty when no push notifications received', () async {
+      service.clearHistory();
+      final items = await repo.getNotifications();
+      expect(items, isEmpty);
+    });
+
+    test('getNotifications returns real received push notification item', () async {
+      service.clearHistory();
+      final payload = PushNotificationPayload(
+        id: 'real_push_1',
+        title: 'New Assignment',
+        body: 'Writing task submitted',
+        data: {},
+        receivedAt: DateTime.now(),
+      );
+      service.addLocalNotification(payload);
+
+      final items = await repo.getNotifications();
+      expect(items.length, equals(1));
+      expect(items.first.id, equals('real_push_1'));
+      expect(items.first.title, equals('New Assignment'));
+      service.clearHistory();
+    });
+  });
+
+  group('NotificationsScreen Widget Tests', () {
+    final service = PushNotificationService();
+
+    testWidgets('renders empty state when no notifications are present', (WidgetTester tester) async {
+      service.clearHistory();
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: NotificationsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Notifications'), findsOneWidget);
+      expect(find.text('No notifications yet'), findsOneWidget);
+      expect(find.textContaining("You're all caught up!"), findsOneWidget);
+      expect(find.text('Mock notifications mode. Connect to backend service when ready.'), findsNothing);
+      expect(find.text('AI Speaking Coach Feedback 🎙️'), findsNothing);
+    });
   });
 }

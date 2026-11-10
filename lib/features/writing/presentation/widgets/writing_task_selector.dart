@@ -12,13 +12,14 @@ class WritingTaskSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isTask1 = selectedTaskType.toLowerCase() == 'task1';
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: theme.colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -26,16 +27,23 @@ class WritingTaskSelector extends StatelessWidget {
           Expanded(
             child: ChoiceChip(
               showCheckmark: false,
-              label: const Center(
+              label: Center(
                 child: Text(
-                  'Task 1 (Graph/Diagram)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  'Task 1',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: isTask1
+                        ? theme.colorScheme.onPrimary
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
               selected: isTask1,
-              selectedColor: Theme.of(context).colorScheme.primary,
+              selectedColor: theme.colorScheme.primary,
               labelStyle: TextStyle(
-                color: isTask1 ? Colors.white : null,
+                color: isTask1
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSurface,
               ),
               onSelected: (_) => onTaskSelected('task1'),
             ),
@@ -44,16 +52,23 @@ class WritingTaskSelector extends StatelessWidget {
           Expanded(
             child: ChoiceChip(
               showCheckmark: false,
-              label: const Center(
+              label: Center(
                 child: Text(
-                  'Task 2 (Essay)',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  'Task 2',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: !isTask1
+                        ? theme.colorScheme.onPrimary
+                        : theme.colorScheme.onSurface,
+                  ),
                 ),
               ),
               selected: !isTask1,
-              selectedColor: Theme.of(context).colorScheme.primary,
+              selectedColor: theme.colorScheme.primary,
               labelStyle: TextStyle(
-                color: !isTask1 ? Colors.white : null,
+                color: !isTask1
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSurface,
               ),
               onSelected: (_) => onTaskSelected('task2'),
             ),

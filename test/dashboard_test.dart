@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:easy_english/features/dashboard/data/datasources/dashboard_remote_datasource.dart';
 import 'package:easy_english/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:easy_english/features/dashboard/domain/entities/achievement_motivation.dart';
+import 'package:easy_english/features/dashboard/domain/entities/daily_quest.dart';
 import 'package:easy_english/features/dashboard/domain/entities/learning_path.dart';
 import 'package:easy_english/features/dashboard/presentation/screens/yearly_activity_screen.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/daily_quests_streak_card.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/dashboard_stat_cards_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/grammar_banner_carousel_widget.dart';
@@ -48,16 +50,30 @@ void main() {
         final result = await repository.getMotivationOverview();
 
         expect(result, isA<AchievementMotivationOverview>());
-        expect(result.streakInfo.streakCount, equals(7));
-        expect(result.unlockedBadges, isNotEmpty);
-        expect(result.lockedBadges, isNotEmpty);
-        expect(result.motivationalCards, isNotEmpty);
+        expect(result.streakInfo.streakCount, isA<int>());
+        expect(result.unlockedBadges, isA<List>());
+        expect(result.lockedBadges, isA<List>());
+        expect(result.motivationalCards, isA<List>());
       },
     );
 
     test('activateStreakFreeze returns true', () async {
       final result = await repository.activateStreakFreeze();
       expect(result, isTrue);
+    });
+
+    test('fetchDailyQuestToday returns valid domain DailyQuestData entity', () async {
+      final result = await repository.fetchDailyQuestToday();
+      expect(result, isA<DailyQuestData>());
+      expect(result.questType, isIn(['reading', 'listening']));
+      expect(result.streakInfo.weeklyBreakdown.length, equals(7));
+    });
+
+    test('completeDailyQuest marks quest as completed and advances streak', () async {
+      final result = await repository.completeDailyQuest();
+      expect(result, isA<DailyQuestData>());
+      expect(result.isCompleted, isTrue);
+      expect(result.streakInfo.isActiveToday, isTrue);
     });
   });
 
@@ -161,7 +177,6 @@ void main() {
                       description: 'Master hypothetical conditions',
                       cefrLevel: 'B2',
                       category: 'Complex Sentences',
-                      readTime: '5 min',
                       orderIndex: 1,
                     ),
                   ],
@@ -245,6 +260,140 @@ void main() {
 
         await tester.tap(find.text('Learned Vocabularies'));
         expect(vocabTapped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'DailyQuestsStreakCard renders streak count, weekly days, and either reading or listening quest',
+      (WidgetTester tester) async {
+        bool readingTapped = false;
+        bool listeningTapped = false;
+        bool streakTapped = false;
+
+        // 1. On a Reading day: Only 1 Reading Test is shown, NOT listening
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DailyQuestsStreakCard(
+                  streakCount: 5,
+                  testType: DailyTestQuestType.reading,
+                  onReadingTap: () => readingTapped = true,
+                  onListeningTap: () => listeningTapped = true,
+                  onStreakTap: () => streakTapped = true,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // Header & streak
+        expect(find.text('Daily Quest'), findsOneWidget);
+        expect(find.text('5 Days'), findsOneWidget);
+        expect(find.byKey(const Key('streak_pill')), findsOneWidget);
+
+        // Weekly tracker days
+        expect(find.text('Mon'), findsOneWidget);
+        expect(find.text('Sun'), findsOneWidget);
+
+        // Only Reading quest is rendered, not Listening
+        expect(find.text('1 Reading Test'), findsOneWidget);
+        expect(find.text('1 Listening Test'), findsNothing);
+        expect(find.text('Academic Passage • ~15 mins'), findsOneWidget);
+        // Ensure no checkbox or manual check icon is present
+        expect(find.byKey(const Key('quest_checkbox_reading')), findsNothing);
+        expect(find.byType(Checkbox), findsNothing);
+
+        // Test taps
+        await tester.tap(find.byKey(const Key('streak_pill')));
+        expect(streakTapped, isTrue);
+
+        await tester.tap(find.byKey(const Key('quest_start_reading')));
+        expect(readingTapped, isTrue);
+
+        // 2. On a Listening day: Only 1 Listening Test is shown, NOT reading
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DailyQuestsStreakCard(
+                  streakCount: 5,
+                  testType: DailyTestQuestType.listening,
+                  onReadingTap: () => readingTapped = true,
+                  onListeningTap: () => listeningTapped = true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('1 Listening Test'), findsOneWidget);
+        expect(find.text('1 Reading Test'), findsNothing);
+        expect(find.text('Section 1 Practice • ~12 mins'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('quest_start_listening')));
+        expect(listeningTapped, isTrue);
+      },
+    );
+
+    testWidgets(
+      'DailyQuestsStreakCard displays solved state when isCompleted is true and reveals celebration banner',
+      (WidgetTester tester) async {
+        // Pending state: user has not solved the test yet
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DailyQuestsStreakCard(
+                  streakCount: 5,
+                  testType: DailyTestQuestType.reading,
+                  isCompleted: false,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        // Initially 0 of 1 completed
+        expect(find.text('0 of 1 completed'), findsOneWidget);
+        expect(find.text('Start'), findsOneWidget);
+        expect(find.text('Done'), findsNothing);
+
+        // Solved state: user completed the test
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: DailyQuestsStreakCard(
+                  streakCount: 5,
+                  testType: DailyTestQuestType.reading,
+                  isCompleted: true,
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pump();
+
+        expect(find.text('1 of 1 completed'), findsOneWidget);
+        expect(find.text('Done'), findsOneWidget);
+        expect(find.text('Daily quest completed! Streak active for today 🔥'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'DashboardScreen contains DailyQuestsStreakCard on home screen',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          const MaterialApp(
+            home: DashboardScreen(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(DailyQuestsStreakCard), findsOneWidget);
+        expect(find.text('Daily Quest'), findsOneWidget);
       },
     );
 

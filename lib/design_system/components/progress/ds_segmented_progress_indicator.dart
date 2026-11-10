@@ -89,7 +89,7 @@ class _DSSegmentedProgressIndicatorState
     final effectiveActiveColor = widget.activeColor ?? AppColors.accentGreen;
     final effectiveInactiveColor =
         widget.inactiveColor ??
-        (isDark ? AppColors.darkBorder : const Color(0xFFE5E7EB));
+        (isDark ? AppColors.darkBorder : AppColors.lightBorder);
 
     final effectiveCount = widget.activeSegments ?? _currentActiveCount;
 

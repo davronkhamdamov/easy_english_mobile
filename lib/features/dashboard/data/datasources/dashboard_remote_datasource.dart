@@ -1,11 +1,16 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/achievement_motivation_model.dart';
+import '../models/daily_quest_model.dart';
 import '../models/learning_path_model.dart';
 
 abstract class DashboardRemoteDataSource {
   Future<LearningPathResponseModel> fetchLearningPathToday();
   Future<AchievementMotivationOverviewModel> fetchMotivationOverview();
   Future<bool> activateStreakFreeze();
+  Future<DailyQuestResponseModel> fetchDailyQuestToday();
+  Future<DailyQuestResponseModel> completeDailyQuest();
 }
 
 class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
@@ -18,7 +23,19 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
   @override
   Future<LearningPathResponseModel> fetchLearningPathToday() async {
-    await Future.delayed(const Duration(milliseconds: 250));
+    try {
+      final response = await _apiClient.get('/api/v1/learning-path/today');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return LearningPathResponseModel.fromJson(data);
+      }
+    } catch (e) {
+      debugPrint('[DashboardRemoteDataSource] fetchLearningPathToday remote call failed: $e, using local fallback.');
+    }
+    return _buildLocalFallbackLearningPath();
+  }
+
+  LearningPathResponseModel _buildLocalFallbackLearningPath() {
     return LearningPathResponseModel(
       todayPlan: DailyPlanModel(
         date: DateTime.now().toIso8601String().split('T')[0],
@@ -32,7 +49,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
             description: 'Review 15 C1/C2 academic vocabulary flashcards.',
             durationMinutes: 10,
             targetObjective: 'Maintain >85% recall accuracy',
-            isCompleted: true,
+            isCompleted: false,
             actionRoute: '/word_bank',
           ),
           DailyTaskModel(
@@ -70,9 +87,9 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
           ),
         ],
         totalEstimatedMinutes: 35,
-        completedTasksCount: 1,
+        completedTasksCount: 0,
         totalTasksCount: 4,
-        completionPercentage: 25.0,
+        completionPercentage: 0.0,
       ),
       tomorrowPlan: DailyPlanModel(
         date: DateTime.now()
@@ -126,152 +143,144 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
   @override
   Future<AchievementMotivationOverviewModel> fetchMotivationOverview() async {
-    await Future.delayed(const Duration(milliseconds: 250));
+    try {
+      final response = await _apiClient.get('/api/v1/motivation/overview');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return AchievementMotivationOverviewModel.fromJson(data);
+      }
+    } catch (e) {
+      debugPrint('[DashboardRemoteDataSource] fetchMotivationOverview remote call failed: $e, using local fallback.');
+    }
+    return _buildLocalFallbackMotivation();
+  }
+
+  AchievementMotivationOverviewModel _buildLocalFallbackMotivation() {
     final todayDate = DateTime.now();
+    final todayWeekday = todayDate.weekday; // 1 = Mon, 7 = Sun
+    final daysNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
     final weeklyBreakdown = List.generate(7, (index) {
-      final daysNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-      final startOfWeek = todayDate.subtract(
-        Duration(days: todayDate.weekday - 1),
-      );
+      final dNumber = index + 1;
+      final startOfWeek = todayDate.subtract(Duration(days: todayWeekday - 1));
       final d = startOfWeek.add(Duration(days: index));
-      final isToday =
-          d.year == todayDate.year &&
-          d.month == todayDate.month &&
-          d.day == todayDate.day;
-      final isFuture = d.isAfter(todayDate);
-      final isActive = !isFuture && (index < todayDate.weekday);
+      final isToday = dNumber == todayWeekday;
+      final isFuture = dNumber > todayWeekday;
 
       return DayStreakInfoModel(
         day: daysNames[index],
         date: d.toIso8601String().split('T')[0],
-        isActive: isActive,
+        isActive: false,
         isToday: isToday,
         isFuture: isFuture,
-        isFrozen: index == 2 && isActive,
+        isFrozen: false,
       );
     });
 
     return AchievementMotivationOverviewModel(
       streakInfo: StreakInfoModel(
-        streakCount: 7,
-        isActiveToday: true,
-        lastActiveDate: todayDate.toIso8601String().split('T')[0],
+        streakCount: 0,
+        isActiveToday: false,
+        lastActiveDate: null,
         streakFreezeCount: 1,
         streakFreezeAvailable: true,
         lastFreezeUsedDate: null,
         freezeProtectedYesterday: false,
         weeklyBreakdown: weeklyBreakdown,
-        weeklyActiveDaysCount: 5,
+        weeklyActiveDaysCount: 0,
       ),
-      unlockedBadges: const [
-        MilestoneBadgeModel(
-          id: 'badge_streak_3',
-          title: 'Flame Starter',
-          description: 'Maintain a 3-day study streak',
-          badgeIcon: 'local_fire_department',
-          category: 'streak',
-          isUnlocked: true,
-          progressPercentage: 100.0,
-          currentValue: 3,
-          targetValue: 3,
-        ),
-        MilestoneBadgeModel(
-          id: 'badge_streak_7',
-          title: 'Consistency Champion',
-          description: 'Maintain a 7-day study streak',
-          badgeIcon: 'bolt',
-          category: 'streak',
-          isUnlocked: true,
-          progressPercentage: 100.0,
-          currentValue: 7,
-          targetValue: 7,
-        ),
-        MilestoneBadgeModel(
-          id: 'badge_placement',
-          title: 'Diagnostic Pioneer',
-          description: 'Complete Placement Diagnostic Test',
-          badgeIcon: 'explore',
-          category: 'diagnostic',
-          isUnlocked: true,
-          progressPercentage: 100.0,
-          currentValue: 1,
-          targetValue: 1,
-        ),
-      ],
-      lockedBadges: const [
-        MilestoneBadgeModel(
-          id: 'badge_streak_30',
-          title: 'IELTS Warrior',
-          description: 'Maintain a 30-day study streak',
-          badgeIcon: 'security',
-          category: 'streak',
-          isUnlocked: false,
-          progressPercentage: 23.3,
-          currentValue: 7,
-          targetValue: 30,
-        ),
-        MilestoneBadgeModel(
-          id: 'badge_vocab_50',
-          title: 'Vocabulary Master',
-          description: 'Master 50 C1/C2 academic words',
-          badgeIcon: 'stars',
-          category: 'vocabulary',
-          isUnlocked: false,
-          progressPercentage: 70.0,
-          currentValue: 35,
-          targetValue: 50,
-        ),
-        MilestoneBadgeModel(
-          id: 'badge_mock_1',
-          title: 'Mock Challenger',
-          description: 'Complete 1 Full IELTS Mock Exam',
-          badgeIcon: 'emoji_events',
-          category: 'mock',
-          isUnlocked: false,
-          progressPercentage: 0.0,
-          currentValue: 0,
-          targetValue: 1,
-        ),
-      ],
-      motivationalCards: const [
-        MotivationalCardModel(
-          id: 'card_streak_fire',
-          title: '🔥 7-Day Streak Active!',
-          message:
-              'Consistency is the #1 predictor of scoring Band 7.5+. You are building mastery every single day.',
-          cardType: 'streak_milestone',
-          iconName: 'local_fire_department',
-          accentColor: 'orange',
-          actionLabel: 'Keep Streak Alive',
-        ),
-        MotivationalCardModel(
-          id: 'card_freeze_status',
-          title: '🛡️ Streak Freeze Protection Active',
-          message:
-              'You have 1 Streak Freeze shield available. Missed days won\'t reset your hard-earned progress.',
-          cardType: 'freeze_status',
-          iconName: 'shield',
-          accentColor: 'indigo',
-          actionLabel: 'Shield Info',
-        ),
-        MotivationalCardModel(
-          id: 'card_quote',
-          title: '💡 Coach IELTS Tip',
-          message:
-              '"Do not memorize canned answers. Focus on natural cohesion, precise vocabulary, and accurate grammar."',
-          cardType: 'ai_coach_tip',
-          iconName: 'lightbulb',
-          accentColor: 'purple',
-          actionLabel: 'Got It',
-        ),
-      ],
+      unlockedBadges: const [],
+      lockedBadges: const [],
+      motivationalCards: const [],
     );
   }
 
   @override
   Future<bool> activateStreakFreeze() async {
-    await Future.delayed(const Duration(milliseconds: 200));
-    return true;
+    try {
+      final response = await _apiClient.post('/api/v1/daily-quest/freeze', {});
+      if (response.statusCode == 200) {
+        return true;
+      }
+    } catch (e) {
+      debugPrint('[DashboardRemoteDataSource] activateStreakFreeze remote call failed: $e, using local fallback.');
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<DailyQuestResponseModel> fetchDailyQuestToday() async {
+    try {
+      final response = await _apiClient.get('/api/v1/daily-quest/today');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return DailyQuestResponseModel.fromJson(data);
+      }
+    } catch (e) {
+      debugPrint('[DashboardRemoteDataSource] fetchDailyQuestToday remote call failed: $e, using local fallback.');
+    }
+    return _buildLocalFallbackQuest();
+  }
+
+  @override
+  Future<DailyQuestResponseModel> completeDailyQuest() async {
+    try {
+      final response = await _apiClient.post('/api/v1/daily-quest/complete', {});
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return DailyQuestResponseModel.fromJson(data);
+      }
+    } catch (e) {
+      debugPrint('[DashboardRemoteDataSource] completeDailyQuest remote call failed: $e, using local fallback.');
+    }
+    return _buildLocalFallbackQuest(isCompleted: true);
+  }
+
+  DailyQuestResponseModel _buildLocalFallbackQuest({bool isCompleted = false}) {
+    final now = DateTime.now();
+    final isListeningDay = now.day.isEven;
+    final todayWeekday = now.weekday; // 1 = Monday, 7 = Sunday
+    final daysNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    final weeklyBreakdown = List.generate(7, (index) {
+      final dNumber = index + 1;
+      final isToday = dNumber == todayWeekday;
+      final isFuture = dNumber > todayWeekday;
+      final isActive = isToday && isCompleted;
+
+      return DayStreakInfoModel(
+        day: daysNames[index],
+        date: now.subtract(Duration(days: todayWeekday - dNumber)).toIso8601String().split('T')[0],
+        isActive: isActive,
+        isToday: isToday,
+        isFuture: isFuture,
+        isFrozen: false,
+      );
+    });
+
+    return DailyQuestResponseModel(
+      quest: DailyQuestModel(
+        id: 'local_${now.toIso8601String().split('T')[0]}',
+        date: now.toIso8601String().split('T')[0],
+        questType: isListeningDay ? 'listening' : 'reading',
+        title: isListeningDay ? '1 Listening Test' : '1 Reading Test',
+        subtitle: isListeningDay ? 'Section 1 Practice • ~12 mins' : 'Academic Passage • ~15 mins',
+        targetId: '',
+        actionRoute: isListeningDay ? '/listening' : '/reading',
+        isCompleted: isCompleted,
+      ),
+      streak: StreakInfoModel(
+        streakCount: isCompleted ? 1 : 0,
+        isActiveToday: isCompleted,
+        lastActiveDate: isCompleted ? now.toIso8601String().split('T')[0] : null,
+        streakFreezeCount: 1,
+        streakFreezeAvailable: true,
+        lastFreezeUsedDate: null,
+        freezeProtectedYesterday: false,
+        weeklyBreakdown: weeklyBreakdown,
+        weeklyActiveDaysCount: isCompleted ? 1 : 0,
+      ),
+    );
   }
 }

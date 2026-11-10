@@ -12,11 +12,12 @@ class WritingVocabularyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (vocabularySuggestions.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       child: ExpansionTile(
-        leading: const Icon(Icons.auto_fix_high, color: Colors.purple),
+        leading: Icon(Icons.auto_fix_high, color: theme.colorScheme.primary),
         title: Text(
           'Vocabulary Enhancements (${vocabularySuggestions.length})',
           style: const TextStyle(fontWeight: FontWeight.bold),
@@ -27,9 +28,9 @@ class WritingVocabularyCard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.purple.withValues(alpha: 0.05),
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.purple.withValues(alpha: 0.2)),
+                border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.2)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -45,7 +46,7 @@ class WritingVocabularyCard extends StatelessWidget {
                     children: vocab.suggestedAlternatives.map((alt) {
                       return Chip(
                         label: Text(alt, style: const TextStyle(fontSize: 12)),
-                        backgroundColor: Colors.purple.withValues(alpha: 0.1),
+                        backgroundColor: theme.colorScheme.primaryContainer,
                         visualDensity: VisualDensity.compact,
                       );
                     }).toList(),

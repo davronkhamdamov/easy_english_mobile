@@ -65,6 +65,207 @@ extension LabCategoryMeta on LabCategory {
     }
   }
 
+  String get title {
+    switch (this) {
+      case LabCategory.all:
+        return 'Interactive Lab Hub';
+      case LabCategory.lookupWords:
+        return '1. Look Up Words (Interactive Reader)';
+      case LabCategory.ieltsTestingLab:
+        return '2. IELTS Academic Reading & Testing Lab';
+      case LabCategory.richMarkdown:
+        return '3. Grammar Article & Rich Markdown Engine';
+      case LabCategory.sponsoredAds:
+        return 'Sponsored Learning Partner (Native Ad)';
+      case LabCategory.sentenceBuilder:
+        return '2. Sentence Builder (Syntax & Collocation)';
+      case LabCategory.writingTask1Lab:
+        return '3. IELTS Writing Task 1 (Graph & Data Report)';
+      case LabCategory.writingLab:
+        return '4. IELTS Writing Task 2 (Discursive Essay)';
+      case LabCategory.speakingLab:
+        return '5. Speaking & Pronunciation (Voice & Phonetics)';
+      case LabCategory.grammarDiagnostics:
+        return '6. Grammar Diagnostics (Error Detection & Fix)';
+      case LabCategory.listeningLab:
+        return '7. Video & Listening (Interactive Transcripts)';
+    }
+  }
+
+  String get subtitle {
+    switch (this) {
+      case LabCategory.all:
+        return 'Explore dedicated experimentation categories and interactive prototypes.';
+      case LabCategory.lookupWords:
+        return 'Tap any word in real time to trigger live IPA phonetics, instant dictionary definition & bookmarking.';
+      case LabCategory.ieltsTestingLab:
+        return 'Simulate authentic IELTS tests using rich article passages with Multiple Choice, Fill in Blanks, True/False/Not Given, Matching Headings & Features.';
+      case LabCategory.richMarkdown:
+        return 'Read full masterclass lessons with GitHub callout alerts, interactive copyable code blocks, GFM tables, checklists, custom badges & instant word lookup.';
+      case LabCategory.sponsoredAds:
+        return 'High-quality curated educational tools & Cambridge IELTS official practice resources.';
+      case LabCategory.sentenceBuilder:
+        return 'Construct high-scoring sentences using target IELTS vocabulary and receive instant AI grammar analysis.';
+      case LabCategory.writingTask1Lab:
+        return 'Analyze bar charts, line graphs, and process diagrams with 150-word targeted Task Achievement, data comparison, and trend vocabulary.';
+      case LabCategory.writingLab:
+        return 'Examine multi-criterion IELTS Band 8.5 essay scoring breakdown with annotated lexical & coherence highlights.';
+      case LabCategory.speakingLab:
+        return 'Practice syllable stress, listen to native phonetic audio, and evaluate spoken accuracy with speech waveforms.';
+      case LabCategory.grammarDiagnostics:
+        return 'Identify subtle grammatical slips, analyze rule explanations, and apply instant one-tap corrections.';
+      case LabCategory.listeningLab:
+        return 'Synchronized video playback with interactive clickable subtitle text for native immersive listening.';
+    }
+  }
+
+  String get badgeText {
+    switch (this) {
+      case LabCategory.all:
+        return 'HUB';
+      case LabCategory.lookupWords:
+        return 'CORE FEATURE';
+      case LabCategory.ieltsTestingLab:
+        return 'FULL EXAM SIMULATOR';
+      case LabCategory.richMarkdown:
+        return 'RICH FORMATTING';
+      case LabCategory.sponsoredAds:
+        return 'SPONSORED';
+      case LabCategory.sentenceBuilder:
+        return 'INTERACTIVE BUILDER';
+      case LabCategory.writingTask1Lab:
+        return 'TASK 1 REPORT (150W)';
+      case LabCategory.writingLab:
+        return 'TASK 2 ESSAY (250W)';
+      case LabCategory.speakingLab:
+        return 'VOICE AI';
+      case LabCategory.grammarDiagnostics:
+        return 'SMART LINTER';
+      case LabCategory.listeningLab:
+        return 'IMMERSIVE MEDIA';
+    }
+  }
+
+  DSBadgeVariant get badgeVariant {
+    switch (this) {
+      case LabCategory.all:
+      case LabCategory.lookupWords:
+      case LabCategory.writingLab:
+      case LabCategory.speakingLab:
+        return DSBadgeVariant.primary;
+      case LabCategory.ieltsTestingLab:
+      case LabCategory.grammarDiagnostics:
+        return DSBadgeVariant.success;
+      case LabCategory.writingTask1Lab:
+      case LabCategory.sentenceBuilder:
+        return DSBadgeVariant.warning;
+      case LabCategory.richMarkdown:
+      case LabCategory.listeningLab:
+        return DSBadgeVariant.primary;
+      case LabCategory.sponsoredAds:
+        return DSBadgeVariant.neutral;
+    }
+  }
+
+  Color get accentColor {
+    switch (this) {
+      case LabCategory.all:
+      case LabCategory.lookupWords:
+        return AppColors.primary;
+      case LabCategory.ieltsTestingLab:
+        return AppColors.accentIndigo;
+      case LabCategory.writingTask1Lab:
+        return AppColors.accentSky;
+      case LabCategory.writingLab:
+        return AppColors.accentPurple;
+      case LabCategory.richMarkdown:
+        return AppColors.success;
+      case LabCategory.sentenceBuilder:
+        return AppColors.accentAmber;
+      case LabCategory.speakingLab:
+        return AppColors.accentPink;
+      case LabCategory.grammarDiagnostics:
+        return AppColors.accentTeal;
+      case LabCategory.listeningLab:
+        return AppColors.accentOrange;
+      case LabCategory.sponsoredAds:
+        return AppColors.accentSlate;
+    }
+  }
+
+  List<String> get featureTags {
+    switch (this) {
+      case LabCategory.all:
+        return const ['All Tools', 'Interactive Labs'];
+      case LabCategory.lookupWords:
+        return const ['IPA Phonetics', 'Instant Definition', 'Audio Playback', 'Bookmarking'];
+      case LabCategory.ieltsTestingLab:
+        return const ['Passage Simulator', '4 Question Types', 'Instant Grading'];
+      case LabCategory.writingTask1Lab:
+        return const ['Bar Charts', 'Process Flows', '150-Word Rubric'];
+      case LabCategory.writingLab:
+        return const ['Band 8.5 Model', '4 Criteria Matrix', 'Lexical Resource'];
+      case LabCategory.richMarkdown:
+        return const ['GFM Tables', 'Callout Alerts', 'Code Syntax', 'Badges'];
+      case LabCategory.sentenceBuilder:
+        return const ['Target Vocab', 'AI Syntax Check', 'Band Scoring'];
+      case LabCategory.speakingLab:
+        return const ['Syllable Stress', 'Native Audio', 'Speech Waveform'];
+      case LabCategory.grammarDiagnostics:
+        return const ['Error Inspector', 'Rule Explanations', '1-Tap Fix'];
+      case LabCategory.listeningLab:
+        return const ['Clickable Subtitles', 'Playback Speed', 'Synced Media'];
+      case LabCategory.sponsoredAds:
+        return const ['Official Cambridge', 'Curated Partners', 'AdMob Banner'];
+    }
+  }
+
+  String get group {
+    switch (this) {
+      case LabCategory.all:
+        return 'All';
+      case LabCategory.ieltsTestingLab:
+      case LabCategory.writingTask1Lab:
+      case LabCategory.writingLab:
+        return 'IELTS Exam';
+      case LabCategory.lookupWords:
+      case LabCategory.richMarkdown:
+        return 'Text & Reading';
+      case LabCategory.sentenceBuilder:
+      case LabCategory.speakingLab:
+      case LabCategory.grammarDiagnostics:
+        return 'AI & Practice';
+      case LabCategory.listeningLab:
+      case LabCategory.sponsoredAds:
+        return 'Media & Tools';
+    }
+  }
+
+  Widget? get standaloneScreen {
+    switch (this) {
+      case LabCategory.ieltsTestingLab:
+        return const IeltsArticleTestScreen();
+      case LabCategory.writingTask1Lab:
+        return const WritingScreen(initialTaskType: 'task1');
+      case LabCategory.writingLab:
+        return const WritingScreen(initialTaskType: 'task2');
+      case LabCategory.richMarkdown:
+        return const GrammarArticleScreen();
+      case LabCategory.sentenceBuilder:
+        return const SentenceBuilderScreen();
+      case LabCategory.speakingLab:
+        return const SpeakingScreen();
+      case LabCategory.grammarDiagnostics:
+        return const GrammarRoadmapScreen();
+      case LabCategory.listeningLab:
+        return const YoutubeListeningScreen();
+      case LabCategory.all:
+      case LabCategory.lookupWords:
+      case LabCategory.sponsoredAds:
+        return null;
+    }
+  }
+
   IconData get icon {
     switch (this) {
       case LabCategory.all:
@@ -113,8 +314,13 @@ class PresetReadingSample {
 /// accompanied by native advertisement integration.
 class InteractiveTextPlaygroundScreen extends StatefulWidget {
   final VoidCallback? onBack;
+  final LabCategory? initialCategory;
 
-  const InteractiveTextPlaygroundScreen({super.key, this.onBack});
+  const InteractiveTextPlaygroundScreen({
+    super.key,
+    this.onBack,
+    this.initialCategory,
+  });
 
   @override
   State<InteractiveTextPlaygroundScreen> createState() =>
@@ -123,8 +329,401 @@ class InteractiveTextPlaygroundScreen extends StatefulWidget {
 
 class _InteractiveTextPlaygroundScreenState
     extends State<InteractiveTextPlaygroundScreen> {
-  LabCategory _selectedCategory = LabCategory.all;
+  static const List<LabCategory> _labCategories = [
+    LabCategory.lookupWords,
+    LabCategory.ieltsTestingLab,
+    LabCategory.writingTask1Lab,
+    LabCategory.writingLab,
+    LabCategory.richMarkdown,
+    LabCategory.sentenceBuilder,
+    LabCategory.speakingLab,
+    LabCategory.grammarDiagnostics,
+    LabCategory.listeningLab,
+    LabCategory.sponsoredAds,
+  ];
 
+  void _openCategory(LabCategory category) {
+    HapticFeedback.lightImpact();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => LabCategoryDetailScreen(category: category),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.initialCategory != null) {
+      return LabCategoryDetailScreen(
+        category: widget.initialCategory!,
+        onBack: widget.onBack,
+      );
+    }
+
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final savedCount = WordLookupDictionaryService().savedWordsCount;
+
+    return Scaffold(
+      backgroundColor:
+          isDark ? AppColors.darkBackground : AppColors.lightBackground,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.science_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              'Interactive Lab Hub',
+              style: AppTypography.h3.copyWith(
+                color: isDark
+                    ? AppColors.darkTextPrimary
+                    : AppColors.lightTextPrimary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+        leading: widget.onBack != null
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: widget.onBack,
+              )
+            : null,
+        elevation: 0,
+        backgroundColor:
+            isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        actions: [
+          Container(
+            margin: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.bookmark_rounded,
+                  size: 14,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  'Saved: $savedCount',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Lab Intro Banner
+            _buildHeroBanner(isDark),
+            const SizedBox(height: 16),
+
+            // Dedicated Category Cards
+            ..._labCategories.map((category) {
+              return _buildCategoryCard(category, isDark);
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroBanner(bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [
+                  AppColors.darkSurfaceVariant,
+                  AppColors.darkSurface,
+                ]
+              : [
+                  AppColors.lightSurfaceVariant,
+                  AppColors.lightSurface,
+                ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.25),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const DSBadge(
+                label: 'LAB CATEGORIES & PLAYGROUND',
+                variant: DSBadgeVariant.primary,
+              ),
+              const Spacer(),
+              Icon(
+                Icons.bolt_rounded,
+                size: 18,
+                color: isDark ? AppColors.primary : AppColors.primaryHover,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '10 Dedicated Labs',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? AppColors.primary : AppColors.primaryHover,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Interactive Text Lab',
+            style: AppTypography.h2.copyWith(
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Explore dedicated interactive tools and AI diagnostic engines. Choose any category below to launch its dedicated experiment page.',
+            style: TextStyle(
+              fontSize: 13,
+              height: 1.4,
+              color: isDark
+                  ? AppColors.darkTextSecondary
+                  : AppColors.lightTextSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryCard(LabCategory category, bool isDark) {
+    final accent = category.accentColor;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+          width: 1.0,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.2 : 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: AppColors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openCategory(category),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top row: Icon, Category Name, Badge
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        category.icon,
+                        color: accent,
+                        size: 22,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            category.label,
+                            style: AppTypography.h3.copyWith(
+                              color: isDark
+                                  ? AppColors.darkTextPrimary
+                                  : AppColors.lightTextPrimary,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            category.group,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    DSBadge(
+                      label: category.badgeText,
+                      variant: category.badgeVariant,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+
+                // Description
+                Text(
+                  category.subtitle,
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 1.4,
+                    color: isDark
+                        ? AppColors.darkTextSecondary
+                        : AppColors.lightTextSecondary,
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Feature Tags
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: category.featureTags.map((tag) {
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: accent.withValues(alpha: isDark ? 0.12 : 0.08),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: accent.withValues(alpha: 0.2),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: Text(
+                        tag,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color:
+                              isDark ? accent.withValues(alpha: 0.95) : accent,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 14),
+
+                // Action Footer
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.darkSurfaceVariant
+                        : AppColors.lightSurfaceVariant,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Text(
+                        'Open dedicated lab experiment',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: isDark
+                              ? AppColors.darkTextSecondary
+                              : AppColors.lightTextSecondary,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        'Enter Lab',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: accent,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Dedicated screen for an individual lab experiment category.
+class LabCategoryDetailScreen extends StatefulWidget {
+  final LabCategory category;
+  final VoidCallback? onBack;
+
+  const LabCategoryDetailScreen({
+    super.key,
+    required this.category,
+    this.onBack,
+  });
+
+  @override
+  State<LabCategoryDetailScreen> createState() =>
+      _LabCategoryDetailScreenState();
+}
+
+class _LabCategoryDetailScreenState
+    extends State<LabCategoryDetailScreen> {
   // --- Look Up Words State ---
   static const List<PresetReadingSample> _samples = [
     PresetReadingSample(
@@ -162,8 +761,6 @@ class _InteractiveTextPlaygroundScreenState
 
   final List<String> _lookupHistory = [];
   int _savedCount = 0;
-
-
 
   // --- Rich Markdown Lab State ---
   static const List<Map<String, String>> _markdownLabSamples = [
@@ -345,6 +942,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     _markdownInputController = TextEditingController(
       text: _markdownLabSamples.first['content'],
     );
+    _savedCount = WordLookupDictionaryService().savedWordsCount;
   }
 
   @override
@@ -392,67 +990,87 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
+                color: widget.category.accentColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: const Icon(
-                Icons.science_rounded,
-                color: AppColors.primary,
+              child: Icon(
+                widget.category.icon,
+                color: widget.category.accentColor,
                 size: 20,
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Interactive Lab Hub',
-              style: AppTypography.h3.copyWith(
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                widget.category.label,
+                style: AppTypography.h3.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
+                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],
         ),
-        leading: widget.onBack != null
-            ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded),
-                onPressed: widget.onBack,
-              )
-            : null,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            if (widget.onBack != null) {
+              widget.onBack!();
+            } else {
+              Navigator.of(context).pop();
+            }
+          },
+        ),
         elevation: 0,
         backgroundColor:
             isDark ? AppColors.darkSurface : AppColors.lightSurface,
         actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.3),
+          if (widget.category.standaloneScreen != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(right: 8.0),
+              child: DSButton(
+                text: 'Launch Tool →',
+                variant: DSButtonVariant.ghost,
+                size: DSButtonSize.sm,
+                onPressed: () =>
+                    _navigateToScreen(widget.category.standaloneScreen!),
               ),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.bookmark_rounded,
-                  size: 14,
-                  color: AppColors.primary,
+          ] else if (widget.category == LabCategory.lookupWords) ...[
+            Container(
+              margin: const EdgeInsets.only(right: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.3),
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  'Saved: $_savedCount',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.bookmark_rounded,
+                    size: 14,
                     color: AppColors.primary,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 4),
+                  Text(
+                    'Saved: $_savedCount',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
       body: SingleChildScrollView(
@@ -460,312 +1078,49 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Lab Intro Banner
-            _buildHeroBanner(isDark),
+            _buildCategoryHeader(
+              title: widget.category.title,
+              subtitle: widget.category.subtitle,
+              category: widget.category,
+              badgeText: widget.category.badgeText,
+              isDark: isDark,
+              onOpenFull: widget.category.standaloneScreen != null
+                  ? () => _navigateToScreen(widget.category.standaloneScreen!)
+                  : null,
+            ),
             const SizedBox(height: 16),
-
-            // Category Filter Navigation Bar
-            _buildCategoryFilterBar(isDark),
-            const SizedBox(height: 20),
-
-            // 1. LOOK UP WORDS (Interactive Text) - Always first category as requested
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.lookupWords) ...[
-              _buildCategoryHeader(
-                title: '1. Look Up Words (Interactive Reader)',
-                subtitle:
-                    'Tap any word in real time to trigger live IPA phonetics, instant dictionary definition & bookmarking.',
-                category: LabCategory.lookupWords,
-                badgeText: 'CORE FEATURE',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 12),
-              _buildLookupWordsExample(isDark),
-              const SizedBox(height: 20),
-            ],
-
-            // 2. IELTS COMPREHENSIVE TESTING LAB (New Testing Page)
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.ieltsTestingLab) ...[
-              _buildCategoryHeader(
-                title: '2. IELTS Academic Reading & Testing Lab',
-                subtitle:
-                    'Simulate authentic IELTS tests using rich article passages with Multiple Choice, Fill in Blanks, True/False/Not Given, Matching Headings & Features.',
-                category: LabCategory.ieltsTestingLab,
-                badgeText: 'FULL EXAM SIMULATOR',
-                isDark: isDark,
-                onOpenFull: () =>
-                    _navigateToScreen(const IeltsArticleTestScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildIeltsTestLabExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 3. RICH MARKDOWN LAB (New Component)
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.richMarkdown) ...[
-              _buildCategoryHeader(
-                title: '3. Grammar Article & Rich Markdown Engine',
-                subtitle:
-                    'Read full masterclass lessons with GitHub callout alerts, interactive copyable code blocks, GFM tables, checklists, custom badges & instant word lookup.',
-                category: LabCategory.richMarkdown,
-                badgeText: 'RICH FORMATTING',
-                isDark: isDark,
-                onOpenFull: () =>
-                    _navigateToScreen(const GrammarArticleScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildRichMarkdownLabExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // SPONSORED NATIVE AD SECTION
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.sponsoredAds) ...[
-              _buildCategoryHeader(
-                title: 'Sponsored Learning Partner (Native Ad)',
-                subtitle:
-                    'High-quality curated educational tools & Cambridge IELTS official practice resources.',
-                category: LabCategory.sponsoredAds,
-                badgeText: 'SPONSORED',
-                isDark: isDark,
-              ),
-              const SizedBox(height: 10),
-              _buildAdSection(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 2. SENTENCE BUILDER LAB
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.sentenceBuilder) ...[
-              _buildCategoryHeader(
-                title: '2. Sentence Builder (Syntax & Collocation)',
-                subtitle:
-                    'Construct high-scoring sentences using target IELTS vocabulary and receive instant AI grammar analysis.',
-                category: LabCategory.sentenceBuilder,
-                badgeText: 'INTERACTIVE BUILDER',
-                isDark: isDark,
-                onOpenFull: () =>
-                    _navigateToScreen(const SentenceBuilderScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildSentenceBuilderExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 3. IELTS WRITING TASK 1 LAB (Graph & Report)
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.writingTask1Lab) ...[
-              _buildCategoryHeader(
-                title: '3. IELTS Writing Task 1 (Graph & Data Report)',
-                subtitle:
-                    'Analyze bar charts, line graphs, and process diagrams with 150-word targeted Task Achievement, data comparison, and trend vocabulary.',
-                category: LabCategory.writingTask1Lab,
-                badgeText: 'TASK 1 REPORT (150W)',
-                isDark: isDark,
-                onOpenFull: () => _navigateToScreen(const WritingScreen(initialTaskType: 'task1')),
-              ),
-              const SizedBox(height: 12),
-              _buildWritingTask1LabExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 4. IELTS WRITING TASK 2 LAB (Discursive Essay)
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.writingLab) ...[
-              _buildCategoryHeader(
-                title: '4. IELTS Writing Task 2 (Discursive Essay)',
-                subtitle:
-                    'Examine multi-criterion IELTS Band 8.5 essay scoring breakdown with annotated lexical & coherence highlights.',
-                category: LabCategory.writingLab,
-                badgeText: 'TASK 2 ESSAY (250W)',
-                isDark: isDark,
-                onOpenFull: () => _navigateToScreen(const WritingScreen(initialTaskType: 'task2')),
-              ),
-              const SizedBox(height: 12),
-              _buildWritingLabExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 5. SPEAKING & PRONUNCIATION LAB
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.speakingLab) ...[
-              _buildCategoryHeader(
-                title: '5. Speaking & Pronunciation (Voice & Phonetics)',
-                subtitle:
-                    'Practice syllable stress, listen to native phonetic audio, and evaluate spoken accuracy with speech waveforms.',
-                category: LabCategory.speakingLab,
-                badgeText: 'VOICE AI',
-                isDark: isDark,
-                onOpenFull: () => _navigateToScreen(const SpeakingScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildSpeakingLabExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 6. GRAMMAR DIAGNOSTICS LAB
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.grammarDiagnostics) ...[
-              _buildCategoryHeader(
-                title: '6. Grammar Diagnostics (Error Detection & Fix)',
-                subtitle:
-                    'Identify subtle grammatical slips, analyze rule explanations, and apply instant one-tap corrections.',
-                category: LabCategory.grammarDiagnostics,
-                badgeText: 'SMART LINTER',
-                isDark: isDark,
-                onOpenFull: () =>
-                    _navigateToScreen(const GrammarRoadmapScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildGrammarDiagnosticsExample(isDark),
-              const SizedBox(height: 24),
-            ],
-
-            // 7. VIDEO & LISTENING LAB
-            if (_selectedCategory == LabCategory.all ||
-                _selectedCategory == LabCategory.listeningLab) ...[
-              _buildCategoryHeader(
-                title: '7. Video & Listening (Interactive Transcripts)',
-                subtitle:
-                    'Synchronized video playback with interactive clickable subtitle text for native immersive listening.',
-                category: LabCategory.listeningLab,
-                badgeText: 'IMMERSIVE MEDIA',
-                isDark: isDark,
-                onOpenFull: () =>
-                    _navigateToScreen(const YoutubeListeningScreen()),
-              ),
-              const SizedBox(height: 12),
-              _buildListeningLabExample(isDark),
-              const SizedBox(height: 24),
-            ],
+            _buildCategoryBody(isDark),
           ],
         ),
       ),
     );
   }
 
-  // ==========================================
-  // TOP BANNER & CATEGORY NAVIGATION
-  // ==========================================
-
-  Widget _buildHeroBanner(bool isDark) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [
-                  const Color(0xFF1E2638),
-                  const Color(0xFF161A26),
-                ]
-              : [
-                  const Color(0xFFEBF3FF),
-                  const Color(0xFFF3F7FF),
-                ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const DSBadge(
-                label: 'LAB CATEGORIES & PLAYGROUND',
-                variant: DSBadgeVariant.primary,
-              ),
-              const Spacer(),
-              Icon(
-                Icons.bolt_rounded,
-                size: 18,
-                color: isDark ? AppColors.primary : AppColors.primaryHover,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '7 Interactive Labs + Ads',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.primary : AppColors.primaryHover,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Interactive Text Lab',
-            style: AppTypography.h2.copyWith(
-              color: isDark
-                  ? AppColors.darkTextPrimary
-                  : AppColors.lightTextPrimary,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Explore live interactive tools by category starting with Look Up Words and integrated native sponsor placements.',
-            style: TextStyle(
-              fontSize: 13,
-              height: 1.4,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCategoryFilterBar(bool isDark) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: LabCategory.values.map((category) {
-          final isSelected = _selectedCategory == category;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8.0),
-            child: ChoiceChip(
-              avatar: Icon(
-                category.icon,
-                size: 16,
-                color: isSelected
-                    ? Colors.white
-                    : (isDark
-                        ? AppColors.darkTextSecondary
-                        : AppColors.lightTextSecondary),
-              ),
-              label: Text(category.label),
-              selected: isSelected,
-              selectedColor: AppColors.primary,
-              labelStyle: TextStyle(
-                color: isSelected
-                    ? Colors.white
-                    : (isDark
-                        ? AppColors.darkTextPrimary
-                        : AppColors.lightTextPrimary),
-                fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                fontSize: 12.5,
-              ),
-              onSelected: (val) {
-                if (val) {
-                  HapticFeedback.selectionClick();
-                  setState(() => _selectedCategory = category);
-                }
-              },
-            ),
-          );
-        }).toList(),
-      ),
-    );
+  Widget _buildCategoryBody(bool isDark) {
+    switch (widget.category) {
+      case LabCategory.lookupWords:
+        return _buildLookupWordsExample(isDark);
+      case LabCategory.ieltsTestingLab:
+        return _buildIeltsTestLabExample(isDark);
+      case LabCategory.writingTask1Lab:
+        return _buildWritingTask1LabExample(isDark);
+      case LabCategory.writingLab:
+        return _buildWritingLabExample(isDark);
+      case LabCategory.richMarkdown:
+        return _buildRichMarkdownLabExample(isDark);
+      case LabCategory.sentenceBuilder:
+        return _buildSentenceBuilderExample(isDark);
+      case LabCategory.speakingLab:
+        return _buildSpeakingLabExample(isDark);
+      case LabCategory.grammarDiagnostics:
+        return _buildGrammarDiagnosticsExample(isDark);
+      case LabCategory.listeningLab:
+        return _buildListeningLabExample(isDark);
+      case LabCategory.sponsoredAds:
+        return _buildAdSection(isDark);
+      case LabCategory.all:
+        return _buildLookupWordsExample(isDark);
+    }
   }
 
   Widget _buildCategoryHeader({
@@ -967,8 +1322,8 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF13151B)
-                  : const Color(0xFFF9FAFD),
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.lightSurface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color:
@@ -1315,8 +1670,8 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF13151B)
-                  : const Color(0xFFF9FAFD),
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.lightSurface,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -1838,8 +2193,8 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: isDark
-                    ? const Color(0xFF131F1A)
-                    : const Color(0xFFEBF7F0),
+                    ? AppColors.success.withValues(alpha: 0.15)
+                    : AppColors.successLight,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: AppColors.success.withValues(alpha: 0.3),
@@ -2083,7 +2438,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isSel ? Colors.white : AppColors.primary,
+                            color: isSel ? AppColors.pureWhite : AppColors.primary,
                           ),
                         ),
                         Text(
@@ -2093,7 +2448,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                           style: TextStyle(
                             fontSize: 10,
                             color: isSel
-                                ? Colors.white70
+                                ? AppColors.pureWhite.withValues(alpha: 0.7)
                                 : (isDark
                                     ? AppColors.darkTextSecondary
                                     : AppColors.lightTextSecondary),
@@ -2113,7 +2468,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF161A24) : const Color(0xFFF4F7FC),
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -2245,7 +2600,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131722) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -2320,8 +2675,8 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                             flex: 100 - end,
                             child: Container(
                               color: isDark
-                                  ? Colors.white10
-                                  : Colors.black.withValues(alpha: 0.06),
+                                  ? AppColors.pureWhite.withValues(alpha: 0.1)
+                                  : AppColors.pitchBlack.withValues(alpha: 0.06),
                             ),
                           ),
                         ],
@@ -2348,7 +2703,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131722) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
           color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -2392,7 +2747,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                                 stage['step']!,
                                 style: const TextStyle(
                                   fontSize: 10,
-                                  color: Colors.white,
+                                  color: AppColors.pureWhite,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -2575,7 +2930,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: isSel ? Colors.white : AppColors.primary,
+                            color: isSel ? AppColors.pureWhite : AppColors.primary,
                           ),
                         ),
                         Text(
@@ -2583,7 +2938,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                           style: TextStyle(
                             fontSize: 10,
                             color: isSel
-                                ? Colors.white70
+                                ? AppColors.pureWhite.withValues(alpha: 0.7)
                                 : (isDark
                                     ? AppColors.darkTextSecondary
                                     : AppColors.lightTextSecondary),
@@ -2604,8 +2959,8 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: isDark
-                  ? const Color(0xFF161A24)
-                  : const Color(0xFFF4F7FC),
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.lightSurfaceVariant,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
@@ -2904,11 +3259,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             decoration: BoxDecoration(
               color: isDark
                   ? (_isGrammarFixed
-                      ? const Color(0xFF131F1A)
-                      : const Color(0xFF221518))
+                      ? AppColors.success.withValues(alpha: 0.15)
+                      : AppColors.danger.withValues(alpha: 0.15))
                   : (_isGrammarFixed
-                      ? const Color(0xFFEBF7F0)
-                      : const Color(0xFFFDECEE)),
+                      ? AppColors.successLight
+                      : AppColors.dangerLight),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: _isGrammarFixed
@@ -3032,7 +3387,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             width: double.infinity,
             height: 120,
             decoration: BoxDecoration(
-              color: Colors.black87,
+              color: AppColors.pitchBlack.withValues(alpha: 0.87),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Stack(
@@ -3044,7 +3399,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     _isPlayingVideoSnippet
                         ? Icons.pause_circle_filled_rounded
                         : Icons.play_circle_fill_rounded,
-                    color: Colors.white,
+                    color: AppColors.pureWhite,
                   ),
                   onPressed: () {
                     setState(
@@ -3058,12 +3413,12 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     padding:
                         const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.black54,
+                      color: AppColors.pitchBlack.withValues(alpha: 0.54),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
                       '01:24 / 04:50',
-                      style: TextStyle(color: Colors.white, fontSize: 10),
+                      style: TextStyle(color: AppColors.pureWhite, fontSize: 10),
                     ),
                   ),
                 ),
@@ -3076,13 +3431,13 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                       padding: const EdgeInsets.symmetric(
                           horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.black54,
+                        color: AppColors.pitchBlack.withValues(alpha: 0.54),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         '${_playbackSpeed}x',
                         style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.pureWhite,
                             fontSize: 10,
                             fontWeight: FontWeight.bold),
                       ),
@@ -3193,7 +3548,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF19202E) : const Color(0xFFF1F5FD),
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.2),
@@ -3319,7 +3674,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         selectedColor: AppColors.primary,
         labelStyle: TextStyle(
           color: isSelected
-              ? Colors.white
+              ? AppColors.pureWhite
               : (isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary),
           fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           fontSize: 12,
@@ -3343,7 +3698,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141720) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
@@ -3375,7 +3730,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                         ? (isCorrect
                             ? AppColors.success.withValues(alpha: 0.15)
                             : AppColors.danger.withValues(alpha: 0.15))
-                        : (isDark ? Colors.white10 : Colors.white),
+                        : (isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pureWhite),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isSelected
@@ -3422,7 +3777,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141720) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
@@ -3445,7 +3800,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             decoration: InputDecoration(
               hintText: 'Type answer...',
               filled: true,
-              fillColor: isDark ? Colors.white10 : Colors.white,
+              fillColor: isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pureWhite,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
               suffixIcon: Icon(
                 isCorrect ? Icons.check_circle_rounded : Icons.info_outline_rounded,
@@ -3473,7 +3828,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141720) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
@@ -3507,7 +3862,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                             ? (isCorr
                                 ? AppColors.success.withValues(alpha: 0.15)
                                 : AppColors.danger.withValues(alpha: 0.15))
-                            : (isDark ? Colors.white10 : Colors.white),
+                            : (isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pureWhite),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
                           color: isSelected
@@ -3561,7 +3916,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141720) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
@@ -3593,7 +3948,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                         ? (isCorr
                             ? AppColors.success.withValues(alpha: 0.15)
                             : AppColors.danger.withValues(alpha: 0.15))
-                        : (isDark ? Colors.white10 : Colors.white),
+                        : (isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pureWhite),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: isSelected

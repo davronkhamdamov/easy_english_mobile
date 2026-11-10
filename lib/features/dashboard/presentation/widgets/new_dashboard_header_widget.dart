@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../auth/data/auth_service.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../notification/presentation/notifications_screen.dart';
@@ -16,7 +17,7 @@ class NewDashboardHeaderWidget extends StatelessWidget {
     this.userName,
     this.avatarUrl,
     this.onNotificationTap,
-    this.hasUnreadNotifications = true,
+    this.hasUnreadNotifications = false,
   });
 
   void _openNotifications(BuildContext context) {
@@ -47,7 +48,7 @@ class NewDashboardHeaderWidget extends StatelessWidget {
             ? user.displayName
             : (user?.fullName != null && user!.fullName.isNotEmpty)
                 ? user.fullName
-                : 'Ronald Richards';
+                : 'Student';
 
     final effectiveAvatarUrl = avatarUrl ?? user?.photoURL ?? user?.avatarUrl;
 
@@ -128,7 +129,7 @@ class NewDashboardHeaderWidget extends StatelessWidget {
 
           // Right: Circular Notification Bell Icon Button
           Material(
-            color: Colors.transparent,
+            color: AppColors.transparent,
             child: InkWell(
               onTap: () => _openNotifications(context),
               customBorder: const CircleBorder(),

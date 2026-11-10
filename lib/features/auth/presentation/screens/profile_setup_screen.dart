@@ -96,7 +96,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       backgroundColor: backgroundColor,
       appBar: AppBar(
         title: const Text('Setup Profile'),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         elevation: 0,
       ),
       body: SafeArea(

@@ -115,11 +115,19 @@ class DSRichMarkdown extends StatelessWidget {
 
     // Prepare builders
     final builders = <String, MarkdownElementBuilder>{
-      'mark': DSHighlightBuilder(themeData: theme),
+      'mark': DSHighlightBuilder(
+        context: context,
+        themeData: theme,
+        isDark: isDark,
+        enableInteractiveWordLookup: enableInteractiveWordLookup,
+        onWordTap: onWordTap,
+        onWordSaved: onWordSaved,
+      ),
       'sup': DSSuperscriptBuilder(),
       'sub': DSSubscriptBuilder(),
       'ds-badge': DSBadgeElementBuilder(),
       'blockquote': DSBlockquoteBuilder(
+        context: context,
         themeData: theme,
         isDark: isDark,
         onWordTap: onWordTap,
@@ -127,22 +135,37 @@ class DSRichMarkdown extends StatelessWidget {
         enableInteractiveWordLookup: enableInteractiveWordLookup,
       ),
       'code': DSCodeBuilder(
+        context: context,
         themeData: theme,
         isDark: isDark,
         showLineNumbers: showLineNumbers,
+        enableInteractiveWordLookup: enableInteractiveWordLookup,
+        onWordTap: onWordTap,
+        onWordSaved: onWordSaved,
       ),
       'img': DSImageElementBuilder(
         themeData: theme,
         isDark: isDark,
       ),
-      if (enableInteractiveWordLookup)
-        'p': DSInteractiveParagraphBuilder(
+      if (enableInteractiveWordLookup) ...{
+        'tr': DSTableRowBuilder(
+          context: context,
           themeData: theme,
           isDark: isDark,
           enableInteractiveWordLookup: enableInteractiveWordLookup,
           onWordTap: onWordTap,
           onWordSaved: onWordSaved,
         ),
+        for (final tag in ['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+          tag: DSInteractiveParagraphBuilder(
+            context: context,
+            themeData: theme,
+            isDark: isDark,
+            enableInteractiveWordLookup: enableInteractiveWordLookup,
+            onWordTap: onWordTap,
+            onWordSaved: onWordSaved,
+          ),
+      },
       ...?customBuilders,
     };
 
@@ -322,7 +345,7 @@ class DSRichMarkdown extends StatelessWidget {
         fontWeight: FontWeight.bold,
         fontSize: (theme.p.fontSize ?? 15) * 0.9,
       ),
-      listBulletPadding: const EdgeInsets.only(right: 4),
+      listBulletPadding: const EdgeInsets.only(right: 8),
       listIndent: theme.listIndent,
       pPadding: EdgeInsets.only(bottom: theme.blockSpacing),
       h1Padding: EdgeInsets.only(top: theme.blockSpacing * 1.2, bottom: theme.blockSpacing * 0.8),

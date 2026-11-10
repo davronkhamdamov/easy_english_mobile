@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Stat cards widget inspired by Apple Health/Fitness dashboard cards.
 /// Displays symmetric side-by-side cards for "Learned Grammar" and "Learned Vocabularies",
@@ -63,7 +64,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
         ? null
         : [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.pitchBlack.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -78,7 +79,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
         boxShadow: cardShadow,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onGrammarTap,
           borderRadius: BorderRadius.circular(22),
@@ -170,7 +171,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
         ? null
         : [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
+              color: AppColors.pitchBlack.withValues(alpha: 0.04),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -185,7 +186,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
         boxShadow: cardShadow,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onVocabTap,
           borderRadius: BorderRadius.circular(22),

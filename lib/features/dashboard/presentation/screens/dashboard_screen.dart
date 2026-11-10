@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../ai_coach/presentation/screens/ai_coach_screen.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
+import '../../../mock_exam/presentation/screens/listening_practice_screen.dart';
 import '../../../mock_exam/presentation/screens/mock_exam_selection_screen.dart';
+import '../../../mock_exam/presentation/screens/reading_practice_screen.dart';
 import '../../../placement_test/presentation/screens/placement_test_screen.dart';
 import '../../../practice/presentation/screens/practice_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
@@ -12,8 +14,11 @@ import '../../../speaking/presentation/screens/speaking_screen.dart';
 import '../../../word_bank/presentation/screens/vocabulary_screen.dart';
 import '../../../word_bank/presentation/screens/word_bank_screen.dart';
 import '../../../writing/presentation/screens/writing_screen.dart';
+import '../../data/repositories/dashboard_repository_impl.dart';
+import '../../domain/entities/daily_quest.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 import '../screens/yearly_activity_screen.dart';
+import '../widgets/daily_quests_streak_card.dart';
 import '../widgets/dashboard_stat_cards_widget.dart';
 import '../widgets/new_dashboard_header_widget.dart';
 import '../widgets/quick_actions_grid_widget.dart';
@@ -36,6 +41,8 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  late final DashboardRepository _repository;
+  DailyQuestData? _dailyQuestData;
   late int _currentIndex;
 
   /// Scroll controller for the active screen — forwarded to native for
@@ -111,12 +118,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _repository = widget.repository ?? DashboardRepositoryImpl();
     _currentIndex =
         widget.initialIndex < _ios26NavItems.length ? widget.initialIndex : 0;
+
+    _loadDailyQuest();
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       _setupNativeTabBarListener();
     }
+  }
+
+  Future<void> _loadDailyQuest() async {
+    try {
+      final data = await _repository.fetchDailyQuestToday();
+      if (mounted) {
+        setState(() {
+          _dailyQuestData = data;
+        });
+      }
+    } catch (_) {}
   }
 
   void _setupNativeTabBarListener() {
@@ -198,14 +219,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildDashboardCanvasContent({required bool isIOS}) {
+    final theme = Theme.of(context);
     // On iOS, bottom padding is dynamically informed by the native tab bar.
     final bottomPad = isIOS ? _nativeTabBarInset + 16 : 16.0;
 
     return SafeArea(
       bottom: false, // Let content extend behind the glass tab bar
-      child: SingleChildScrollView(
-        controller: isIOS ? _dashboardScrollController : null,
-        padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPad),
+      child: RefreshIndicator(
+        color: theme.colorScheme.primary,
+        backgroundColor: theme.colorScheme.surface,
+        onRefresh: () async {
+          await _loadDailyQuest();
+          if (mounted) setState(() {});
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          controller: isIOS ? _dashboardScrollController : null,
+          padding: EdgeInsets.fromLTRB(16, 12, 16, bottomPad),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -232,6 +262,60 @@ class _DashboardScreenState extends State<DashboardScreen> {
               onVocabTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const WordBankScreen()),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // Dedicated Daily Quests & Daily Streak Card
+            DailyQuestsStreakCard(
+              streakCount: _dailyQuestData?.streakInfo.streakCount ?? 0,
+              isStreakActiveToday: _dailyQuestData?.streakInfo.isActiveToday ?? false,
+              streakFreezeCount: _dailyQuestData?.streakInfo.streakFreezeCount ?? 0,
+              weeklyDays: _dailyQuestData?.streakInfo.weeklyBreakdown,
+              isCompleted: _dailyQuestData?.isCompleted ?? false,
+              questTitle: _dailyQuestData?.title,
+              questSubtitle: _dailyQuestData?.subtitle,
+              testType: _dailyQuestData != null
+                  ? (_dailyQuestData!.questType == 'listening'
+                      ? DailyTestQuestType.listening
+                      : DailyTestQuestType.reading)
+                  : null,
+              onReadingTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReadingPracticeScreen(
+                      onExamSubmitted: (_) async {
+                        try {
+                          final updated = await _repository.completeDailyQuest();
+                          if (mounted) setState(() => _dailyQuestData = updated);
+                        } catch (_) {}
+                      },
+                    ),
+                  ),
+                );
+                if (mounted) await _loadDailyQuest();
+              },
+              onListeningTap: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ListeningPracticeScreen(
+                      onExamSubmitted: (_) async {
+                        try {
+                          final updated = await _repository.completeDailyQuest();
+                          if (mounted) setState(() => _dailyQuestData = updated);
+                        } catch (_) {}
+                      },
+                    ),
+                  ),
+                );
+                if (mounted) await _loadDailyQuest();
+              },
+              onStreakTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const YearlyActivityScreen(),
+                  ),
                 );
               },
             ),
@@ -267,6 +351,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

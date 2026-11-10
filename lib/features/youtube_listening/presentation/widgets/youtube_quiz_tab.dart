@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../data/models/youtube_listening_models.dart';
 import '../../data/repositories/youtube_listening_repository.dart';
 import 'custom_youtube_player.dart';
@@ -295,11 +296,11 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: AppColors.pitchBlack,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: AppColors.pitchBlack.withValues(alpha: 0.15),
             blurRadius: 14,
             offset: const Offset(0, 6),
           ),
@@ -353,7 +354,7 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
               : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: isSelected ? theme.colorScheme.onSurface : Colors.transparent,
+            color: isSelected ? theme.colorScheme.onSurface : AppColors.transparent,
           ),
         ),
         child: Text(
@@ -437,7 +438,7 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
                         fontWeight: FontWeight.normal,
                       ),
                       filled: false,
-                      fillColor: Colors.transparent,
+                      fillColor: AppColors.transparent,
                       border: InputBorder.none,
                       enabledBorder: InputBorder.none,
                       focusedBorder: InputBorder.none,

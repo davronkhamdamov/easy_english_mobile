@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
 import '../../domain/entities/answer_analysis.dart';
 
 class AnswerAnalysisCard extends StatelessWidget {
@@ -29,11 +32,11 @@ class AnswerAnalysisCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 14,
-                  backgroundColor: isCorrect ? Colors.green.shade100 : Colors.red.shade100,
+                  backgroundColor: isCorrect ? AppColors.successLight : AppColors.dangerLight,
                   child: Icon(
                     isCorrect ? Icons.check_rounded : Icons.close_rounded,
                     size: 16,
-                    color: isCorrect ? Colors.green.shade800 : Colors.red.shade800,
+                    color: isCorrect ? AppColors.success : AppColors.danger,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -64,7 +67,7 @@ class AnswerAnalysisCard extends StatelessWidget {
                           analysis.userAnswer.isEmpty ? '(No answer)' : analysis.userAnswer,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: isCorrect ? Colors.green.shade700 : Colors.red.shade700,
+                            color: isCorrect ? AppColors.success : AppColors.danger,
                           ),
                         ),
                       ],
@@ -76,7 +79,7 @@ class AnswerAnalysisCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.green.shade50,
+                      color: AppColors.successLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Column(
@@ -88,7 +91,7 @@ class AnswerAnalysisCard extends StatelessWidget {
                           analysis.correctAnswer,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: Colors.green.shade800,
+                            color: AppColors.success,
                           ),
                         ),
                       ],
@@ -106,9 +109,14 @@ class AnswerAnalysisCard extends StatelessWidget {
                   color: theme.colorScheme.primaryContainer.withValues(alpha: 0.3),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(
-                  'Explanation: ${analysis.explanation}',
-                  style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+                child: DSRichMarkdown(
+                  '**Explanation:** ${analysis.explanation}',
+                  shrinkWrap: true,
+                  enableInteractiveWordLookup: false,
+                  themeData: (theme.brightness == Brightness.dark
+                          ? DSRichMarkdownThemeData.dark(baseFontSize: 12.0)
+                          : DSRichMarkdownThemeData.light(baseFontSize: 12.0))
+                      .copyWith(blockSpacing: 2.0),
                 ),
               ),
             ],

@@ -387,7 +387,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.pureWhite,
             ),
             child: const Text('Submit & Score'),
           ),
@@ -402,7 +402,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) => Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
@@ -419,7 +419,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               width: 44,
               height: 5,
               decoration: BoxDecoration(
-                color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.2),
+                color: (isDark ? AppColors.pureWhite : AppColors.pitchBlack).withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -507,7 +507,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.transparent,
+      backgroundColor: AppColors.transparent,
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.85,
         minChildSize: 0.5,
@@ -527,7 +527,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                 width: 40,
                 height: 5,
                 decoration: BoxDecoration(
-                  color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.2),
+                  color: (isDark ? AppColors.pureWhite : AppColors.pitchBlack).withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -766,7 +766,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
       floatingActionButton: _tabController.index == 1
           ? FloatingActionButton.extended(
               onPressed: _openPassageQuickPeek,
-              backgroundColor: isDark ? AppColors.darkSurfaceVariant : Colors.white,
+              backgroundColor: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
               foregroundColor: AppColors.primary,
               elevation: 4,
               icon: const Icon(Icons.remove_red_eye_rounded, size: 18),
@@ -801,7 +801,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1B202D) : const Color(0xFFF0F5FF),
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: AppColors.primary.withValues(alpha: 0.2),
@@ -879,8 +879,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF1B2234), const Color(0xFF131722)]
-              : [const Color(0xFFEBF3FF), const Color(0xFFF3F7FF)],
+              ? [AppColors.darkSurfaceVariant, AppColors.darkSurface]
+              : [AppColors.lightSurfaceVariant, AppColors.lightSurface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -1055,7 +1055,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF141720) : const Color(0xFFF9FAFD),
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(
           color: isDark
@@ -1173,7 +1173,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         final isCorrect = q.correctAnswer == optionLetter;
 
         Color borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-        Color bgCol = isDark ? const Color(0xFF1B1E28) : Colors.white;
+        Color bgCol = isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite;
 
         if (_isSubmitted) {
           if (isCorrect) {
@@ -1211,7 +1211,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                       shape: BoxShape.circle,
                       color: isSelected
                           ? AppColors.primary
-                          : (isDark ? Colors.white12 : Colors.black.withValues(alpha: 0.05)),
+                          : (isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.05)),
                     ),
                     child: Text(
                       optionLetter,
@@ -1219,7 +1219,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: isSelected
-                            ? Colors.white
+                            ? AppColors.pureWhite
                             : (isDark
                                 ? AppColors.darkTextPrimary
                                 : AppColors.lightTextPrimary),
@@ -1285,7 +1285,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
           final isCorrect = expectedSet.contains(optionLetter);
 
           Color borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-          Color bgCol = isDark ? const Color(0xFF1B1E28) : Colors.white;
+          Color bgCol = isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite;
 
           if (_isSubmitted) {
             if (isCorrect && isSelected) {
@@ -1324,7 +1324,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                       isSelected
                           ? Icons.check_box_rounded
                           : Icons.check_box_outline_blank_rounded,
-                      color: isSelected ? AppColors.primary : Colors.grey,
+                      color: isSelected ? AppColors.primary : AppColors.mutedGrey,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -1367,7 +1367,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         final isCorrect = q.correctAnswer == opt;
 
         Color borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-        Color bgCol = isDark ? const Color(0xFF1A1D27) : Colors.white;
+        Color bgCol = isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite;
         Color textCol = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
         if (_isSubmitted) {
@@ -1454,7 +1454,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
             ),
             filled: true,
-            fillColor: isDark ? const Color(0xFF1B1E28) : Colors.white,
+            fillColor: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: BorderSide(
@@ -1513,7 +1513,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A1D27) : const Color(0xFFEEF2F6),
+            color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -1563,7 +1563,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A1D28) : Colors.white,
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: _isSubmitted
@@ -1639,7 +1639,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1A1D27) : const Color(0xFFEEF2F6),
+            color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -1672,7 +1672,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             margin: const EdgeInsets.only(bottom: 10),
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? const Color(0xFF1A1D28) : Colors.white,
+              color: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
               borderRadius: BorderRadius.circular(10),
               border: Border.all(
                 color: _isSubmitted
@@ -1700,7 +1700,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                       selectedColor: AppColors.primary,
                       labelStyle: TextStyle(
                         color: isChoiceSelected
-                            ? Colors.white
+                            ? AppColors.pureWhite
                             : (isDark
                                 ? AppColors.darkTextPrimary
                                 : AppColors.lightTextPrimary),
@@ -1758,15 +1758,25 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             ],
           ),
           const SizedBox(height: 6),
-          Text(
+          DSRichMarkdown(
             q.explanation,
-            style: TextStyle(
-              fontSize: 12.5,
-              height: 1.4,
-              color: isDark
-                  ? AppColors.darkTextSecondary
-                  : AppColors.lightTextSecondary,
-            ),
+            shrinkWrap: true,
+            enableInteractiveWordLookup: _enableWordLookup,
+            themeData: (isDark
+                    ? DSRichMarkdownThemeData.dark(baseFontSize: 12.5)
+                    : DSRichMarkdownThemeData.light(baseFontSize: 12.5))
+                .copyWith(
+                  blockSpacing: 4.0,
+                  p: (isDark
+                          ? DSRichMarkdownThemeData.dark(baseFontSize: 12.5)
+                          : DSRichMarkdownThemeData.light(baseFontSize: 12.5))
+                      .p
+                      .copyWith(
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lightTextSecondary,
+                      ),
+                ),
           ),
         ],
       ),

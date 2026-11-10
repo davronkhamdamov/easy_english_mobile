@@ -43,7 +43,7 @@ class VocabSenseExplanationCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF1B1D24) : Colors.white,
+        color: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
         border: Border.all(
           color: isDark
@@ -52,7 +52,7 @@ class VocabSenseExplanationCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.3 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -192,16 +192,16 @@ class VocabSenseExplanationCard extends StatelessWidget {
                 color: isTargetSense
                     ? (isDark
                         ? AppColors.primary.withValues(alpha: 0.15)
-                        : const Color(0xFFEFF6FF))
+                        : AppColors.lightSurfaceVariant)
                     : (isDark
-                        ? Colors.white.withValues(alpha: 0.03)
-                        : Colors.black.withValues(alpha: 0.02)),
+                        ? AppColors.pureWhite.withValues(alpha: 0.03)
+                        : AppColors.pitchBlack.withValues(alpha: 0.02)),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isTargetSense
                       ? (isDark
                           ? AppColors.primary.withValues(alpha: 0.5)
-                          : const Color(0xFF93C5FD))
+                          : AppColors.accentSky.withValues(alpha: 0.5))
                       : (isDark
                           ? AppColors.darkBorder.withValues(alpha: 0.4)
                           : AppColors.lightBorder.withValues(alpha: 0.6)),
@@ -218,7 +218,7 @@ class VocabSenseExplanationCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: isTargetSense
                               ? AppColors.primary
-                              : (isDark ? Colors.white12 : Colors.black12),
+                              : (isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.12)),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -227,7 +227,7 @@ class VocabSenseExplanationCard extends StatelessWidget {
                             fontSize: 10.5,
                             fontWeight: FontWeight.bold,
                             color: isTargetSense
-                                ? Colors.white
+                                ? AppColors.pureWhite
                                 : (isDark
                                     ? AppColors.darkTextPrimary
                                     : AppColors.lightTextPrimary),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/exam_enums.dart';
 import '../../domain/entities/mock_exam_paper.dart';
 import '../../domain/entities/mock_exam_section.dart';
+import '../../domain/entities/mock_exam_result.dart';
 import '../../domain/entities/mock_question.dart';
 import '../providers/mock_exam_provider.dart';
 import '../widgets/audio_player_widget.dart';
@@ -14,6 +15,7 @@ class ListeningPracticeScreen extends StatefulWidget {
   final ExamType examType;
   final String paperTitle;
   final MockExamProvider? provider;
+  final ValueChanged<MockExamResult>? onExamSubmitted;
 
   const ListeningPracticeScreen({
     super.key,
@@ -22,6 +24,7 @@ class ListeningPracticeScreen extends StatefulWidget {
     this.examType = ExamType.academic,
     this.paperTitle = 'Listening Section Practice',
     this.provider,
+    this.onExamSubmitted,
   });
 
   @override
@@ -73,6 +76,7 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
     final result = await _provider.submitExam(paperId: paperId);
     if (!mounted) return;
     if (result != null) {
+      widget.onExamSubmitted?.call(result);
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => MockResultScreen(result: result)),

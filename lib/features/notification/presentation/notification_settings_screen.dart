@@ -79,7 +79,7 @@ class _NotificationSettingsScreenState
                         ),
                         Text(
                           'Firebase Cloud Messaging & APNs Sync',
-                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                          style: TextStyle(fontSize: 12, color: AppColors.mutedGrey),
                         ),
                       ],
                     ),
@@ -170,7 +170,7 @@ class _NotificationSettingsScreenState
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.pureWhite,
                 minimumSize: const Size(double.infinity, 48),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -203,7 +203,7 @@ class _NotificationSettingsScreenState
     final isEnabled = _pushService.topicSubscriptions[topicKey] ?? true;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: SwitchListTile(
         value: isEnabled,
         onChanged: (value) async {

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/theme/app_colors.dart';
 
 /// Navigation item model for [FloatingPillNavBar] / [LiquidNavBar].
 class FloatingNavItem {
@@ -74,32 +75,32 @@ class FloatingPillNavBar extends StatelessWidget {
     // Liquid Glass Background: Warm translucent frosted glass (light) or obsidian glass (dark)
     final navBgColor = backgroundColor ??
         (isDark
-            ? const Color(0xD91E1E24)
-            : const Color(0xDCFBF9F5));
+            ? AppColors.darkGlassBackground
+            : AppColors.lightGlassBackground);
 
     // Specular Highlight Border
     final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.16)
-        : Colors.white.withValues(alpha: 0.72);
+        ? AppColors.pureWhite.withValues(alpha: 0.16)
+        : AppColors.pureWhite.withValues(alpha: 0.72);
 
     // Cyan / Sky-Blue Liquid Droplet Glow
-    final cyanGlow = activeGlowColor ?? const Color(0xFF00A3FF);
+    final cyanGlow = activeGlowColor ?? AppColors.accentCyan;
 
     // Active & Inactive text / icon colors
-    final activeFg = activeForegroundColor ?? Colors.white;
+    final activeFg = activeForegroundColor ?? AppColors.pureWhite;
     final inactiveFg = inactiveForegroundColor ??
-        (isDark ? const Color(0xFFE5E5EA) : const Color(0xFF1C1C1E));
+        (isDark ? AppColors.lightGrey : AppColors.obsidianElevated);
 
     // Ambient floating drop shadows
     final pillShadows = [
       BoxShadow(
-        color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.14),
+        color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.40 : 0.14),
         blurRadius: 26,
         spreadRadius: 0,
         offset: const Offset(0, 8),
       ),
       BoxShadow(
-        color: Colors.black.withValues(alpha: isDark ? 0.20 : 0.05),
+        color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.20 : 0.05),
         blurRadius: 6,
         spreadRadius: -1,
         offset: const Offset(0, 2),
@@ -167,14 +168,14 @@ class FloatingPillNavBar extends StatelessWidget {
                                           begin: Alignment.topCenter,
                                           end: Alignment.bottomCenter,
                                           colors: [
-                                            const Color(0xB838BDF8),
+                                            AppColors.accentSky.withValues(alpha: 0.72),
                                             cyanGlow.withValues(alpha: 0.60),
                                             activeFg.withValues(alpha: 0.40),
                                           ],
                                           stops: const [0.0, 0.55, 1.0],
                                         ),
                                         border: Border.all(
-                                          color: Colors.white.withValues(alpha: 0.55),
+                                          color: AppColors.pureWhite.withValues(alpha: 0.55),
                                           width: 0.9,
                                         ),
                                         boxShadow: [
@@ -185,7 +186,7 @@ class FloatingPillNavBar extends StatelessWidget {
                                             offset: const Offset(0, 1),
                                           ),
                                           BoxShadow(
-                                            color: const Color(0xFF38BDF8).withValues(alpha: 0.45),
+                                            color: AppColors.accentSky.withValues(alpha: 0.45),
                                             blurRadius: 8,
                                             spreadRadius: 0,
                                             offset: const Offset(0, 0),
@@ -203,8 +204,8 @@ class FloatingPillNavBar extends StatelessWidget {
                                                 begin: Alignment.topCenter,
                                                 end: Alignment.bottomCenter,
                                                 colors: [
-                                                  Colors.white.withValues(alpha: 0.45),
-                                                  Colors.white.withValues(alpha: 0.0),
+                                                  AppColors.pureWhite.withValues(alpha: 0.45),
+                                                  AppColors.pureWhite.withValues(alpha: 0.0),
                                                 ],
                                               ),
                                             ),

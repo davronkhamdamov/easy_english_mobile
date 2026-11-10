@@ -5,7 +5,6 @@ import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../domain/repositories/word_bank_repository.dart';
 import '../providers/word_bank_provider.dart';
-import '../widgets/add_word_bottom_sheet.dart';
 import '../widgets/word_bank_error_widget.dart';
 import '../widgets/word_bank_filter_bar.dart';
 import '../widgets/word_bank_header_stats.dart';
@@ -57,17 +56,6 @@ class _WordBankScreenState extends State<WordBankScreen> {
     }
   }
 
-  void _openAddWordSheet() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (_) => AddWordBottomSheet(onAddWord: _provider.addWord),
-    );
-  }
-
   void _startFlashcardReview() {
     final state = _provider.state;
     final reviewItems =
@@ -91,7 +79,7 @@ class _WordBankScreenState extends State<WordBankScreen> {
         ? (isDark ? palette.darkSurfaceVariant : palette.primary)
         : (isDark ? palette.darkSurface : palette.lightSurfaceVariant);
     final fabFgColor = hasItems
-        ? (isDark ? palette.darkTextPrimary : Colors.white)
+        ? (isDark ? palette.darkTextPrimary : AppColors.pureWhite)
         : (isDark ? palette.darkTextMuted : palette.lightTextMuted);
     final fabBorderColor = hasItems
         ? (isDark ? palette.darkBorder : palette.lightBorder)
@@ -104,12 +92,8 @@ class _WordBankScreenState extends State<WordBankScreen> {
         title: const Text('IELTS Word Bank'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.add_circle_outline),
-            tooltip: 'Add Vocabulary',
-            onPressed: _openAddWordSheet,
-          ),
-          IconButton(
             icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
             onPressed: _provider.loadWordBank,
           ),
         ],

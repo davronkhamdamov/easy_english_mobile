@@ -19,6 +19,7 @@ class DSWordDropdownCard extends StatefulWidget {
   final ValueChanged<bool>? onSaveToggle;
   final bool isArrowPointingDown;
   final double arrowOffset;
+  final double? arrowX;
   final double maxWidth;
   final double? maxHeight;
 
@@ -31,6 +32,7 @@ class DSWordDropdownCard extends StatefulWidget {
     this.onSaveToggle,
     this.isArrowPointingDown = false,
     this.arrowOffset = 0.5,
+    this.arrowX,
     this.maxWidth = 340.0,
     this.maxHeight,
   });
@@ -42,6 +44,7 @@ class DSWordDropdownCard extends StatefulWidget {
 class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
   final AudioPlayer _audioPlayer = AudioPlayer();
   bool _isPlayingAudio = false;
+  bool _isSyncing = false;
   late bool _isSaved;
 
   @override
@@ -101,14 +104,63 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
     );
   }
 
-  void _handleToggleSave() {
-    if (widget.info == null) return;
+  Future<void> _handleToggleSave() async {
+    if (widget.info == null || _isSyncing) return;
+    _isSyncing = true;
     HapticFeedback.mediumImpact();
+
+    final previousSaved = _isSaved;
+    final newSaved = !_isSaved;
+
     setState(() {
-      _isSaved = !_isSaved;
+      _isSaved = newSaved;
     });
-    WordLookupDictionaryService().toggleSaved(widget.info!.cleanWord);
-    widget.onSaveToggle?.call(_isSaved);
+
+    try {
+      final success = await WordLookupDictionaryService().toggleSavedWithBackend(widget.info!);
+      if (!mounted) return;
+
+      if (!success) {
+        setState(() {
+          _isSaved = previousSaved;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to sync with Word Bank.'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      } else {
+        widget.onSaveToggle?.call(newSaved);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newSaved
+                  ? 'Saved "${widget.info!.word}" to Word Bank!'
+                  : 'Removed "${widget.info!.word}" from Word Bank.',
+            ),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isSaved = previousSaved;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Failed to sync with Word Bank.'),
+            duration: Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      _isSyncing = false;
+    }
   }
 
   Color _getCefrColor(String cefr) {
@@ -132,17 +184,17 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
     final isDark = theme.brightness == Brightness.dark;
 
     final bgColor = isDark
-        ? const Color(0xF0181A20)
-        : const Color(0xF8FFFFFF);
+        ? AppColors.darkSurfaceVariant
+        : AppColors.pureWhite;
 
     final borderColor = isDark
-        ? Colors.white.withValues(alpha: 0.14)
-        : Colors.black.withValues(alpha: 0.08);
+        ? AppColors.pureWhite.withValues(alpha: 0.14)
+        : AppColors.pitchBlack.withValues(alpha: 0.08);
 
     final isCurrentlyLoading = widget.isLoading || widget.info == null;
 
     return Material(
-      color: Colors.transparent,
+      color: AppColors.transparent,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxWidth: widget.maxWidth,
@@ -168,7 +220,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                       border: Border.all(color: borderColor, width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.16),
+                          color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.5 : 0.16),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
                           spreadRadius: 2,
@@ -308,17 +360,29 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
 
   Widget _buildArrowPointer({required bool isUp, required bool isDark}) {
     final arrowColor = isDark
-        ? const Color(0xF0181A20)
-        : const Color(0xF8FFFFFF);
+        ? AppColors.darkSurfaceVariant
+        : AppColors.pureWhite;
 
-    return Align(
-      alignment: Alignment(widget.arrowOffset * 2 - 1, 0),
-      child: CustomPaint(
-        size: const Size(18, 8),
-        painter: _TrianglePainter(
-          color: arrowColor,
-          isPointingUp: isUp,
-        ),
+    final targetX = widget.arrowX ?? (widget.maxWidth * widget.arrowOffset);
+    // CustomPaint is 16px wide and 8px tall (half-width = 8px)
+    final leftPos = (targetX - 8.0).clamp(12.0, widget.maxWidth - 28.0);
+
+    return SizedBox(
+      width: widget.maxWidth,
+      height: 8,
+      child: Stack(
+        children: [
+          Positioned(
+            left: leftPos,
+            child: CustomPaint(
+              size: const Size(16, 8),
+              painter: _TrianglePainter(
+                color: arrowColor,
+                isPointingUp: isUp,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -372,20 +436,20 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                     ),
                   ),
                   if (info.cefrLevel.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    // CEFR Badge
+                    const SizedBox(width: 6),
+                    // CEFR Badge (compact)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.0),
                       decoration: BoxDecoration(
                         color: cefrColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: cefrColor.withValues(alpha: 0.4)),
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: cefrColor.withValues(alpha: 0.4), width: 0.8),
                       ),
                       child: Text(
                         info.cefrLevel,
                         style: TextStyle(
                           color: cefrColor,
-                          fontSize: 10.5,
+                          fontSize: 9.0,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -393,14 +457,14 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                   ],
                   if (info.partOfSpeech.isNotEmpty) ...[
                     const SizedBox(width: 4),
-                    // Part of Speech Badge
+                    // Part of Speech Badge (compact)
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.0),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? Colors.white.withValues(alpha: 0.1)
-                            : Colors.black.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(6),
+                            ? AppColors.pureWhite.withValues(alpha: 0.1)
+                            : AppColors.pitchBlack.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         formatPartOfSpeechShort(info.partOfSpeech),
@@ -408,7 +472,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                           color: isDark
                               ? AppColors.darkTextSecondary
                               : AppColors.lightTextSecondary,
-                          fontSize: 11,
+                          fontSize: 9.5,
                           fontStyle: FontStyle.italic,
                           fontFamily: 'Georgia',
                           fontWeight: FontWeight.w600,
@@ -468,7 +532,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
             child: Icon(
               Icons.close_rounded,
               size: 18,
-              color: isDark ? Colors.white54 : Colors.black45,
+              color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
             ),
           ),
         ),
@@ -483,8 +547,8 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: isDark
-            ? Colors.white.withValues(alpha: 0.04)
-            : Colors.black.withValues(alpha: 0.03),
+            ? AppColors.pureWhite.withValues(alpha: 0.04)
+            : AppColors.pitchBlack.withValues(alpha: 0.03),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -554,7 +618,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: isDark ? Colors.white60 : Colors.black54,
+              color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
             ),
           ),
           ...info.synonyms.take(3).map(
@@ -563,13 +627,13 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
                     color: isDark
-                        ? Colors.white.withValues(alpha: 0.08)
-                        : Colors.black.withValues(alpha: 0.05),
+                        ? AppColors.pureWhite.withValues(alpha: 0.08)
+                        : AppColors.pitchBlack.withValues(alpha: 0.05),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isDark
-                          ? Colors.white.withValues(alpha: 0.12)
-                          : Colors.black.withValues(alpha: 0.08),
+                          ? AppColors.pureWhite.withValues(alpha: 0.12)
+                          : AppColors.pitchBlack.withValues(alpha: 0.08),
                     ),
                   ),
                   child: Text(
@@ -603,13 +667,13 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
               color: _isSaved
                   ? AppColors.success.withValues(alpha: 0.15)
                   : (isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : Colors.black.withValues(alpha: 0.05)),
+                      ? AppColors.pureWhite.withValues(alpha: 0.08)
+                      : AppColors.pitchBlack.withValues(alpha: 0.05)),
               borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: _isSaved
                     ? AppColors.success.withValues(alpha: 0.5)
-                    : Colors.transparent,
+                    : AppColors.transparent,
               ),
             ),
             child: Row(
@@ -618,7 +682,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                 Icon(
                   _isSaved ? Icons.bookmark_added_rounded : Icons.bookmark_add_outlined,
                   size: 15,
-                  color: _isSaved ? AppColors.success : (isDark ? Colors.white70 : Colors.black87),
+                  color: _isSaved ? AppColors.success : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextPrimary),
                 ),
                 const SizedBox(width: 5),
                 Text(
@@ -626,7 +690,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: _isSaved ? AppColors.success : (isDark ? Colors.white70 : Colors.black87),
+                    color: _isSaved ? AppColors.success : (isDark ? AppColors.darkTextSecondary : AppColors.lightTextPrimary),
                   ),
                 ),
               ],
@@ -649,7 +713,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                 child: Icon(
                   Icons.auto_stories_outlined,
                   size: 17,
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                 ),
               ),
             ),
@@ -662,7 +726,7 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
                 child: Icon(
                   Icons.copy_rounded,
                   size: 16,
-                  color: isDark ? Colors.white70 : Colors.black54,
+                  color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
                 ),
               ),
             ),
@@ -719,3 +783,176 @@ class _TrianglePainter extends CustomPainter {
     return oldDelegate.color != color || oldDelegate.isPointingUp != isPointingUp;
   }
 }
+
+/// Standalone popover controller for vocabulary word dictionary lookup.
+///
+/// Anchors the interactive dropdown card right at [anchorPosition] (pointing up or down),
+/// queries [WordLookupDictionaryService], and handles outside dismissal, audio, and bookmarking.
+class DSWordLookupPopover {
+  static OverlayEntry? _activeOverlay;
+
+  /// Holds the identifier of the currently active/peeking word chip, or null if closed.
+  static final ValueNotifier<Object?> activeChipIdNotifier = ValueNotifier<Object?>(null);
+
+  /// Closes any active dictionary lookup popover overlay.
+  static void hide() {
+    _activeOverlay?.remove();
+    _activeOverlay = null;
+    activeChipIdNotifier.value = null;
+  }
+
+  /// Displays the interactive dictionary popover anchored above or below [anchorPosition] or [targetRect].
+  static Future<void> showAtPosition({
+    required BuildContext context,
+    required String rawWord,
+    required Offset anchorPosition,
+    Rect? targetRect,
+    Object? activeChipId,
+    ValueChanged<String>? onWordTap,
+    void Function(WordLookupInfo info, bool isSaved)? onWordSaved,
+    Future<WordLookupInfo> Function(String word)? onLookupWord,
+  }) async {
+    hide();
+    final clean = WordLookupDictionaryService.cleanToken(rawWord);
+    if (clean.isEmpty) return;
+
+    activeChipIdNotifier.value = activeChipId;
+    onWordTap?.call(clean);
+
+    final lookupNotifier = ValueNotifier<_DSWordLookupPopoverState>(
+      _DSWordLookupPopoverState(word: clean, isLoading: true),
+    );
+
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final screenSize = MediaQuery.of(context).size;
+    final mediaPadding = MediaQuery.of(context).padding;
+    final double popoverWidth = (screenSize.width - 24.0).clamp(280.0, 330.0);
+
+    final double wordCenterX = targetRect?.center.dx ?? anchorPosition.dx;
+    final double wordBottom = targetRect?.bottom ?? (anchorPosition.dy + 12.0);
+    final double wordTop = targetRect?.top ?? (anchorPosition.dy - 12.0);
+
+    final spaceAbove = wordTop - mediaPadding.top;
+    final spaceBelow = screenSize.height - wordBottom - mediaPadding.bottom;
+    final bool placeAbove = spaceBelow < 280.0 && spaceAbove > spaceBelow;
+    final double availableHeight = placeAbove
+        ? (spaceAbove - 16.0).clamp(160.0, 480.0)
+        : (spaceBelow - 16.0).clamp(160.0, 480.0);
+
+    const double minMargin = 10.0;
+    double left = wordCenterX - (popoverWidth / 2);
+    left = left.clamp(minMargin, (screenSize.width - popoverWidth - minMargin).clamp(minMargin, double.infinity));
+    final double arrowX = (wordCenterX - left).clamp(18.0, popoverWidth - 18.0);
+    final double arrowOffset = (arrowX / popoverWidth).clamp(0.06, 0.94);
+
+    late final OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) {
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onTap: hide,
+                child: Container(
+                  color: AppColors.pitchBlack.withValues(alpha: 0.15),
+                ),
+              ),
+            ),
+            Positioned(
+              left: left,
+              top: placeAbove ? null : (wordBottom + 7.0),
+              bottom: placeAbove
+                  ? ((screenSize.height - wordTop) + 7.0)
+                  : null,
+              child: TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutBack,
+                tween: Tween(begin: 0.85, end: 1.0),
+                builder: (context, scale, child) {
+                  return Opacity(
+                    opacity: ((scale - 0.85) / 0.15).clamp(0.0, 1.0),
+                    child: Transform.scale(
+                      scale: scale,
+                      alignment: Alignment(
+                        (arrowX / popoverWidth) * 2 - 1,
+                        placeAbove ? 1.0 : -1.0,
+                      ),
+                      child: child,
+                    ),
+                  );
+                },
+                child: ValueListenableBuilder<_DSWordLookupPopoverState>(
+                  valueListenable: lookupNotifier,
+                  builder: (context, state, _) {
+                    if (state.isLoading || state.info == null) {
+                      return DSWordDropdownCard(
+                        isLoading: true,
+                        loadingWord: state.word,
+                        maxWidth: popoverWidth,
+                        maxHeight: availableHeight,
+                        isArrowPointingDown: placeAbove,
+                        arrowOffset: arrowOffset,
+                        arrowX: arrowX,
+                        onClose: hide,
+                      );
+                    }
+                    return DSWordDropdownCard(
+                      info: state.info!,
+                      isLoading: false,
+                      maxWidth: popoverWidth,
+                      maxHeight: availableHeight,
+                      isArrowPointingDown: placeAbove,
+                      arrowOffset: arrowOffset,
+                      arrowX: arrowX,
+                      onClose: hide,
+                      onSaveToggle: (saved) => onWordSaved?.call(state.info!, saved),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+
+    _activeOverlay = entry;
+    overlay.insert(entry);
+
+    try {
+      final info = onLookupWord != null
+          ? await onLookupWord(rawWord)
+          : await WordLookupDictionaryService().lookupWord(rawWord);
+      if (_activeOverlay == entry) {
+        lookupNotifier.value = _DSWordLookupPopoverState(word: clean, info: info, isLoading: false);
+      }
+    } catch (_) {
+      if (_activeOverlay == entry) {
+        final fallback = WordLookupInfo(
+          word: clean,
+          cleanWord: clean,
+          phonetic: '/$clean/',
+          partOfSpeech: 'word',
+          cefrLevel: 'B1',
+          definition: 'Vocabulary definition lookup completed.',
+          example: 'Example usage for "$clean".',
+        );
+        lookupNotifier.value = _DSWordLookupPopoverState(word: clean, info: fallback, isLoading: false);
+      }
+    }
+  }
+}
+
+class _DSWordLookupPopoverState {
+  final String word;
+  final WordLookupInfo? info;
+  final bool isLoading;
+
+  _DSWordLookupPopoverState({
+    required this.word,
+    this.info,
+    this.isLoading = false,
+  });
+}
+

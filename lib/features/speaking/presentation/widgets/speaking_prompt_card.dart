@@ -21,7 +21,7 @@ class SpeakingPromptCard extends StatelessWidget {
     return Card(
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? AppColors.darkSurface : Colors.white,
+      color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
       child: Padding(
         padding: const EdgeInsets.all(20.0),
         child: Column(

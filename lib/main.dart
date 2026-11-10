@@ -4,7 +4,7 @@ import 'core/ads/admob_service.dart';
 import 'core/network/api_client.dart';
 import 'core/notifications/push_notification_service.dart';
 import 'design_system/design_system.dart';
-import 'features/auth/data/repositories/auth_repository_impl.dart';
+import 'features/auth/data/auth_service.dart';
 import 'features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'firebase_options.dart';
 
@@ -60,6 +60,7 @@ class _EasyIeltsAppState extends State<EasyIeltsApp> {
         listenable: _themeController,
         builder: (context, child) {
           return MaterialApp(
+            navigatorKey: ApiClient.navigatorKey,
             title: 'Easy IELTS',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.lightThemeFor(_themeController.palette),
@@ -73,7 +74,8 @@ class _EasyIeltsAppState extends State<EasyIeltsApp> {
   }
 }
 
-/// Automatically checks whether user session is active on app launch.
+/// Automatically checks whether user session is active on app launch
+/// and reactively transitions between DashboardScreen and LoginScreen on auth state changes.
 class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
 
@@ -82,47 +84,30 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  bool _isLoading = true;
-  bool _isLoggedIn = false;
-
   @override
   void initState() {
     super.initState();
-    _checkAuthStatus();
-  }
-
-  Future<void> _checkAuthStatus() async {
-    try {
-      final currentUser = AuthRepositoryImpl().getCurrentUser();
-      final token = await ApiClient().getAccessToken();
-
-      if (mounted) {
-        setState(() {
-          _isLoggedIn =
-              currentUser != null || (token != null && token.isNotEmpty);
-          _isLoading = false;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _isLoggedIn = false;
-          _isLoading = false;
-        });
-      }
-    }
+    AuthService.instance.checkAuth();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      );
-    }
-
-    return _isLoggedIn ? const DashboardScreen() : const LoginScreen();
+    return ValueListenableBuilder<AuthStatus>(
+      valueListenable: AuthService.instance.authStatus,
+      builder: (context, status, child) {
+        switch (status) {
+          case AuthStatus.initial:
+            return const Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+            );
+          case AuthStatus.authenticated:
+            return const DashboardScreen();
+          case AuthStatus.unauthenticated:
+            return const LoginScreen();
+        }
+      },
+    );
   }
 }

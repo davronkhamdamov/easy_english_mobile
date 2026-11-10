@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../ai_coach/presentation/screens/ai_coach_screen.dart';
 import '../../../dashboard/presentation/widgets/quick_actions_grid_widget.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
@@ -65,7 +66,7 @@ class ProgressScreen extends StatelessWidget {
           ),
         ),
         centerTitle: false,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),

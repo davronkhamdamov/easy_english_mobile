@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/grammar_mistake_record.dart';
 
 class MistakeRecordCard extends StatelessWidget {
@@ -59,13 +60,13 @@ class MistakeRecordCard extends StatelessWidget {
             Text('Original:', style: theme.textTheme.labelSmall),
             Text(
               mistake.originalText,
-              style: const TextStyle(decoration: TextDecoration.lineThrough, color: Colors.grey),
+              style: const TextStyle(decoration: TextDecoration.lineThrough, color: AppColors.mutedGrey),
             ),
             const SizedBox(height: 6),
             Text('Correction:', style: theme.textTheme.labelSmall),
             Text(
               mistake.correctedText,
-              style: TextStyle(fontWeight: FontWeight.bold, color: Colors.green.shade800),
+              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.accentGreenDark),
             ),
             const SizedBox(height: 12),
             Row(

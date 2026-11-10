@@ -58,12 +58,13 @@ class _WritingScreenState extends State<WritingScreen> {
       await _provider.evaluateEssay(essayText: _essayController.text);
     } catch (e) {
       if (mounted) {
+        final theme = Theme.of(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               'Evaluation failed: ${e.toString().replaceAll('Exception: ', '')}',
             ),
-            backgroundColor: Colors.red,
+            backgroundColor: theme.colorScheme.error,
           ),
         );
       }
@@ -72,27 +73,12 @@ class _WritingScreenState extends State<WritingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final selectedPrompt = _provider.selectedPrompt;
     final minWords = selectedPrompt?.minWordCount ?? (_provider.selectedTask == 1 ? 150 : 250);
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('IELTS Writing Practice'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12.0),
-            child: Center(
-              child: Chip(
-                label: Text(
-                  _provider.selectedTask == 1 ? 'Task 1' : 'Task 2',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                backgroundColor: theme.colorScheme.primaryContainer,
-              ),
-            ),
-          ),
-        ],
       ),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),

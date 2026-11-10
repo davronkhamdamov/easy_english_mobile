@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class WritingEditor extends StatelessWidget {
   final TextEditingController controller;
@@ -23,11 +24,11 @@ class WritingEditor extends StatelessWidget {
   Color _getCounterColor(BuildContext context) {
     final count = _wordCount;
     if (count >= minWordCount) {
-      return Colors.green;
+      return AppColors.success;
     } else if (count >= 50) {
-      return Colors.amber.shade800;
+      return AppColors.warning;
     } else {
-      return Colors.red;
+      return AppColors.danger;
     }
   }
 
@@ -52,13 +53,13 @@ class WritingEditor extends StatelessWidget {
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: validationError != null ? Colors.red : Colors.grey.shade400,
+                color: validationError != null ? theme.colorScheme.error : theme.colorScheme.outline,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: validationError != null ? Colors.red : theme.colorScheme.primary,
+                color: validationError != null ? theme.colorScheme.error : theme.colorScheme.primary,
                 width: 2,
               ),
             ),
@@ -73,16 +74,16 @@ class WritingEditor extends StatelessWidget {
             if (count < 50 && count > 0)
               Text(
                 'Requires at least 50 words (${50 - count} more needed)',
-                style: const TextStyle(fontSize: 12, color: Colors.orange),
+                style: const TextStyle(fontSize: 12, color: AppColors.warning),
               )
             else if (count >= minWordCount)
               Row(
                 children: const [
-                  Icon(Icons.check_circle, size: 14, color: Colors.green),
+                  Icon(Icons.check_circle, size: 14, color: AppColors.success),
                   SizedBox(width: 4),
                   Text(
                     'Target word count reached!',
-                    style: TextStyle(fontSize: 12, color: Colors.green, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.bold),
                   ),
                 ],
               )
@@ -113,18 +114,18 @@ class WritingEditor extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.red.withValues(alpha: 0.1),
+              color: theme.colorScheme.error.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
+              border: Border.all(color: theme.colorScheme.error.withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 18, color: Colors.red),
+                Icon(Icons.warning_amber_rounded, size: 18, color: theme.colorScheme.error),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     validationError!,
-                    style: const TextStyle(color: Colors.red, fontSize: 12),
+                    style: TextStyle(color: theme.colorScheme.error, fontSize: 12),
                   ),
                 ),
               ],

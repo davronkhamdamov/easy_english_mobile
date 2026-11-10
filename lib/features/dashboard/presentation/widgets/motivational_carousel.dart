@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/achievement_motivation.dart';
 
 class MotivationalCarousel extends StatefulWidget {
@@ -29,18 +30,18 @@ class _MotivationalCarouselState extends State<MotivationalCarousel> {
   Color _parseAccentColor(String colorName) {
     switch (colorName.toLowerCase()) {
       case 'orange':
-        return Colors.orange.shade700;
+        return AppColors.accentOrange;
       case 'indigo':
-        return Colors.indigo.shade600;
+        return AppColors.accentIndigo;
       case 'cyan':
-        return Colors.cyan.shade700;
+        return AppColors.accentCyan;
       case 'amber':
-        return Colors.amber.shade800;
+        return AppColors.accentAmber;
       case 'purple':
-        return Colors.purple.shade600;
+        return AppColors.accentPurple;
       case 'blue':
       default:
-        return Colors.blue.shade700;
+        return AppColors.info;
     }
   }
 
@@ -130,7 +131,7 @@ class _MotivationalCarouselState extends State<MotivationalCarousel> {
                             card.message,
                             style: const TextStyle(
                               fontSize: 12.5,
-                              color: Colors.black87,
+                              color: AppColors.lightTextPrimary,
                               height: 1.3,
                             ),
                             maxLines: 3,
@@ -159,7 +160,7 @@ class _MotivationalCarouselState extends State<MotivationalCarousel> {
                 decoration: BoxDecoration(
                   color: _currentIndex == idx
                       ? Theme.of(context).colorScheme.primary
-                      : Colors.grey.shade300,
+                      : AppColors.lightBorder,
                   borderRadius: BorderRadius.circular(3),
                 ),
               ),

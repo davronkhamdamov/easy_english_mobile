@@ -276,7 +276,7 @@ class _WordSenseCardState extends State<WordSenseCard> {
                       text: '${ex.pattern} ',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white : Colors.black,
+                        color: isDark ? AppColors.pureWhite : AppColors.pitchBlack,
                         decoration: TextDecoration.underline,
                         decorationStyle: TextDecorationStyle.dotted,
                       ),
@@ -302,7 +302,7 @@ class _WordSenseCardState extends State<WordSenseCard> {
                 isPlaying ? Icons.volume_up : Icons.volume_up_outlined,
                 size: 16,
                 color: isPlaying
-                    ? (isDark ? Colors.white : AppColors.primary)
+                    ? (isDark ? AppColors.pureWhite : AppColors.primary)
                     : (isDark ? palette.darkTextMuted : palette.lightTextMuted),
               ),
             ),

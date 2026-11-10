@@ -9,7 +9,9 @@ import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/button/ds_button.dart';
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 import '../../data/datasources/word_definition_service.dart';
+import '../../domain/entities/flashcard_item.dart';
 import '../../domain/entities/word_definition_entry.dart';
+import '../../domain/repositories/word_bank_repository.dart';
 import '../widgets/word_definition_header.dart';
 import '../widgets/word_sense_card.dart';
 
@@ -18,18 +20,24 @@ import '../widgets/word_sense_card.dart';
 class WordDefinitionScreen extends StatefulWidget {
   final String word;
   final WordDefinitionService? service;
+  final WordBankRepository? repository;
 
   const WordDefinitionScreen({
     super.key,
     required this.word,
     this.service,
+    this.repository,
   });
 
   /// Convenient static helper to navigate to the definition of any word.
-  static Future<void> open(BuildContext context, {required String word}) {
+  static Future<void> open(
+    BuildContext context, {
+    required String word,
+    WordBankRepository? repository,
+  }) {
     return Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => WordDefinitionScreen(word: word),
+        builder: (_) => WordDefinitionScreen(word: word, repository: repository),
       ),
     );
   }
@@ -40,17 +48,20 @@ class WordDefinitionScreen extends StatefulWidget {
 
 class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
   late final WordDefinitionService _service;
+  late final WordBankRepository _repository;
   final AudioPlayer _audioPlayer = AudioPlayer();
 
   WordDefinitionEntry? _entry;
   bool _isLoading = true;
   String? _errorMessage;
   String _selectedPosFilter = 'All';
+  bool _isTogglingBookmark = false;
 
   @override
   void initState() {
     super.initState();
     _service = widget.service ?? WordDefinitionService();
+    _repository = widget.repository ?? WordLookupDictionaryService().repository;
     _loadDefinition();
   }
 
@@ -68,9 +79,10 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
 
     try {
       final entry = await _service.getDefinition(widget.word);
+      final isSaved = WordLookupDictionaryService().isWordSaved(entry.word) || entry.isSaved;
       if (mounted) {
         setState(() {
-          _entry = entry;
+          _entry = entry.copyWith(isSaved: isSaved);
           _isLoading = false;
         });
       }
@@ -84,27 +96,123 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
     }
   }
 
-  void _toggleBookmark() {
-    if (_entry == null) return;
+  Future<void> _toggleBookmark() async {
+    if (_entry == null || _isTogglingBookmark) return;
+    _isTogglingBookmark = true;
     HapticFeedback.selectionClick();
-    WordLookupDictionaryService().toggleSaved(_entry!.word);
-    final updatedSaved = WordLookupDictionaryService().isWordSaved(_entry!.word);
 
-    setState(() {
-      _entry = _entry!.copyWith(isSaved: updatedSaved);
-    });
+    final isCurrentlySaved = _entry!.isSaved;
+    final targetSaved = !isCurrentlySaved;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          updatedSaved
-              ? 'Saved "${_entry!.word}" to IELTS Word Bank!'
-              : 'Removed "${_entry!.word}" from IELTS Word Bank.',
-        ),
-        duration: const Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    try {
+      if (targetSaved) {
+        final primarySense = _entry!.senses.isNotEmpty ? _entry!.senses.first : null;
+        final primaryExample = (primarySense?.examples.isNotEmpty ?? false)
+            ? primarySense!.examples.first.fullText
+            : '';
+        final cefr = primarySense?.cefrLevel.isNotEmpty == true
+            ? primarySense!.cefrLevel
+            : 'B2';
+        final phonetic = _entry!.ukPhonetic.isNotEmpty
+            ? _entry!.ukPhonetic
+            : _entry!.usPhonetic;
+        final audioUrl = _entry!.ukAudioUrl ?? _entry!.usAudioUrl;
+        final definition = primarySense?.definition ??
+            (_entry!.senses.isNotEmpty ? _entry!.senses.first.definition : '');
+
+        final allCollocations = [
+          ..._entry!.collocations,
+          if (primarySense != null) ...primarySense.collocations,
+        ];
+
+        final clean = WordLookupDictionaryService.cleanToken(_entry!.word);
+        final item = FlashcardItem(
+          id: WordLookupDictionaryService().getSavedWordId(clean) ??
+              'wb_${DateTime.now().millisecondsSinceEpoch}',
+          word: _entry!.word,
+          phonetic: phonetic,
+          cefrLevel: cefr,
+          definition: definition,
+          example: primaryExample,
+          audioUrl: audioUrl,
+          collocations: allCollocations,
+          idioms: _entry!.idioms,
+        );
+
+        final savedItem = await _repository.addWord(item);
+        final assignedId = savedItem.id.isNotEmpty ? savedItem.id : item.id;
+        WordLookupDictionaryService().registerSavedWord(_entry!.word, id: assignedId);
+
+        if (mounted) {
+          setState(() {
+            _entry = _entry!.copyWith(isSaved: true);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Saved "${_entry!.word}" to IELTS Word Bank!'),
+              duration: const Duration(seconds: 2),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      } else {
+        final clean = WordLookupDictionaryService.cleanToken(_entry!.word);
+        var id = WordLookupDictionaryService().getSavedWordId(clean);
+        if (id == null || id.isEmpty) {
+          try {
+            final items = await _repository.getWordBankItems();
+            final match = items.firstWhere(
+              (item) => WordLookupDictionaryService.cleanToken(item.word) == clean,
+              orElse: () => items.firstWhere(
+                (item) => item.word.toLowerCase() == _entry!.word.toLowerCase(),
+                orElse: () => FlashcardItem(
+                  id: clean,
+                  word: _entry!.word,
+                  phonetic: '',
+                  cefrLevel: '',
+                  definition: '',
+                  example: '',
+                ),
+              ),
+            );
+            id = match.id.isNotEmpty ? match.id : clean;
+          } catch (_) {
+            id = clean;
+          }
+        }
+
+        final success = await _repository.removeWord(id);
+        if (success) {
+          WordLookupDictionaryService().unregisterSavedWord(clean);
+          if (mounted) {
+            setState(() {
+              _entry = _entry!.copyWith(isSaved: false);
+            });
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Removed "${_entry!.word}" from IELTS Word Bank.'),
+                duration: const Duration(seconds: 2),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        } else {
+          throw Exception('Failed to delete word');
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to update Word Bank for "${_entry!.word}".'),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } finally {
+      _isTogglingBookmark = false;
+    }
   }
 
   void _copyDefinition() {
@@ -333,12 +441,12 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
                 fontSize: 12.5,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                 color: isSelected
-                    ? (isDark ? palette.darkBackground : Colors.white)
+                    ? (isDark ? palette.darkBackground : AppColors.pureWhite)
                     : (isDark ? palette.darkTextSecondary : palette.lightTextSecondary),
               ),
               side: BorderSide(
                 color: isSelected
-                    ? Colors.transparent
+                    ? AppColors.transparent
                     : (isDark ? palette.darkBorder : palette.lightBorder),
               ),
               shape: RoundedRectangleBorder(
@@ -412,11 +520,11 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
                 (idiom) => Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    color: (isDark ? const Color(0xFF6366F1) : const Color(0xFF4F46E5))
+                    color: (isDark ? AppColors.accentIndigo : AppColors.accentIndigoMedium)
                         .withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
-                      color: (isDark ? const Color(0xFF6366F1) : const Color(0xFF4F46E5))
+                      color: (isDark ? AppColors.accentIndigo : AppColors.accentIndigoMedium)
                           .withValues(alpha: 0.35),
                     ),
                   ),
@@ -425,7 +533,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: isDark ? const Color(0xFFA5B4FC) : const Color(0xFF4338CA),
+                      color: isDark ? AppColors.accentIndigoLight : AppColors.accentIndigoDark,
                     ),
                   ),
                 ),

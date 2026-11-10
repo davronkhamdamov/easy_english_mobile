@@ -37,10 +37,10 @@ class VocabOptionTile extends StatelessWidget {
     Color borderColor =
         isDark ? AppColors.darkBorder : AppColors.lightBorder;
     Color backgroundColor =
-        isDark ? const Color(0xFF16181F) : const Color(0xFFF9FAFD);
+        isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface;
     Color circleBg = isDark
-        ? Colors.white.withValues(alpha: 0.08)
-        : Colors.black.withValues(alpha: 0.05);
+        ? AppColors.pureWhite.withValues(alpha: 0.08)
+        : AppColors.pitchBlack.withValues(alpha: 0.05);
     Color circleFg =
         isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
 
@@ -49,24 +49,24 @@ class VocabOptionTile extends StatelessWidget {
         borderColor = AppColors.success;
         backgroundColor = AppColors.success.withValues(alpha: 0.12);
         circleBg = AppColors.success;
-        circleFg = Colors.white;
+        circleFg = AppColors.pureWhite;
       } else if (isSelected && !isCorrect) {
         borderColor = AppColors.danger;
         backgroundColor = AppColors.danger.withValues(alpha: 0.12);
         circleBg = AppColors.danger;
-        circleFg = Colors.white;
+        circleFg = AppColors.pureWhite;
       }
     } else if (isSelected) {
       borderColor = AppColors.primary;
       backgroundColor = AppColors.primary.withValues(alpha: 0.08);
       circleBg = AppColors.primary;
-      circleFg = Colors.white;
+      circleFg = AppColors.pureWhite;
     }
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: isSubmitted ? null : onTap,
           borderRadius: BorderRadius.circular(12),
@@ -95,9 +95,9 @@ class VocabOptionTile extends StatelessWidget {
                     color: circleBg,
                   ),
                   child: isSubmitted && isCorrect
-                      ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                      ? const Icon(Icons.check_rounded, color: AppColors.pureWhite, size: 18)
                       : isSubmitted && isSelected && !isCorrect
-                          ? const Icon(Icons.close_rounded, color: Colors.white, size: 18)
+                          ? const Icon(Icons.close_rounded, color: AppColors.pureWhite, size: 18)
                           : Text(
                               optionLetter,
                               style: TextStyle(

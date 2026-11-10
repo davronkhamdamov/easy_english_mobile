@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../design_system/design_system.dart';
-import '../../../dashboard/presentation/screens/dashboard_screen.dart';
 import '../../data/auth_service.dart';
 
 class _OnboardingSlide {
@@ -128,10 +127,9 @@ class _LoginScreenState extends State<LoginScreen> {
             variant: DSSnackbarVariant.success,
           );
 
-          // Navigate directly to Dashboard Screen
-          Navigator.of(context).pushReplacement(
-            MaterialPageRoute(builder: (_) => const DashboardScreen()),
-          );
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          }
         }
       }
     } catch (e) {
@@ -218,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             itemBuilder: (context, index) {
                               final slide = _slides[index];
                               return Container(
-                                color: Colors.transparent,
+                                color: AppColors.transparent,
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [

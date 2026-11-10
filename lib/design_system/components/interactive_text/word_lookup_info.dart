@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import '../../../features/word_bank/data/repositories/word_bank_repository_impl.dart';
+import '../../../features/word_bank/domain/entities/flashcard_item.dart';
+import '../../../features/word_bank/domain/repositories/word_bank_repository.dart';
 
 /// Representation of rich vocabulary data for a single word.
 class WordLookupInfo {
@@ -73,9 +76,15 @@ class WordLookupInfo {
 class WordLookupDictionaryService {
   static final WordLookupDictionaryService _instance =
       WordLookupDictionaryService._internal();
-  factory WordLookupDictionaryService({http.Client? httpClient}) {
+  factory WordLookupDictionaryService({
+    http.Client? httpClient,
+    WordBankRepository? repository,
+  }) {
     if (httpClient != null) {
       _instance._customClient = httpClient;
+    }
+    if (repository != null) {
+      _instance._repository = repository;
     }
     return _instance;
   }
@@ -84,8 +93,19 @@ class WordLookupDictionaryService {
   http.Client? _customClient;
   http.Client get _httpClient => _customClient ?? http.Client();
 
+  WordBankRepository? _repository;
+  WordBankRepository get repository => _repository ??= WordBankRepositoryImpl();
+  set repository(WordBankRepository repo) => _repository = repo;
+
+  void setRepository(WordBankRepository repo) {
+    _repository = repo;
+  }
+
   // Saved words state cache in memory
   final Set<String> _savedWords = <String>{};
+
+  // Clean word -> backend flashcard ID map
+  final Map<String, String> _wordToIdMap = <String, String>{};
 
   // Runtime memory cache for API lookups to avoid repeating network requests
   final Map<String, WordLookupInfo> _liveCache = {};
@@ -94,10 +114,41 @@ class WordLookupDictionaryService {
     return _savedWords.contains(cleanToken(word));
   }
 
+  int get savedWordsCount => _savedWords.length;
+
+  String? getSavedWordId(String word) {
+    return _wordToIdMap[cleanToken(word)];
+  }
+
+  void registerSavedWord(String word, {String? id}) {
+    final clean = cleanToken(word);
+    if (clean.isEmpty) return;
+    _savedWords.add(clean);
+    if (id != null && id.isNotEmpty) {
+      _wordToIdMap[clean] = id;
+    }
+  }
+
+  void unregisterSavedWord(String word) {
+    final clean = cleanToken(word);
+    _savedWords.remove(clean);
+    _wordToIdMap.remove(clean);
+  }
+
+  @visibleForTesting
+  void resetForTesting() {
+    _savedWords.clear();
+    _wordToIdMap.clear();
+    _liveCache.clear();
+    _repository = null;
+    _customClient = null;
+  }
+
   void toggleSaved(String word) {
     final clean = cleanToken(word);
     if (_savedWords.contains(clean)) {
       _savedWords.remove(clean);
+      _wordToIdMap.remove(clean);
     } else {
       _savedWords.add(clean);
     }
@@ -105,6 +156,116 @@ class WordLookupDictionaryService {
 
   static String cleanToken(String raw) {
     return raw.trim().toLowerCase().replaceAll(RegExp(r'[^a-zA-Z\-]'), '');
+  }
+
+  /// Persists a word from WordLookupInfo into backend Word Bank repository.
+  Future<bool> saveWordFromLookup(WordLookupInfo info) async {
+    final clean = cleanToken(info.cleanWord.isNotEmpty ? info.cleanWord : info.word);
+    if (clean.isEmpty) return false;
+
+    final wordText = info.word.replaceAll(RegExp(r'[^a-zA-Z\-]'), '').trim();
+    final displayWord = wordText.isNotEmpty ? wordText : clean;
+
+    final item = FlashcardItem(
+      id: _wordToIdMap[clean] ?? 'wb_${DateTime.now().millisecondsSinceEpoch}',
+      word: displayWord,
+      phonetic: info.phonetic,
+      cefrLevel: info.cefrLevel.isNotEmpty ? info.cefrLevel : 'B2',
+      definition: info.definition,
+      example: info.example ?? '',
+      audioUrl: info.audioUrl,
+      synonyms: info.synonyms,
+      antonyms: info.antonyms,
+      collocations: info.collocations,
+    );
+
+    try {
+      final saved = await repository.addWord(item);
+      final finalId = saved.id.isNotEmpty ? saved.id : item.id;
+      _savedWords.add(clean);
+      _wordToIdMap[clean] = finalId;
+      return true;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error saving word "$clean" to Word Bank: $e');
+      }
+      return false;
+    }
+  }
+
+  /// Removes a word from backend Word Bank repository by word name or id.
+  Future<bool> removeWord(String word) async {
+    final clean = cleanToken(word);
+    if (clean.isEmpty) return false;
+
+    var id = _wordToIdMap[clean];
+    if (id == null || id.isEmpty) {
+      try {
+        final items = await repository.getWordBankItems();
+        final match = items.firstWhere(
+          (item) => cleanToken(item.word) == clean,
+          orElse: () => items.firstWhere(
+            (item) => item.word.toLowerCase() == word.toLowerCase(),
+            orElse: () => FlashcardItem(
+              id: clean,
+              word: word,
+              phonetic: '',
+              cefrLevel: '',
+              definition: '',
+              example: '',
+            ),
+          ),
+        );
+        id = match.id.isNotEmpty ? match.id : clean;
+      } catch (_) {
+        id = clean;
+      }
+    }
+
+    try {
+      final success = await repository.removeWord(id);
+      if (success) {
+        _savedWords.remove(clean);
+        _wordToIdMap.remove(clean);
+        return true;
+      }
+      return false;
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error removing word "$clean" from Word Bank: $e');
+      }
+      return false;
+    }
+  }
+
+  /// Toggles saved state with backend persistence.
+  Future<bool> toggleSavedWithBackend(WordLookupInfo info) async {
+    final clean = cleanToken(info.cleanWord.isNotEmpty ? info.cleanWord : info.word);
+    if (isWordSaved(clean)) {
+      return await removeWord(clean);
+    } else {
+      return await saveWordFromLookup(info);
+    }
+  }
+
+  /// Pre-populates _savedWords and _wordToIdMap from the backend repository.
+  Future<void> syncFromBackend() async {
+    try {
+      final items = await repository.getWordBankItems();
+      for (final item in items) {
+        final clean = cleanToken(item.word);
+        if (clean.isNotEmpty) {
+          _savedWords.add(clean);
+          if (item.id.isNotEmpty) {
+            _wordToIdMap[clean] = item.id;
+          }
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) {
+        debugPrint('Error syncing Word Bank from backend: $e');
+      }
+    }
   }
 
   /// Looks up real word definitions via Open-Source Free Dictionary API.

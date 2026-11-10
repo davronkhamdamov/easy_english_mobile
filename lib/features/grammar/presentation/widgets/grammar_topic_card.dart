@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/grammar_topic.dart';
 
 class GrammarTopicCard extends StatelessWidget {
@@ -23,8 +24,8 @@ class GrammarTopicCard extends StatelessWidget {
     String statusText;
 
     if (isCompleted) {
-      badgeColor = isDark ? Colors.green.withValues(alpha: 0.2) : Colors.green.shade100;
-      badgeTextColor = isDark ? Colors.green.shade300 : Colors.green.shade900;
+      badgeColor = isDark ? AppColors.success.withValues(alpha: 0.2) : AppColors.successLight;
+      badgeTextColor = isDark ? AppColors.accentGreen : AppColors.accentGreenDark;
       statusText = 'Learnt';
     } else if (isUnfinished) {
       badgeColor = isDark ? theme.colorScheme.primary.withValues(alpha: 0.2) : theme.colorScheme.secondaryContainer;
@@ -111,7 +112,7 @@ class GrammarTopicCard extends StatelessWidget {
                       Icon(Icons.menu_book_rounded, size: 14, color: theme.colorScheme.primary),
                       const SizedBox(width: 4),
                       Text(
-                        'Lesson (${topic.readTime})',
+                        'Lesson',
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w600,

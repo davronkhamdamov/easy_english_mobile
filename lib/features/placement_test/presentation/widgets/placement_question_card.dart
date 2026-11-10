@@ -102,7 +102,7 @@ class PlacementQuestionCard extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           color: isSelected
-                              ? Colors.white
+                              ? AppColors.pureWhite
                               : (isDark
                                   ? AppColors.darkTextPrimary
                                   : AppColors.lightTextPrimary),

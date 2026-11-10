@@ -59,40 +59,49 @@ class _GrammarRoadmapScreenState extends State<GrammarRoadmapScreen> {
       appBar: AppBar(
         title: const Text('Grammar Roadmap', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
-      body: state.isLoading
+      body: state.isLoading && topics.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : state.errorMessage != null
+          : state.errorMessage != null && topics.isEmpty
               ? GrammarErrorWidget(
                   errorMessage: state.errorMessage!,
                   onRetry: () => _provider.loadRoadmap(),
                 )
-              : topics.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.auto_stories_rounded, size: 48, color: theme.colorScheme.outline),
-                          const SizedBox(height: 12),
-                          Text('No grammar topics available.', style: theme.textTheme.bodyLarge),
-                          const SizedBox(height: 12),
-                          ElevatedButton(
-                            onPressed: () => _provider.loadRoadmap(),
-                            child: const Text('Refresh Topics'),
+              : RefreshIndicator(
+                  color: theme.colorScheme.primary,
+                  backgroundColor: theme.colorScheme.surface,
+                  onRefresh: () => _provider.loadRoadmap(),
+                  child: topics.isEmpty
+                      ? Center(
+                          child: SingleChildScrollView(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.auto_stories_rounded, size: 48, color: theme.colorScheme.outline),
+                                const SizedBox(height: 12),
+                                Text('No grammar topics available.', style: theme.textTheme.bodyLarge),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () => _provider.loadRoadmap(),
+                                  child: const Text('Refresh Topics'),
+                                ),
+                              ],
+                            ),
                           ),
-                        ],
-                      ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.only(top: 8, bottom: 24),
-                      itemCount: topics.length,
-                      itemBuilder: (context, index) {
-                        final topic = topics[index];
-                        return GrammarTopicCard(
-                          topic: topic,
-                          onTap: () => _openTopicArticle(topic),
-                        );
-                      },
-                    ),
+                        )
+                      : ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          padding: const EdgeInsets.only(top: 8, bottom: 24),
+                          itemCount: topics.length,
+                          itemBuilder: (context, index) {
+                            final topic = topics[index];
+                            return GrammarTopicCard(
+                              topic: topic,
+                              onTap: () => _openTopicArticle(topic),
+                            );
+                          },
+                        ),
+                ),
     );
   }
 }

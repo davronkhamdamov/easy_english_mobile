@@ -206,7 +206,7 @@ class _WordDefinitionHeaderState extends State<WordDefinitionHeader> {
     required AppColorPalette palette,
   }) {
     final isPlaying = _activeAudio == (isUk ? 'uk' : 'us');
-    final accentColor = isUk ? const Color(0xFF3B82F6) : const Color(0xFFEF4444);
+    final accentColor = isUk ? AppColors.info : AppColors.danger;
 
     return InkWell(
       onTap: () => _playPronunciation(isUk: isUk),

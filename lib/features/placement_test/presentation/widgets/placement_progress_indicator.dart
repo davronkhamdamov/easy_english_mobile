@@ -50,7 +50,7 @@ class PlacementProgressIndicator extends StatelessWidget {
             color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: AppColors.pitchBlack.withValues(alpha: 0.05),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../domain/entities/writing_prompt.dart';
 
 class WritingPromptCard extends StatelessWidget {
@@ -27,8 +28,7 @@ class WritingPromptCard extends StatelessWidget {
     final promptText = p?.promptText ?? fallbackPromptText;
     final title = p?.title ?? 'IELTS Writing Prompt';
     final topic = p?.topic ?? 'General';
-    final minWords = p?.minWordCount ?? (p?.taskTypeInt == 1 ? 150 : 250);
-    final difficulty = p?.difficulty ?? 'Intermediate';
+    final isTask1 = p?.taskTypeInt == 1 || p?.taskType.toLowerCase() == 'task1';
 
     return Card(
       elevation: 2,
@@ -38,42 +38,29 @@ class WritingPromptCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Chip(
-                  avatar: const Icon(Icons.category_outlined, size: 14),
-                  label: Text(topic, style: const TextStyle(fontSize: 12)),
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  visualDensity: VisualDensity.compact,
+            Chip(
+              avatar: Icon(
+                Icons.category_outlined,
+                size: 14,
+                color: theme.colorScheme.onSurface,
+              ),
+              label: Text(
+                topic,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: theme.colorScheme.onSurface,
                 ),
-                const SizedBox(width: 8),
-                Chip(
-                  avatar: const Icon(Icons.speed, size: 14),
-                  label: Text(difficulty, style: const TextStyle(fontSize: 12)),
-                  backgroundColor: theme.colorScheme.secondaryContainer,
-                  visualDensity: VisualDensity.compact,
-                ),
-                const Spacer(),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Target: $minWords+ words',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: theme.colorScheme.primary,
-                    ),
-                  ),
-                ),
-              ],
+              ),
+              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              side: BorderSide(
+                color: theme.colorScheme.outline.withValues(alpha: 0.3),
+              ),
+              visualDensity: VisualDensity.compact,
             ),
             const SizedBox(height: 10),
 
-            if (availablePrompts.length > 1 && onPromptSelected != null) ...[
+            if (!isTask1 && availablePrompts.length > 1 && onPromptSelected != null) ...[
               DropdownButton<WritingPrompt>(
                 isExpanded: true,
                 value: prompt,
@@ -104,9 +91,9 @@ class WritingPromptCard extends StatelessWidget {
               const SizedBox(height: 8),
             ],
 
-            Text(
+            DSRichMarkdown(
               promptText,
-              style: theme.textTheme.bodyMedium?.copyWith(height: 1.4),
+              enableInteractiveWordLookup: true,
             ),
           ],
         ),

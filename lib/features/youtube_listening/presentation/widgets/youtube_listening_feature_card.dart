@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../screens/youtube_listening_screen.dart';
 
 /// App Store / Practice Hub featured hero card for the YouListen YouTube Subtitle feature.
@@ -38,14 +39,14 @@ class YoutubeListeningFeatureCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.35 : 0.04),
             blurRadius: 20,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: () => _openYouListen(context),
           borderRadius: BorderRadius.circular(24),

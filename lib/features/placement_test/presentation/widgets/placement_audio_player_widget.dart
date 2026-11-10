@@ -59,7 +59,7 @@ class PlacementAudioPlayerWidget extends StatelessWidget {
                 Expanded(
                   child: LinearProgressIndicator(
                     value: progress,
-                    backgroundColor: Colors.white,
+                    backgroundColor: AppColors.pureWhite,
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.secondary,
                     ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/notifications/push_notification_service.dart';
+import '../../../../core/theme/app_colors.dart';
 
 enum NotificationCategory {
   all,
@@ -46,17 +47,17 @@ enum NotificationCategory {
   Color get color {
     switch (this) {
       case NotificationCategory.all:
-        return const Color(0xFF6366F1);
+        return AppColors.accentIndigo;
       case NotificationCategory.aiCoach:
-        return const Color(0xFF8B5CF6);
+        return AppColors.accentPurple;
       case NotificationCategory.studyReminder:
-        return const Color(0xFF10B981);
+        return AppColors.success;
       case NotificationCategory.mockExam:
-        return const Color(0xFF3B82F6);
+        return AppColors.info;
       case NotificationCategory.streakAlert:
-        return const Color(0xFFF97316);
+        return AppColors.accentOrange;
       case NotificationCategory.system:
-        return const Color(0xFF64748B);
+        return AppColors.accentSlate;
     }
   }
 }

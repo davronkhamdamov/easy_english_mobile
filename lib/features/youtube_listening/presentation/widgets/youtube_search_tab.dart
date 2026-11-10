@@ -418,7 +418,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.35 : 0.04),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -447,7 +447,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
                   fontWeight: FontWeight.normal,
                 ),
                 filled: false,
-                fillColor: Colors.transparent,
+                fillColor: AppColors.transparent,
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
@@ -556,7 +556,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.2 : 0.03),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -644,11 +644,11 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.black,
+        color: AppColors.pitchBlack,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.3),
+            color: AppColors.pitchBlack.withValues(alpha: 0.3),
             blurRadius: 16,
             offset: const Offset(0, 8),
           ),
@@ -808,7 +808,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
                     border: Border.all(
                       color: _isLooping
                           ? theme.colorScheme.onSurface
-                          : Colors.transparent,
+                          : AppColors.transparent,
                     ),
                   ),
                   child: Row(
@@ -919,7 +919,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: AppColors.pitchBlack.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1047,10 +1047,10 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
       highlightStyle: DSWordHighlightStyle.dottedUnderline,
       activeWordColor: theme.colorScheme.primary,
       searchHighlightColor:
-          isDark ? const Color(0xFFFDE68A) : const Color(0xFF92400E),
+          isDark ? AppColors.warningAmber : AppColors.warningDeep,
       searchHighlightBackgroundColor: isDark
-          ? const Color(0xFF78350F).withValues(alpha: 0.55)
-          : const Color(0xFFFEF3C7),
+          ? AppColors.warningDark.withValues(alpha: 0.55)
+          : AppColors.warningLight,
       dropdownPlacement: DSWordDropdownPlacement.auto,
     );
   }

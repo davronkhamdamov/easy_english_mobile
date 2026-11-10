@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Monthly progress card widget inspired by Apple Health/Fitness dashboard.
 /// Renders a 3-month activity dot grid with glowing active day indicators
@@ -44,7 +45,7 @@ class MonthlyProgressCardWidget extends StatelessWidget {
     );
     final cardShadow = [
       BoxShadow(
-        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+        color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.2 : 0.04),
         blurRadius: 10,
         offset: const Offset(0, 4),
       ),
@@ -58,7 +59,7 @@ class MonthlyProgressCardWidget extends StatelessWidget {
         boxShadow: cardShadow,
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(22),

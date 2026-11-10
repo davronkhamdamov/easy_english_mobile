@@ -19,7 +19,7 @@ class SpeakingErrorWidget extends StatelessWidget {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? AppColors.darkSurface : Colors.white,
+      color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 24),
         child: Column(
@@ -63,7 +63,7 @@ class SpeakingErrorWidget extends StatelessWidget {
               label: const Text('Retry Request'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: AppColors.pureWhite,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 24,
                   vertical: 12,

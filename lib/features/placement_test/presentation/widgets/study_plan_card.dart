@@ -111,7 +111,7 @@ class StudyPlanCard extends StatelessWidget {
             label: const Text('Save Study Plan to Dashboard'),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: Colors.white,
+              foregroundColor: AppColors.pureWhite,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
           ),
@@ -136,7 +136,7 @@ class StudyPlanCard extends StatelessWidget {
   Widget _buildMetricTile(String title, String value) {
     return Column(
       children: [
-        Text(title, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+        Text(title, style: const TextStyle(fontSize: 11, color: AppColors.mutedGrey)),
         const SizedBox(height: 4),
         Text(
           value,

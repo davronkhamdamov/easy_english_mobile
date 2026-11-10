@@ -23,7 +23,7 @@ class TranscriptCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 20),
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      color: isDark ? AppColors.darkSurface : Colors.white,
+      color: isDark ? AppColors.darkSurface : AppColors.pureWhite,
       child: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(

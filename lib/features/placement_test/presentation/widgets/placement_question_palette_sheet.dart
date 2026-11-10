@@ -58,7 +58,7 @@ class PlacementQuestionPaletteSheet extends StatelessWidget {
 
               if (isCurrent) {
                 btnColor = AppColors.primary;
-                textColor = Colors.white;
+                textColor = AppColors.pureWhite;
               } else if (isAnswered) {
                 btnColor = AppColors.successLight;
                 textColor = AppColors.success;

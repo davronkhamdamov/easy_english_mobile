@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 /// Full-screen 12-Month Activity Heatmap Screen inspired by habit tracking apps.
 /// Displays month-by-month activity grids (3x4 layout) for the full year.
@@ -33,7 +34,7 @@ class YearlyActivityScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(
@@ -93,7 +94,7 @@ class YearlyActivityScreen extends StatelessWidget {
                 ),
                 itemBuilder: (context, monthIndex) {
                   final monthName = _months[monthIndex];
-                  final monthMap = yearlyData?[monthIndex] ?? _generateMockMonthData(monthIndex);
+                  final monthMap = yearlyData?[monthIndex] ?? const {};
                   return _buildMonthBlock(context, theme, monthName, monthMap, isDark);
                 },
               ),
@@ -166,15 +167,5 @@ class YearlyActivityScreen extends StatelessWidget {
     } else {
       return theme.colorScheme.onSurface;
     }
-  }
-
-  Map<int, int> _generateMockMonthData(int monthIndex) {
-    final Map<int, int> data = {};
-    for (int day = 0; day < 28; day++) {
-      // Create varied activity density
-      final seed = (monthIndex * 7 + day) % 5;
-      data[day] = (seed == 0 || seed == 2 || seed == 4) ? (seed % 4) : 0;
-    }
-    return data;
   }
 }

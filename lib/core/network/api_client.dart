@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -53,6 +54,12 @@ class ApiClient {
   static void setBaseUrl(String newUrl) {
     baseUrl = newUrl;
   }
+
+  /// Global navigator key for contextual navigation and showing alert snackbars
+  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+  /// Global callback invoked whenever an auth failure (401 or auth 403) occurs and session cannot be refreshed
+  static void Function({String message})? onAuthExpiredCallback;
 
   /// Global broadcast stream for listening to 403 Forbidden events across the app.
   static final StreamController<http.Response> _forbiddenStreamController =
@@ -225,11 +232,19 @@ class ApiClient {
         middleware.onUnauthorized(response);
       }
       final refreshed = await refreshToken();
-      if (refreshed) return await retry();
+      if (refreshed) {
+        return await retry();
+      } else {
+        _notifyAuthExpired('Your session has expired. Please sign in again.');
+      }
     }
 
     if (response.statusCode == 403) {
-      _handleForbidden(response);
+      if (_isAuthFailureResponse(response)) {
+        _notifyAuthExpired('Authentication required. Please sign in again.');
+      } else {
+        _handleForbidden(response);
+      }
     }
 
     http.Response currentResponse = response;
@@ -238,6 +253,22 @@ class ApiClient {
     }
 
     return currentResponse;
+  }
+
+  bool _isAuthFailureResponse(http.Response response) {
+    final body = response.body.toLowerCase();
+    return body.contains('authentication credentials were not provided') ||
+        body.contains('invalid user id') ||
+        body.contains('untrusted gateway') ||
+        body.contains('token_not_valid') ||
+        body.contains('not authenticated');
+  }
+
+  void _notifyAuthExpired(String message) {
+    if (kDebugMode) {
+      debugPrint('[ApiClient] Auth expired: $message');
+    }
+    onAuthExpiredCallback?.call(message: message);
   }
 
   void _handleForbidden(http.Response response) {
@@ -280,8 +311,12 @@ class ApiClient {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final newAccessToken = (data['access_token'] ?? data['token'] ?? '')
             .toString();
+        final newRefreshToken = (data['refresh_token'] ?? '').toString();
         if (newAccessToken.isNotEmpty) {
           await _storage.write(key: 'access_token', value: newAccessToken);
+          if (newRefreshToken.isNotEmpty) {
+            await _storage.write(key: 'refresh_token', value: newRefreshToken);
+          }
           return true;
         }
       }

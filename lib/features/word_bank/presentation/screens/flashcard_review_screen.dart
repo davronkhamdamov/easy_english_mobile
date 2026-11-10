@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/word_bank_repository_impl.dart';
 import '../../domain/entities/flashcard_item.dart';
 import '../../domain/repositories/word_bank_repository.dart';
@@ -135,7 +136,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         title: Text(widget.sessionTitle ?? 'Flashcard Review'),
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         elevation: 0,
         actions: [
           IconButton(

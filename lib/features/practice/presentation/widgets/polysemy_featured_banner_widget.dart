@@ -29,8 +29,8 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [const Color(0xFF1E1F2A), const Color(0xFF13141C)]
-              : [const Color(0xFFEFF6FF), const Color(0xFFF8FAFC)],
+              ? [AppColors.darkSurfaceVariant, AppColors.darkSurface]
+              : [AppColors.lightSurfaceVariant, AppColors.lightSurface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -38,12 +38,12 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
         border: Border.all(
           color: isDark
               ? AppColors.darkBorder
-              : const Color(0xFFBFDBFE),
+              : AppColors.lightBorder,
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.05),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.25 : 0.05),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -111,7 +111,7 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
               // Top 100 Category Button
               Expanded(
                 child: Material(
-                  color: Colors.transparent,
+                  color: AppColors.transparent,
                   child: InkWell(
                     onTap: () => _openCategory(context, 'ielts_100'),
                     borderRadius: BorderRadius.circular(12),
@@ -120,11 +120,11 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                           vertical: 12, horizontal: 10),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF262938)
-                            : Colors.white,
+                            ? AppColors.darkSurfaceVariant
+                            : AppColors.pureWhite,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFF6366F1).withValues(alpha: 0.5),
+                          color: AppColors.accentIndigo.withValues(alpha: 0.5),
                           width: 1.2,
                         ),
                       ),
@@ -137,13 +137,13 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF6366F1),
+                                  color: AppColors.accentIndigo,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Text(
                                   '100',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.pureWhite,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -153,7 +153,7 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                               const Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 16,
-                                color: Color(0xFF6366F1),
+                                color: AppColors.accentIndigo,
                               ),
                             ],
                           ),
@@ -186,7 +186,7 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
               // Top 200 Category Button
               Expanded(
                 child: Material(
-                  color: Colors.transparent,
+                  color: AppColors.transparent,
                   child: InkWell(
                     onTap: () => _openCategory(context, 'ielts_200'),
                     borderRadius: BorderRadius.circular(12),
@@ -195,11 +195,11 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                           vertical: 12, horizontal: 10),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF262938)
-                            : Colors.white,
+                            ? AppColors.darkSurfaceVariant
+                            : AppColors.pureWhite,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFF0EA5E9).withValues(alpha: 0.5),
+                          color: AppColors.accentSky.withValues(alpha: 0.5),
                           width: 1.2,
                         ),
                       ),
@@ -212,13 +212,13 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF0EA5E9),
+                                  color: AppColors.accentSky,
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: const Text(
                                   '200',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.pureWhite,
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold,
                                   ),
@@ -228,7 +228,7 @@ class PolysemyFeaturedBannerWidget extends StatelessWidget {
                               const Icon(
                                 Icons.arrow_forward_rounded,
                                 size: 16,
-                                color: Color(0xFF0EA5E9),
+                                color: AppColors.accentSky,
                               ),
                             ],
                           ),

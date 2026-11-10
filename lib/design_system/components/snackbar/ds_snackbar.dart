@@ -41,7 +41,7 @@ class DSSnackbar {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         behavior: SnackBarBehavior.floating,
         duration: duration,
         content: Container(

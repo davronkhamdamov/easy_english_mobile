@@ -175,10 +175,10 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
               decoration: BoxDecoration(
                 color: isDark
                     ? AppColors.primary.withValues(alpha: 0.3)
-                    : const Color(0xFFE0E7FF),
+                    : AppColors.lightSurfaceVariant,
                 borderRadius: BorderRadius.circular(4),
                 border: Border.all(
-                  color: isDark ? AppColors.primary : const Color(0xFF818CF8),
+                  color: isDark ? AppColors.primary : AppColors.accentIndigo,
                   width: 1,
                 ),
               ),
@@ -217,14 +217,14 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
           ),
         ),
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         scrolledUnderElevation: 0,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
             value: progress,
             backgroundColor:
-                isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pitchBlack.withValues(alpha: 0.05),
             valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
             minHeight: 3,
           ),
@@ -277,8 +277,8 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: isDark
-                            ? const Color(0xFF141720)
-                            : const Color(0xFFF8F9FC),
+                            ? AppColors.darkSurfaceVariant
+                            : AppColors.lightSurface,
                         borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                         border: Border.all(
                           color: isDark
@@ -314,7 +314,7 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: isDark ? Colors.white12 : Colors.black12,
+                                  color: isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(

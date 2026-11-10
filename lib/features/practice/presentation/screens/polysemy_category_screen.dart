@@ -54,7 +54,7 @@ class PolysemyCategoryScreen extends StatelessWidget {
           ),
         ),
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         scrolledUnderElevation: 0,
       ),
       body: SafeArea(
@@ -67,8 +67,8 @@ class PolysemyCategoryScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    isDark ? const Color(0xFF1E2230) : const Color(0xFFEEF2FF),
-                    isDark ? const Color(0xFF141722) : const Color(0xFFF8FAFC),
+                    isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
+                    isDark ? AppColors.darkSurface : AppColors.lightSurface,
                   ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -178,8 +178,8 @@ class PolysemyCategoryScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: isDark
-                      ? const Color(0xFF141720)
-                      : Colors.white,
+                      ? AppColors.darkSurfaceVariant
+                      : AppColors.pureWhite,
                   borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                   border: Border.all(
                     color: isDark
@@ -189,7 +189,7 @@ class PolysemyCategoryScreen extends StatelessWidget {
                   boxShadow: [
                     BoxShadow(
                       color:
-                          Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
+                          AppColors.pitchBlack.withValues(alpha: isDark ? 0.2 : 0.04),
                       blurRadius: 8,
                       offset: const Offset(0, 3),
                     ),
@@ -213,7 +213,7 @@ class PolysemyCategoryScreen extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: isDark ? Colors.white12 : Colors.black12,
+                            color: isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -251,8 +251,8 @@ class PolysemyCategoryScreen extends StatelessWidget {
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF1E222D)
-                                : const Color(0xFFF1F5F9),
+                                ? AppColors.darkSurfaceVariant
+                                : AppColors.lightSurfaceVariant,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 
 class WordBankErrorWidget extends StatelessWidget {
   final String errorMessage;
@@ -13,6 +14,7 @@ class WordBankErrorWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Center(
       child: Padding(
@@ -23,13 +25,13 @@ class WordBankErrorWidget extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.red.withValues(alpha: 0.1),
+                color: AppColors.danger.withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.wifi_off_rounded,
                 size: 48,
-                color: Colors.red,
+                color: AppColors.danger,
               ),
             ),
             const SizedBox(height: 16),
@@ -45,7 +47,9 @@ class WordBankErrorWidget extends StatelessWidget {
               errorMessage.isNotEmpty
                   ? errorMessage
                   : 'Please check your internet connection and try again.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey),
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 24),

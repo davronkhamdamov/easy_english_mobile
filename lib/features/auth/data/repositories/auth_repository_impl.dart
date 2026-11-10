@@ -45,14 +45,18 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   UserEntity? getCurrentUser() {
-    final fbUser = _firebaseAuthDataSource.currentUser;
-    if (fbUser == null) return null;
-    return UserEntity(
-      id: fbUser.uid,
-      email: fbUser.email ?? '',
-      fullName: fbUser.displayName ?? '',
-      avatarUrl: fbUser.photoURL,
-      role: 'student',
-    );
+    try {
+      final fbUser = _firebaseAuthDataSource.currentUser;
+      if (fbUser == null) return null;
+      return UserEntity(
+        id: fbUser.uid,
+        email: fbUser.email ?? '',
+        fullName: fbUser.displayName ?? '',
+        avatarUrl: fbUser.photoURL,
+        role: 'student',
+      );
+    } catch (_) {
+      return null;
+    }
   }
 }

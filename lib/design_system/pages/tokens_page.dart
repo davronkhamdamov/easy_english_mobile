@@ -364,7 +364,7 @@ class _DSTokensPageState extends State<DSTokensPage> {
           decoration: BoxDecoration(
             color: color,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-            border: Border.all(color: Colors.black12),
+            border: Border.all(color: AppColors.pitchBlack.withValues(alpha: 0.12)),
             boxShadow: AppShadows.sm(false),
           ),
           child: Column(
@@ -375,7 +375,7 @@ class _DSTokensPageState extends State<DSTokensPage> {
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 13,
-                  color: isDarkText ? Colors.black87 : Colors.white,
+                  color: isDarkText ? AppColors.pitchBlack : AppColors.pureWhite,
                 ),
               ),
               const SizedBox(height: 12),
@@ -384,7 +384,9 @@ class _DSTokensPageState extends State<DSTokensPage> {
                 style: TextStyle(
                   fontFamily: 'monospace',
                   fontSize: 12,
-                  color: isDarkText ? Colors.black54 : Colors.white70,
+                  color: isDarkText
+                      ? AppColors.pitchBlack.withValues(alpha: 0.54)
+                      : AppColors.pureWhite.withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -609,7 +611,7 @@ class _DSTokensPageState extends State<DSTokensPage> {
                       child: Text(
                         s['val']!,
                         style: const TextStyle(
-                          color: Colors.grey,
+                          color: AppColors.mutedGrey,
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -671,7 +673,7 @@ class _DSTokensPageState extends State<DSTokensPage> {
                   ),
                   Text(
                     r['val']!,
-                    style: const TextStyle(color: Colors.grey, fontSize: 11),
+                    style: const TextStyle(color: AppColors.mutedGrey, fontSize: 11),
                   ),
                 ],
               );
@@ -819,7 +821,7 @@ class _DSTokensPageState extends State<DSTokensPage> {
             child: Text(
               curve,
               style: const TextStyle(
-                color: Colors.grey,
+                color: AppColors.mutedGrey,
                 fontFamily: 'monospace',
               ),
             ),

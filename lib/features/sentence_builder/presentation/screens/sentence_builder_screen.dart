@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../grammar/domain/usecases/evaluate_grammar.dart';
 import '../providers/sentence_builder_provider.dart';
 import '../widgets/evaluation_result_card.dart';
@@ -51,7 +52,7 @@ class _SentenceBuilderScreenState extends State<SentenceBuilderScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Evaluation failed: $error'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       _provider.clearError();
@@ -79,7 +80,7 @@ class _SentenceBuilderScreenState extends State<SentenceBuilderScreen> {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.transparent,
         title: Text(
           'Sentence Builder',
           style: theme.textTheme.titleLarge?.copyWith(

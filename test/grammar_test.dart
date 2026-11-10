@@ -226,6 +226,37 @@ void main() {
       expect(find.text('English Articles: A, An, The & Zero Article'), findsOneWidget);
       expect(find.text('QUICK QUIZ'), findsOneWidget);
     });
+
+    testWidgets('GrammarArticleScreen renders markdown quiz explanation with callout and highlights', (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: GrammarArticleScreen(initialArticleId: 'conditionals_guide')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('QUICK QUIZ'), findsOneWidget);
+
+      // Tap on the first option to answer the quiz (scroll down to make it visible)
+      final optionFinder = find.textContaining('Had we recognized the warning signs');
+      await tester.scrollUntilVisible(
+        optionFinder,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      expect(optionFinder, findsOneWidget);
+
+      final inkWellFinder = find.ancestor(
+        of: optionFinder,
+        matching: find.byType(InkWell),
+      );
+      await tester.tap(inkWellFinder);
+      await tester.pumpAndSettle();
+
+      // Verify that markdown callout is rendered properly (not raw > [!IMPORTANT])
+      expect(find.text('INVERTED THIRD CONDITIONAL'), findsOneWidget);
+      expect(find.textContaining('> [!IMPORTANT]'), findsNothing);
+      expect(find.textContaining('==Had'), findsNothing);
+      expect(find.text('Had'), findsWidgets);
+      expect(find.text('recognized'), findsWidgets);
+    });
   });
 }
 

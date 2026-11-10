@@ -8,6 +8,8 @@ import 'package:easy_english/design_system/components/interactive_text/word_look
 import 'package:easy_english/features/word_bank/data/datasources/word_definition_service.dart';
 import 'package:easy_english/features/word_bank/domain/entities/flashcard_item.dart';
 import 'package:easy_english/features/word_bank/domain/entities/word_definition_entry.dart';
+import 'package:easy_english/features/word_bank/domain/repositories/word_bank_repository.dart';
+import 'package:easy_english/features/word_bank/domain/services/spaced_repetition.dart';
 import 'package:easy_english/features/word_bank/presentation/screens/word_definition_screen.dart';
 import 'package:easy_english/features/word_bank/presentation/widgets/word_bank_item_card.dart';
 
@@ -330,4 +332,180 @@ void main() {
       expect(find.byIcon(Icons.copy_rounded), findsOneWidget);
     });
   });
+
+  group('WordDefinitionScreen Backend Persistence & Bookmark Tests', () {
+    late _MockWordBankRepoForDefScreen mockRepo;
+
+    setUp(() {
+      mockRepo = _MockWordBankRepoForDefScreen();
+      WordLookupDictionaryService().resetForTesting();
+      WordLookupDictionaryService().setRepository(mockRepo);
+    });
+
+    tearDown(() {
+      WordLookupDictionaryService().resetForTesting();
+    });
+
+    testWidgets('Tapping bookmark when unsaved calls WordBankRepository.addWord and registers in WordLookupDictionaryService', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: WordDefinitionScreen(
+            word: 'foster',
+            repository: mockRepo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially unsaved
+      expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_added_rounded), findsNothing);
+
+      // Tap bookmark
+      await tester.tap(find.byIcon(Icons.bookmark_add_outlined));
+      await tester.pumpAndSettle();
+
+      expect(mockRepo.addWordCallCount, 1);
+      expect(mockRepo.lastAddedItem?.word, 'foster');
+      expect(mockRepo.lastAddedItem?.definition, contains('encourage'));
+      expect(mockRepo.lastAddedItem?.cefrLevel, 'C1');
+      expect(WordLookupDictionaryService().isWordSaved('foster'), isTrue);
+
+      // UI should now show added bookmark icon and SnackBar
+      expect(find.byIcon(Icons.bookmark_added_rounded), findsOneWidget);
+      expect(find.text('Saved "foster" to IELTS Word Bank!'), findsOneWidget);
+    });
+
+    testWidgets('Tapping bookmark when already saved calls WordBankRepository.removeWord and unregisters in WordLookupDictionaryService', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      // Pre-save word into repo and service
+      const existingItem = FlashcardItem(
+        id: 'wb_foster_999',
+        word: 'foster',
+        phonetic: '/ˈfɒstər/',
+        cefrLevel: 'C1',
+        definition: 'to encourage',
+        example: 'foster growth',
+      );
+      mockRepo.items.add(existingItem);
+      WordLookupDictionaryService().registerSavedWord('foster', id: 'wb_foster_999');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: WordDefinitionScreen(
+            word: 'foster',
+            repository: mockRepo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initially saved
+      expect(find.byIcon(Icons.bookmark_added_rounded), findsOneWidget);
+
+      // Tap bookmark to remove
+      await tester.tap(find.byIcon(Icons.bookmark_added_rounded));
+      await tester.pumpAndSettle();
+
+      expect(mockRepo.removeWordCallCount, 1);
+      expect(mockRepo.lastRemovedId, 'wb_foster_999');
+      expect(WordLookupDictionaryService().isWordSaved('foster'), isFalse);
+
+      // UI should now show outline icon and removal SnackBar
+      expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+      expect(find.text('Removed "foster" from IELTS Word Bank.'), findsOneWidget);
+    });
+
+    testWidgets('Bookmark toggle failure leaves isSaved unchanged and displays error SnackBar', (tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      mockRepo.shouldFailAdd = true;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.darkTheme,
+          home: WordDefinitionScreen(
+            word: 'foster',
+            repository: mockRepo,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+
+      // Tap bookmark
+      await tester.tap(find.byIcon(Icons.bookmark_add_outlined));
+      await tester.pumpAndSettle();
+
+      expect(mockRepo.addWordCallCount, 1);
+      expect(WordLookupDictionaryService().isWordSaved('foster'), isFalse);
+
+      // Icon remains outline (unsaved), error SnackBar shown
+      expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+      expect(find.text('Failed to update Word Bank for "foster".'), findsOneWidget);
+    });
+  });
+}
+
+class _MockWordBankRepoForDefScreen implements WordBankRepository {
+  final List<FlashcardItem> items = [];
+  bool shouldFailAdd = false;
+  bool shouldFailRemove = false;
+  int addWordCallCount = 0;
+  int removeWordCallCount = 0;
+  FlashcardItem? lastAddedItem;
+  String? lastRemovedId;
+
+  @override
+  Future<FlashcardItem> addWord(FlashcardItem item) async {
+    addWordCallCount++;
+    lastAddedItem = item;
+    if (shouldFailAdd) {
+      throw Exception('Simulated network failure on add');
+    }
+    final saved = item.id.isEmpty ? item.copyWith(id: 'wb_${items.length + 1}') : item;
+    items.add(saved);
+    return saved;
+  }
+
+  @override
+  Future<bool> removeWord(String id) async {
+    removeWordCallCount++;
+    lastRemovedId = id;
+    if (shouldFailRemove) {
+      throw Exception('Simulated network failure on remove');
+    }
+    items.removeWhere((item) => item.id == id);
+    return true;
+  }
+
+  @override
+  Future<List<FlashcardItem>> getWordBankItems() async => items;
+
+  @override
+  Future<List<FlashcardItem>> getDueFlashcards() async => items;
+
+  @override
+  Future<FlashcardItem> submitReview({required String id, required ReviewRating rating}) async => items.first;
 }

@@ -1,5 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../grammar/domain/entities/grammar_topic.dart';
 import '../../../grammar/presentation/providers/grammar_provider.dart';
 import '../../../grammar/presentation/screens/grammar_article_screen.dart';
@@ -48,6 +49,25 @@ class _GrammarBannerCarouselWidgetState
 
   void _onProviderChange() {
     if (mounted) setState(() {});
+  }
+
+  @override
+  void didUpdateWidget(covariant GrammarBannerCarouselWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.provider != null && widget.provider != oldWidget.provider) {
+      _provider.removeListener(_onProviderChange);
+      if (_isLocalProvider) {
+        _provider.dispose();
+        _isLocalProvider = false;
+      }
+      _provider = widget.provider!;
+      _provider.addListener(_onProviderChange);
+      if (widget.topics == null && _provider.topics.isEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _provider.loadRoadmap();
+        });
+      }
+    }
   }
 
   @override
@@ -197,14 +217,14 @@ class _GrammarBannerCarouselWidgetState
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.04),
+            color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.35 : 0.04),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
       child: Material(
-        color: Colors.transparent,
+        color: AppColors.transparent,
         child: InkWell(
           onTap: () => _openGrammarArticle(context, topic, allTopics),
           borderRadius: BorderRadius.circular(22),
@@ -328,7 +348,9 @@ class _GrammarBannerCarouselWidgetState
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  topic.readTime,
+                                  topic.rules.isNotEmpty
+                                      ? '${topic.rules.length} ${topic.rules.length == 1 ? "Rule" : "Rules"}'
+                                      : 'Grammar Guide',
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,

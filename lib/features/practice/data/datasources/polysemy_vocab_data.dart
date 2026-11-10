@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/polysemy_vocab_item.dart';
 
 /// Curated data source of the most essential IELTS words with multiple meanings.
@@ -1880,7 +1881,7 @@ class PolysemyVocabData {
     subtitle: 'Essential IELTS polysemes tested in Reading & Task 2',
     badge: 'IELTS 100',
     icon: Icons.auto_stories_rounded,
-    accentColor: Color(0xFF6366F1), // Indigo
+    accentColor: AppColors.accentIndigo, // Indigo
     sets: [set1, set2, set3, set4],
   );
 
@@ -1891,7 +1892,7 @@ class PolysemyVocabData {
     subtitle: 'Advanced Band 7.5–9.0 contextual vocabulary & tricky nuances',
     badge: 'IELTS 200',
     icon: Icons.psychology_rounded,
-    accentColor: Color(0xFF0EA5E9), // Sky Blue
+    accentColor: AppColors.accentSky, // Sky Blue
     sets: [set1, set2, set3, set4],
   );
 

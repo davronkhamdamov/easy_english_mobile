@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../theme/app_colors.dart';
 import 'ios26_navigation_item.dart';
 import 'ios26_navigation_platform.dart';
 
@@ -54,7 +55,7 @@ class IOS26LiquidGlassNavigationBar extends StatefulWidget {
     this.onGeometryChanged,
     this.height = 70.0,
     this.margin = const EdgeInsets.fromLTRB(16, 0, 16, 12),
-    this.activeColor = const Color(0xFFA855F7), // Apple Liquid Glass purple accent
+    this.activeColor = AppColors.liquidGlassPurple, // Apple Liquid Glass purple accent
   });
 
   @override
@@ -263,7 +264,7 @@ class _IOS26LiquidGlassNavigationBarState
         borderRadius: BorderRadius.circular(radius),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
+            color: AppColors.pitchBlack.withValues(alpha: 0.28),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -275,10 +276,10 @@ class _IOS26LiquidGlassNavigationBarState
           filter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0x732C2C2E), // Apple Dark Liquid Glass material
+              color: AppColors.obsidianBorder.withValues(alpha: 0.45), // Apple Dark Liquid Glass material
               borderRadius: BorderRadius.circular(radius),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.20),
+                color: AppColors.pureWhite.withValues(alpha: 0.20),
                 width: 0.5,
               ),
             ),
@@ -308,10 +309,10 @@ class _IOS26LiquidGlassNavigationBarState
                       height: constraints.maxHeight - 12.0,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0x3DFFFFFF),
+                          color: AppColors.pureWhite.withValues(alpha: 0.24),
                           borderRadius: BorderRadius.circular(20.0),
                           border: Border.all(
-                            color: Colors.white.withValues(alpha: 0.25),
+                            color: AppColors.pureWhite.withValues(alpha: 0.25),
                             width: 0.5,
                           ),
                           boxShadow: [
@@ -355,7 +356,7 @@ class _IOS26LiquidGlassNavigationBarState
                                       ),
                                       color: isSelected
                                           ? widget.activeColor
-                                          : const Color(0xEEFFFFFF),
+                                          : AppColors.pureWhite,
                                       size: 21,
                                     ),
                                     const SizedBox(height: 3.5),
@@ -366,7 +367,7 @@ class _IOS26LiquidGlassNavigationBarState
                                       style: TextStyle(
                                         color: isSelected
                                             ? widget.activeColor
-                                            : const Color(0xEEFFFFFF),
+                                            : AppColors.pureWhite,
                                         fontWeight: isSelected
                                             ? FontWeight.w600
                                             : FontWeight.w500,
@@ -403,7 +404,7 @@ class _IOS26LiquidGlassNavigationBarState
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
+            color: AppColors.pitchBlack.withValues(alpha: 0.28),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -417,16 +418,16 @@ class _IOS26LiquidGlassNavigationBarState
               shape: BoxShape.circle,
               color: isSelected
                   ? widget.activeColor.withValues(alpha: 0.25)
-                  : const Color(0x732C2C2E),
+                  : AppColors.obsidianBorder.withValues(alpha: 0.45),
               border: Border.all(
                 color: isSelected
                     ? widget.activeColor.withValues(alpha: 0.6)
-                    : Colors.white.withValues(alpha: 0.28),
+                    : AppColors.pureWhite.withValues(alpha: 0.28),
                 width: 0.75,
               ),
             ),
             child: Material(
-              color: Colors.transparent,
+              color: AppColors.transparent,
               child: InkWell(
                 onTap: () {
                   HapticFeedback.lightImpact();
@@ -436,7 +437,7 @@ class _IOS26LiquidGlassNavigationBarState
                 child: Center(
                   child: Icon(
                     Icons.search_rounded,
-                    color: isSelected ? widget.activeColor : Colors.white,
+                    color: isSelected ? widget.activeColor : AppColors.pureWhite,
                     size: 23,
                   ),
                 ),
