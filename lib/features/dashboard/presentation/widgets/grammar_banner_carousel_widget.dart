@@ -12,12 +12,14 @@ class GrammarBannerCarouselWidget extends StatefulWidget {
   final List<GrammarTopic>? topics;
   final GrammarProvider? provider;
   final VoidCallback? onSeeAllTap;
+  final double horizontalPadding;
 
   const GrammarBannerCarouselWidget({
     super.key,
     this.topics,
     this.provider,
     this.onSeeAllTap,
+    this.horizontalPadding = 0,
   });
 
   @override
@@ -91,21 +93,20 @@ class _GrammarBannerCarouselWidgetState
     }
   }
 
-  void _openGrammarArticle(
-      BuildContext context, GrammarTopic topic, List<GrammarTopic> allTopics) {
+  void _openGrammarArticle(BuildContext context, GrammarTopic topic) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => GrammarArticleScreen(
           topic: topic,
-          allTopics: allTopics,
+          onLoadTopic: _provider.loadTopicDetails,
         ),
       ),
     );
   }
 
   IconData _getTopicIcon(GrammarTopic topic) {
-    final lower =
-        '${topic.iconName} ${topic.title} ${topic.category}'.toLowerCase();
+    final lower = '${topic.iconName} ${topic.title} ${topic.category}'
+        .toLowerCase();
     if (lower.contains('condition') || lower.contains('flash')) {
       return Icons.auto_awesome_rounded;
     }
@@ -143,7 +144,10 @@ class _GrammarBannerCarouselWidgetState
           onTap: () => _openGrammarRoadmap(context),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 6.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.horizontalPadding + 4,
+              vertical: 6,
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -168,19 +172,23 @@ class _GrammarBannerCarouselWidgetState
 
         // Horizontal Banner Carousel
         SizedBox(
-          height: 220,
+          height: 244,
           child: actualTopics.isEmpty
               ? (_provider.isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : Center(
-                      child: Text(
-                        'No grammar topics available',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                    ? const Center(child: CircularProgressIndicator())
+                    : Center(
+                        child: Text(
+                          'No grammar topics available',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ))
+                      ))
               : ListView.separated(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: widget.horizontalPadding,
+                    vertical: 12,
+                  ),
                   scrollDirection: Axis.horizontal,
                   physics: const BouncingScrollPhysics(),
                   itemCount: actualTopics.length,
@@ -188,8 +196,7 @@ class _GrammarBannerCarouselWidgetState
                       const SizedBox(width: 14),
                   itemBuilder: (context, index) {
                     final topic = actualTopics[index];
-                    return _buildGrammarCard(
-                        context, topic, actualTopics, isDark);
+                    return _buildGrammarCard(context, topic, isDark);
                   },
                 ),
         ),
@@ -197,8 +204,11 @@ class _GrammarBannerCarouselWidgetState
     );
   }
 
-  Widget _buildGrammarCard(BuildContext context, GrammarTopic topic,
-      List<GrammarTopic> allTopics, bool isDark) {
+  Widget _buildGrammarCard(
+    BuildContext context,
+    GrammarTopic topic,
+    bool isDark,
+  ) {
     final theme = Theme.of(context);
     final icon = _getTopicIcon(topic);
     final eyebrow = topic.category.isNotEmpty
@@ -211,8 +221,9 @@ class _GrammarBannerCarouselWidgetState
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color:
-              theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.25),
+          color: theme.colorScheme.outline.withValues(
+            alpha: isDark ? 0.15 : 0.25,
+          ),
           width: 1.0,
         ),
         boxShadow: [
@@ -226,7 +237,7 @@ class _GrammarBannerCarouselWidgetState
       child: Material(
         color: AppColors.transparent,
         child: InkWell(
-          onTap: () => _openGrammarArticle(context, topic, allTopics),
+          onTap: () => _openGrammarArticle(context, topic),
           borderRadius: BorderRadius.circular(22),
           child: Stack(
             children: [
@@ -253,14 +264,18 @@ class _GrammarBannerCarouselWidgetState
                       children: [
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.onSurface
-                                .withValues(alpha: 0.08),
+                            color: theme.colorScheme.onSurface.withValues(
+                              alpha: 0.08,
+                            ),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: theme.colorScheme.outline
-                                  .withValues(alpha: isDark ? 0.15 : 0.2),
+                              color: theme.colorScheme.outline.withValues(
+                                alpha: isDark ? 0.15 : 0.2,
+                              ),
                             ),
                           ),
                           child: Text(
@@ -275,7 +290,9 @@ class _GrammarBannerCarouselWidgetState
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(6),
@@ -334,8 +351,9 @@ class _GrammarBannerCarouselWidgetState
                                 .withValues(alpha: 0.3),
                             borderRadius: BorderRadius.circular(14),
                             border: Border.all(
-                              color: theme.colorScheme.outline
-                                  .withValues(alpha: isDark ? 0.15 : 0.25),
+                              color: theme.colorScheme.outline.withValues(
+                                alpha: isDark ? 0.15 : 0.25,
+                              ),
                             ),
                           ),
                           child: Row(

@@ -8,6 +8,8 @@ class DailyQuestData {
   final String title;
   final String subtitle;
   final String actionRoute;
+  final String targetId;
+  final String paperId;
   final bool isCompleted;
   final String? completedAt;
   final StreakInfo streakInfo;
@@ -19,6 +21,8 @@ class DailyQuestData {
     required this.title,
     required this.subtitle,
     required this.actionRoute,
+    this.targetId = '',
+    this.paperId = '',
     required this.isCompleted,
     this.completedAt,
     required this.streakInfo,

@@ -181,7 +181,8 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             _searchHistory = updatedHistory;
           });
           // Input value is NOT set, kept as it is!
-          WordDefinitionScreen.open(context, word: entry.word);
+          await WordDefinitionScreen.open(context, word: entry.word);
+          if (mounted) await _provider.loadWordBank();
         }
       } else {
         if (mounted) {
@@ -205,17 +206,18 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     }
   }
 
-  void _startFlashcardReview() {
+  Future<void> _startFlashcardReview() async {
     final state = _provider.state;
     final reviewItems =
-        state.dueFlashcards.isNotEmpty ? state.dueFlashcards : state.wordItems;
+        state.dueFlashcards;
     if (reviewItems.isEmpty) return;
 
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => FlashcardReviewScreen(initialItems: reviewItems),
+        builder: (_) => FlashcardReviewScreen(initialItems: reviewItems, repository: widget.repository),
       ),
     );
+    if (mounted) await _provider.loadWordBank();
   }
 
   static String _shortPos(String pos) {
@@ -374,7 +376,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Spaced Repetition (SM-2)',
+                  'Vocabulary Review',
                   style: AppTypography.h3.copyWith(
                     fontWeight: FontWeight.w700,
                     fontSize: 15,
@@ -422,10 +424,10 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
             child: DSButton(
               text: hasDue
                   ? 'Review Due Cards (${state.dueTodayCount})'
-                  : 'Practice Flashcards',
+                  : 'No cards due',
               variant: hasDue ? DSButtonVariant.primary : DSButtonVariant.outline,
               leftIcon: const Icon(Icons.play_arrow_rounded, size: 18),
-              onPressed: _startFlashcardReview,
+              onPressed: hasDue ? _startFlashcardReview : null,
             ),
           ),
         ],

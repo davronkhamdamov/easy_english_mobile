@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../grammar/presentation/providers/grammar_provider.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
-import '../../../word_bank/presentation/screens/word_bank_screen.dart';
+import '../../../grammar/presentation/widgets/general_lessons_carousel_widget.dart';
 import '../../../dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
 import '../../../dashboard/presentation/widgets/grammar_banner_carousel_widget.dart';
-import '../../../youtube_listening/presentation/screens/youtube_listening_screen.dart';
-import '../../../youtube_listening/presentation/widgets/youtube_listening_feature_card.dart';
-import '../widgets/polysemy_featured_banner_widget.dart';
+import 'practice_test_begin_screen.dart';
+import '../widgets/ielts_exam_tests_section_widget.dart';
+import 'practice_tests_list_screen.dart';
+import 'vocabulary_roadmap_screen.dart';
 
-/// Practice Screen featuring Grammar Roadmap, IELTS Multi-Meaning Vocabularies & YouListen Video Pronunciation.
+/// Practice Screen featuring Grammar Roadmap, IELTS vocabulary and practice tests.
 /// Styled using the global ThemeData and AppColors design tokens.
 /// Supports pull-to-refresh to dynamically refresh grammar topics and practice data.
 class PracticeScreen extends StatefulWidget {
@@ -73,7 +74,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
       return;
     }
 
-    await _grammarProvider.loadRoadmap();
+    await _grammarProvider.loadRoadmap(force: true);
 
     if (mounted &&
         _grammarProvider.errorMessage != null &&
@@ -124,12 +125,19 @@ class _PracticeScreenState extends State<PracticeScreen> {
           child: SingleChildScrollView(
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            // Only iOS overlays its floating navigation bar on the page.
+            padding: EdgeInsets.fromLTRB(
+              0,
+              12,
+              0,
+              theme.platform == TargetPlatform.iOS ? 100 : 16,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // 1. App Store Inspired Grammar Featured Hero Carousel
                 GrammarBannerCarouselWidget(
+                  horizontalPadding: 16,
                   provider: _grammarProvider,
                   onSeeAllTap: () => _navigateTo(
                     context,
@@ -138,21 +146,27 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // 2. IELTS Multi-Meaning Vocabulary Practice (Top 100 & 200 MCQ Context Tests)
-                const PolysemyFeaturedBannerWidget(),
+                // General writing, speaking, and custom lesson categories.
+                const GeneralLessonsCarouselWidget(horizontalPadding: 16),
                 const SizedBox(height: 24),
 
-                // 3. App Store Inspired Essential Vocabularies Section
+                // 3. Vocabularies Section (Structured topics with rich markdown lessons)
                 EssentialVocabulariesSectionWidget(
+                  horizontalPadding: 16,
                   onSeeAllTap: () =>
-                      _navigateTo(context, const WordBankScreen()),
+                      _navigateTo(context, const VocabularyRoadmapScreen()),
                 ),
                 const SizedBox(height: 24),
 
-                // 4. YouListen YouTube Video & Pronunciation Listening Feature
-                YoutubeListeningFeatureCard(
-                  onTap: () =>
-                      _navigateTo(context, const YoutubeListeningScreen()),
+                // 4. IELTS Practice Tests Section (Showing tests - not categorized by skill)
+                IeltsExamTestsSectionWidget(
+                  horizontalPadding: 16,
+                  onSeeAllTap: () =>
+                      _navigateTo(context, const PracticeTestsListScreen()),
+                  onOpenTest: (test) => _navigateTo(
+                    context,
+                    PracticeTestBeginScreen(test: test),
+                  ),
                 ),
               ],
             ),

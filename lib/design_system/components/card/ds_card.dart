@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../core/theme/app_animations.dart';
-import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_shadows.dart';
 import '../../../core/theme/app_spacing.dart';
 
@@ -47,7 +46,8 @@ class _DSCardState extends State<DSCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     Color backgroundColor;
     Border? border;
@@ -58,26 +58,22 @@ class _DSCardState extends State<DSCard> {
 
     switch (widget.variant) {
       case DSCardVariant.elevated:
-        backgroundColor = isDark
-            ? AppColors.darkSurface
-            : AppColors.lightSurface;
+        backgroundColor = theme.colorScheme.surface;
         shadows = activeHover ? AppShadows.lg(isDark) : AppShadows.sm(isDark);
         if (activeHover) {
           shadows = [
             ...shadows,
-            ...AppShadows.glow(AppColors.primary, blurRadius: 16, spread: -4),
+            ...AppShadows.glow(theme.colorScheme.primary, blurRadius: 16, spread: -4),
           ];
         }
         break;
 
       case DSCardVariant.outlined:
-        backgroundColor = isDark
-            ? AppColors.darkSurface
-            : AppColors.lightSurface;
+        backgroundColor = theme.colorScheme.surface;
         border = Border.all(
           color: activeHover
-              ? AppColors.primary
-              : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+              ? theme.colorScheme.primary
+              : theme.colorScheme.outline,
           width: activeHover ? 1.5 : 1.0,
         );
         if (activeHover) {
@@ -87,14 +83,12 @@ class _DSCardState extends State<DSCard> {
 
       case DSCardVariant.glass:
         backgroundColor = isDark
-            ? AppColors.darkGlassBackground
-            : AppColors.lightGlassBackground;
+            ? theme.colorScheme.surface.withValues(alpha: 0.2)
+            : theme.colorScheme.surface.withValues(alpha: 0.8);
         border = Border.all(
           color: activeHover
-              ? AppColors.primary.withValues(alpha: 0.6)
-              : (isDark
-                    ? AppColors.darkGlassBorder
-                    : AppColors.lightGlassBorder),
+              ? theme.colorScheme.primary.withValues(alpha: 0.6)
+              : theme.colorScheme.outline.withValues(alpha: 0.35),
           width: 1.2,
         );
         shadows = activeHover ? AppShadows.md(isDark) : AppShadows.sm(isDark);

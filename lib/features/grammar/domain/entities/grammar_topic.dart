@@ -5,6 +5,7 @@ enum GrammarTopicStatus { completed, current, locked }
 
 class GrammarTopic {
   final String id;
+  final String type;
   final String title;
   final String description;
   final String category;
@@ -22,6 +23,7 @@ class GrammarTopic {
 
   const GrammarTopic({
     required this.id,
+    this.type = 'grammar',
     required this.title,
     required this.description,
     required this.cefrLevel,
@@ -45,6 +47,7 @@ class GrammarTopic {
 
     return GrammarTopic(
       id: json['id'] as String? ?? 'topic_1',
+      type: json['type'] as String? ?? 'grammar',
       title: json['title'] as String? ?? 'Grammar Topic',
       description: json['description'] as String? ?? '',
       category: json['category'] as String? ?? 'General Grammar',
@@ -65,6 +68,7 @@ class GrammarTopic {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'type': type,
       'title': title,
       'description': description,
       'category': category,
@@ -101,6 +105,7 @@ class GrammarTopic {
 
   GrammarTopic copyWith({
     String? id,
+    String? type,
     String? title,
     String? description,
     String? category,
@@ -118,6 +123,7 @@ class GrammarTopic {
   }) {
     return GrammarTopic(
       id: id ?? this.id,
+      type: type ?? this.type,
       title: title ?? this.title,
       description: description ?? this.description,
       category: category ?? this.category,

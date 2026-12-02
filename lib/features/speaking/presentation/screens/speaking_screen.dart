@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
 import '../../di/speaking_di.dart';
+import '../../domain/entities/speaking_prompt.dart';
 import '../providers/speaking_provider.dart';
 import '../state/speaking_state.dart';
 import '../widgets/ai_evaluation_card.dart';
@@ -12,8 +13,10 @@ import '../widgets/transcript_card.dart';
 
 class SpeakingScreen extends StatefulWidget {
   final SpeakingProvider? provider;
+  final SpeakingPrompt? initialPrompt;
+  final List<SpeakingPrompt> initialPrompts;
 
-  const SpeakingScreen({super.key, this.provider});
+  const SpeakingScreen({super.key, this.provider, this.initialPrompt, this.initialPrompts = const []});
 
   @override
   State<SpeakingScreen> createState() => _SpeakingScreenState();
@@ -29,7 +32,15 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
     _provider = widget.provider ?? SpeakingDI.provideSpeakingProvider();
     _transcriptController = TextEditingController();
     _provider.addListener(_onProviderChange);
-    _provider.loadPrompts();
+    _provider.loadPrompts().then((_) {
+      final prompt = widget.initialPrompt;
+      if (!mounted) return;
+      if (widget.initialPrompts.isNotEmpty) {
+        _provider.useExamPrompts(widget.initialPrompts);
+      } else if (prompt != null) {
+        _provider.useExamPrompt(prompt);
+      }
+    });
   }
 
   void _onProviderChange() {
@@ -45,6 +56,7 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderChange);
+    if (widget.provider == null) _provider.dispose();
     _transcriptController.dispose();
     super.dispose();
   }
@@ -68,7 +80,14 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
               children: [
                 Icon(Icons.auto_awesome, size: 16, color: AppColors.primary),
                 SizedBox(width: 6),
-                Text('AI Examiner v2.0', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
+                Text(
+                  'AI Feedback',
+                  style: TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 12,
+                  ),
+                ),
               ],
             ),
           ),
@@ -97,6 +116,11 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
                   onRetry: () => _provider.loadPrompts(part: st.selectedPart),
                 )
               else ...[
+                if (st.errorMessage != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 16),
+                    child: Text(st.errorMessage!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  ),
                 if (st.currentPrompt != null) ...[
                   SpeakingPromptCard(prompt: st.currentPrompt!),
                   const SizedBox(height: 16),

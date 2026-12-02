@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:flutter_markdown/flutter_markdown.dart';
+import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
@@ -296,7 +295,9 @@ class DSBlockquoteBuilder extends MarkdownElementBuilder {
         case 'code':
           return '`$inner`';
         case 'mark':
-          return '<mark>$inner</mark>';
+          // Re-emit the supported Markdown syntax when reparsing callout bodies.
+          // Raw HTML can be treated differently by the nested Markdown parser.
+          return '==$inner==';
         case 'li':
           return '- $inner\n';
         case 'ul':
@@ -531,23 +532,7 @@ class DSCodeBuilder extends MarkdownElementBuilder {
   Widget? _buildChild(BuildContext? ctx, md.Element element, TextStyle? preferredStyle) {
     final rawCode = element.textContent;
 
-    // Determine language from attributes
-    String language = 'code';
     final classAttr = element.attributes['class'];
-    if (classAttr != null && classAttr.startsWith('language-')) {
-      language = classAttr.replaceFirst('language-', '');
-    } else if (element.children != null) {
-      for (final child in element.children!) {
-        if (child is md.Element && child.attributes.containsKey('class')) {
-          final cAttr = child.attributes['class']!;
-          if (cAttr.startsWith('language-')) {
-            language = cAttr.replaceFirst('language-', '');
-            break;
-          }
-        }
-      }
-    }
-
     final isCodeBlock = element.tag == 'pre' || rawCode.contains('\n') || classAttr != null;
 
     if (!isCodeBlock) {
@@ -638,195 +623,36 @@ class DSCodeBuilder extends MarkdownElementBuilder {
 
     return _CodeBlockCard(
       code: rawCode,
-      language: language,
       themeData: themeData,
-      isDark: isDark,
-      showLineNumbers: showLineNumbers,
     );
   }
 }
 
-class _CodeBlockCard extends StatefulWidget {
+class _CodeBlockCard extends StatelessWidget {
   final String code;
-  final String language;
   final DSRichMarkdownThemeData themeData;
-  final bool isDark;
-  final bool showLineNumbers;
 
   const _CodeBlockCard({
     required this.code,
-    required this.language,
     required this.themeData,
-    required this.isDark,
-    this.showLineNumbers = false,
   });
 
   @override
-  State<_CodeBlockCard> createState() => _CodeBlockCardState();
-}
-
-class _CodeBlockCardState extends State<_CodeBlockCard> {
-  bool _copied = false;
-
-  void _copyToClipboard() async {
-    await Clipboard.setData(ClipboardData(text: widget.code));
-    if (mounted) {
-      setState(() => _copied = true);
-      Future.delayed(const Duration(seconds: 2), () {
-        if (mounted) setState(() => _copied = false);
-      });
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final lines = widget.code.split('\n');
-    if (lines.isNotEmpty && lines.last.isEmpty) {
-      lines.removeLast();
-    }
-
     return Container(
-      margin: EdgeInsets.symmetric(vertical: widget.themeData.blockSpacing * 0.6),
+      margin: EdgeInsets.symmetric(vertical: themeData.blockSpacing * 0.6),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: widget.themeData.codeBlockBackground,
-        borderRadius: BorderRadius.circular(widget.themeData.codeBlockBorderRadius),
-        border: Border.all(color: widget.themeData.codeBlockBorder, width: 1.0),
+        color: themeData.codeBlockBackground,
+        borderRadius: BorderRadius.circular(themeData.codeBlockBorderRadius),
+        border: Border.all(color: themeData.codeBlockBorder, width: 1),
       ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Header Bar
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: widget.themeData.codeBlockHeaderBackground,
-              border: Border(
-                bottom: BorderSide(color: widget.themeData.codeBlockBorder, width: 1.0),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFEF4444),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF59E0B),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF10B981),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Text(
-                      widget.language.toUpperCase(),
-                      style: TextStyle(
-                        fontFamily: 'Courier',
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.8,
-                        color: widget.isDark
-                            ? AppColors.darkTextSecondary
-                            : AppColors.lightTextSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-                InkWell(
-                  onTap: _copyToClipboard,
-                  borderRadius: BorderRadius.circular(4),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _copied ? Icons.check_rounded : Icons.copy_rounded,
-                          size: 13,
-                          color: _copied
-                              ? AppColors.success
-                              : (widget.isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary),
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          _copied ? 'Copied' : 'Copy',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _copied
-                                ? AppColors.success
-                                : (widget.isDark
-                                    ? AppColors.darkTextSecondary
-                                    : AppColors.lightTextSecondary),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Code Content
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (widget.showLineNumbers) ...[
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(
-                      lines.length,
-                      (i) => Text(
-                        '${i + 1} ',
-                        style: widget.themeData.codeBlock.copyWith(
-                          color: (widget.isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary)
-                              .withValues(alpha: 0.5),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List.generate(
-                    lines.length,
-                    (i) => Text(
-                      lines[i].isNotEmpty ? lines[i] : ' ',
-                      style: widget.themeData.codeBlock,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SelectableText(
+          code,
+          style: themeData.codeBlock,
+        ),
       ),
     );
   }

@@ -4,8 +4,10 @@ import '../../../../core/network/api_client.dart';
 import '../models/achievement_motivation_model.dart';
 import '../models/daily_quest_model.dart';
 import '../models/learning_path_model.dart';
+import '../../domain/entities/dashboard_stats.dart';
 
 abstract class DashboardRemoteDataSource {
+  Future<DashboardStats> fetchDashboardStats();
   Future<LearningPathResponseModel> fetchLearningPathToday();
   Future<AchievementMotivationOverviewModel> fetchMotivationOverview();
   Future<bool> activateStreakFreeze();
@@ -22,6 +24,24 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
     : _apiClient = apiClient ?? ApiClient();
 
   @override
+  Future<DashboardStats> fetchDashboardStats() async {
+    final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
+    final response = await _apiClient.get(
+      '/api/v1/dashboard/overview/?timezone_offset_minutes=$offsetMinutes',
+    );
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Failed to fetch dashboard statistics: ${response.statusCode}',
+      );
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map<String, dynamic>) {
+      throw const FormatException('Invalid dashboard statistics response');
+    }
+    return DashboardStats.fromJson(data);
+  }
+
+  @override
   Future<LearningPathResponseModel> fetchLearningPathToday() async {
     try {
       final response = await _apiClient.get('/api/v1/learning-path/today');
@@ -30,7 +50,9 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         return LearningPathResponseModel.fromJson(data);
       }
     } catch (e) {
-      debugPrint('[DashboardRemoteDataSource] fetchLearningPathToday remote call failed: $e, using local fallback.');
+      debugPrint(
+        '[DashboardRemoteDataSource] fetchLearningPathToday remote call failed: $e, using local fallback.',
+      );
     }
     return _buildLocalFallbackLearningPath();
   }
@@ -150,7 +172,9 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         return AchievementMotivationOverviewModel.fromJson(data);
       }
     } catch (e) {
-      debugPrint('[DashboardRemoteDataSource] fetchMotivationOverview remote call failed: $e, using local fallback.');
+      debugPrint(
+        '[DashboardRemoteDataSource] fetchMotivationOverview remote call failed: $e, using local fallback.',
+      );
     }
     return _buildLocalFallbackMotivation();
   }
@@ -182,8 +206,8 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         streakCount: 0,
         isActiveToday: false,
         lastActiveDate: null,
-        streakFreezeCount: 1,
-        streakFreezeAvailable: true,
+        streakFreezeCount: 0,
+        streakFreezeAvailable: false,
         lastFreezeUsedDate: null,
         freezeProtectedYesterday: false,
         weeklyBreakdown: weeklyBreakdown,
@@ -203,84 +227,35 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         return true;
       }
     } catch (e) {
-      debugPrint('[DashboardRemoteDataSource] activateStreakFreeze remote call failed: $e, using local fallback.');
-      return true;
+      if (kDebugMode) {
+        debugPrint(
+          '[DashboardRemoteDataSource] activateStreakFreeze failed: $e',
+        );
+      }
+      return false;
     }
     return false;
   }
 
   @override
   Future<DailyQuestResponseModel> fetchDailyQuestToday() async {
-    try {
-      final response = await _apiClient.get('/api/v1/daily-quest/today');
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return DailyQuestResponseModel.fromJson(data);
-      }
-    } catch (e) {
-      debugPrint('[DashboardRemoteDataSource] fetchDailyQuestToday remote call failed: $e, using local fallback.');
+    final response = await _apiClient.get('/api/v1/daily-quest/today');
+    if (response.statusCode != 200) {
+      throw Exception('Could not load daily quest.');
     }
-    return _buildLocalFallbackQuest();
+    return DailyQuestResponseModel.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
   }
 
   @override
   Future<DailyQuestResponseModel> completeDailyQuest() async {
-    try {
-      final response = await _apiClient.post('/api/v1/daily-quest/complete', {});
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return DailyQuestResponseModel.fromJson(data);
-      }
-    } catch (e) {
-      debugPrint('[DashboardRemoteDataSource] completeDailyQuest remote call failed: $e, using local fallback.');
+    final response = await _apiClient.post('/api/v1/daily-quest/complete', {});
+    if (response.statusCode != 200) {
+      throw Exception('Could not verify daily quest completion.');
     }
-    return _buildLocalFallbackQuest(isCompleted: true);
-  }
-
-  DailyQuestResponseModel _buildLocalFallbackQuest({bool isCompleted = false}) {
-    final now = DateTime.now();
-    final isListeningDay = now.day.isEven;
-    final todayWeekday = now.weekday; // 1 = Monday, 7 = Sunday
-    final daysNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-    final weeklyBreakdown = List.generate(7, (index) {
-      final dNumber = index + 1;
-      final isToday = dNumber == todayWeekday;
-      final isFuture = dNumber > todayWeekday;
-      final isActive = isToday && isCompleted;
-
-      return DayStreakInfoModel(
-        day: daysNames[index],
-        date: now.subtract(Duration(days: todayWeekday - dNumber)).toIso8601String().split('T')[0],
-        isActive: isActive,
-        isToday: isToday,
-        isFuture: isFuture,
-        isFrozen: false,
-      );
-    });
-
-    return DailyQuestResponseModel(
-      quest: DailyQuestModel(
-        id: 'local_${now.toIso8601String().split('T')[0]}',
-        date: now.toIso8601String().split('T')[0],
-        questType: isListeningDay ? 'listening' : 'reading',
-        title: isListeningDay ? '1 Listening Test' : '1 Reading Test',
-        subtitle: isListeningDay ? 'Section 1 Practice • ~12 mins' : 'Academic Passage • ~15 mins',
-        targetId: '',
-        actionRoute: isListeningDay ? '/listening' : '/reading',
-        isCompleted: isCompleted,
-      ),
-      streak: StreakInfoModel(
-        streakCount: isCompleted ? 1 : 0,
-        isActiveToday: isCompleted,
-        lastActiveDate: isCompleted ? now.toIso8601String().split('T')[0] : null,
-        streakFreezeCount: 1,
-        streakFreezeAvailable: true,
-        lastFreezeUsedDate: null,
-        freezeProtectedYesterday: false,
-        weeklyBreakdown: weeklyBreakdown,
-        weeklyActiveDaysCount: isCompleted ? 1 : 0,
-      ),
+    return DailyQuestResponseModel.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
     );
   }
 }

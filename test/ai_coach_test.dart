@@ -144,7 +144,9 @@ void main() {
       expect(fallbackRec.predictedOverallBand, equals(7.0));
       expect(fallbackRec.targetBand, equals(7.5));
 
-      final totalActions = service.calculateTotalActionItems(fallbackRec.fiveTierPlan);
+      final totalActions = service.calculateTotalActionItems(
+        fallbackRec.fiveTierPlan,
+      );
       expect(totalActions, equals(5));
 
       final bandGap = service.calculateBandGap(fallbackRec);
@@ -171,7 +173,10 @@ void main() {
       final domain = dto.toDomain();
       expect(domain.currentEstimatedBand, equals(7.0));
       expect(domain.targetBand, equals(8.0));
-      expect(domain.primaryWeakness, equals('Grammatical Accuracy & Coherence'));
+      expect(
+        domain.primaryWeakness,
+        equals('Grammatical Accuracy & Coherence'),
+      );
     });
 
     test('FiveTierRecommendationDto fromJson with 5-tier nested plan', () {
@@ -179,53 +184,68 @@ void main() {
         'tier_1_foundations': {
           'title': 'Tier 1: Foundations & Core Rules',
           'status': 'completed',
-          'items': ['Relative Clauses Review']
+          'items': ['Relative Clauses Review'],
         },
         'tier_2_skill_building': {
           'title': 'Tier 2: Targeted Skill Drills',
           'status': 'in_progress',
-          'items': ['Cohesive Devices Drill']
+          'items': ['Cohesive Devices Drill'],
         },
         'tier_3_practice_drills': {
           'title': 'Tier 3: Guided Practice Modules',
           'status': 'locked',
-          'items': ['Task 2 Paragraph Building']
+          'items': ['Task 2 Paragraph Building'],
         },
         'tier_4_mock_simulation': {
           'title': 'Tier 4: Exam Simulation',
           'status': 'locked',
-          'items': ['Timed Mock']
+          'items': ['Timed Mock'],
         },
         'tier_5_advanced_mastery': {
           'title': 'Tier 5: Band 8+ Mastery',
           'status': 'locked',
-          'items': ['Lexical Variety Challenge']
-        }
+          'items': ['Lexical Variety Challenge'],
+        },
       };
 
       final dto = FiveTierRecommendationDto.fromJson(json);
       final domain = dto.toDomain();
 
-      expect(domain.tier1Foundations.title, equals('Tier 1: Foundations & Core Rules'));
+      expect(
+        domain.tier1Foundations.title,
+        equals('Tier 1: Foundations & Core Rules'),
+      );
       expect(domain.tier1Foundations.status, equals('completed'));
-      expect(domain.tier1Foundations.items.first, equals('Relative Clauses Review'));
+      expect(
+        domain.tier1Foundations.items.first,
+        equals('Relative Clauses Review'),
+      );
     });
 
-    test('AiCoachRepositoryImpl fetches data directly from datasource', () async {
-      final datasource = MockAiCoachRemoteDatasource();
-      final repository = AiCoachRepositoryImpl(remoteDatasource: datasource);
+    test(
+      'AiCoachRepositoryImpl fetches data directly from datasource',
+      () async {
+        final datasource = MockAiCoachRemoteDatasource();
+        final repository = AiCoachRepositoryImpl(remoteDatasource: datasource);
 
-      final rec = await repository.getRecommendations();
-      expect(rec.predictedOverallBand, equals(7.5));
-      expect(rec.targetBand, equals(8.0));
-    });
+        final rec = await repository.getRecommendations();
+        expect(rec.predictedOverallBand, equals(7.5));
+        expect(rec.targetBand, equals(8.0));
+      },
+    );
 
-    test('AiCoachRepositoryImpl throws exception on error without mock fallback', () async {
-      final datasource = MockAiCoachRemoteDatasource(shouldThrow: true);
-      final repository = AiCoachRepositoryImpl(remoteDatasource: datasource);
+    test(
+      'AiCoachRepositoryImpl throws exception on error without mock fallback',
+      () async {
+        final datasource = MockAiCoachRemoteDatasource(shouldThrow: true);
+        final repository = AiCoachRepositoryImpl(remoteDatasource: datasource);
 
-      expect(() => repository.getRecommendations(), throwsA(isA<Exception>()));
-    });
+        expect(
+          () => repository.getRecommendations(),
+          throwsA(isA<Exception>()),
+        );
+      },
+    );
   });
 
   group('AI Coach Use Cases & Provider Tests', () {
@@ -303,7 +323,10 @@ void main() {
       await provider.fetchRecommendations();
       expect(provider.isLoading, isFalse);
       expect(provider.recommendation?.currentEstimatedBand, equals(7.0));
-      expect(provider.fiveTierPlan?.tier1Foundations.items.first, equals('T1 item'));
+      expect(
+        provider.fiveTierPlan?.tier1Foundations.items.first,
+        equals('T1 item'),
+      );
     });
 
     test('AiCoachProvider sets error state on network failure', () async {
@@ -318,7 +341,8 @@ void main() {
 
       await provider.fetchRecommendations();
       expect(provider.isLoading, isFalse);
-      expect(provider.errorMessage, contains('Server unreachable'));
+      expect(provider.errorMessage, contains('Check your connection'));
+      expect(provider.errorMessage, isNot(contains('Server unreachable')));
     });
   });
 

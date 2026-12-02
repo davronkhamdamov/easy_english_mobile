@@ -3,6 +3,7 @@ import '../../domain/entities/grammar_topic.dart';
 class GrammarTopicModel extends GrammarTopic {
   const GrammarTopicModel({
     required super.id,
+    super.type = 'grammar',
     required super.title,
     required super.description,
     required super.cefrLevel,
@@ -23,6 +24,7 @@ class GrammarTopicModel extends GrammarTopic {
     final parsed = GrammarTopic.fromJson(json);
     return GrammarTopicModel(
       id: parsed.id,
+      type: parsed.type,
       title: parsed.title,
       description: parsed.description,
       category: parsed.category,
@@ -43,6 +45,7 @@ class GrammarTopicModel extends GrammarTopic {
   factory GrammarTopicModel.fromEntity(GrammarTopic entity) {
     return GrammarTopicModel(
       id: entity.id,
+      type: entity.type,
       title: entity.title,
       description: entity.description,
       category: entity.category,

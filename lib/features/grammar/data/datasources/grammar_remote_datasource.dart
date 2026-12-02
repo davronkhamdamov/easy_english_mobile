@@ -3,6 +3,7 @@ import '../../../../core/network/api_client.dart';
 import '../models/grammar_evaluation_model.dart';
 import '../models/grammar_mistake_model.dart';
 import '../models/grammar_topic_model.dart';
+import '../../domain/entities/grammar_lesson_category.dart';
 
 abstract class GrammarRemoteDataSource {
   Future<GrammarEvaluationModel> evaluateSentence({
@@ -10,6 +11,9 @@ abstract class GrammarRemoteDataSource {
     String? targetWord,
   });
   Future<List<GrammarTopicModel>> fetchRoadmapTopics();
+  Future<List<GrammarTopicModel>> fetchTopicsByType(String type);
+  Future<List<GrammarLessonCategory>> fetchLessonCategories();
+  Future<GrammarTopicModel> fetchTopic(String id);
   Future<List<GrammarMistakeRecordModel>> fetchMistakeRecords();
 }
 
@@ -55,7 +59,7 @@ class GrammarRemoteDataSourceImpl implements GrammarRemoteDataSource {
 
   @override
   Future<List<GrammarTopicModel>> fetchRoadmapTopics() async {
-    final response = await _client.get('/api/v1/grammar/topics/');
+    final response = await _client.get('/api/v1/grammar/topics/?summary=true&paginate=false&type=grammar');
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
@@ -67,6 +71,47 @@ class GrammarRemoteDataSourceImpl implements GrammarRemoteDataSource {
     } else {
       throw Exception('Failed to fetch grammar topics: ${response.statusCode}');
     }
+  }
+
+  @override
+  Future<List<GrammarTopicModel>> fetchTopicsByType(String type) async {
+    final response = await _client.get('/api/v1/grammar/topics/?type=${Uri.encodeQueryComponent(type)}&paginate=false');
+    if (response.statusCode != 200) {
+      throw Exception('Failed to fetch lessons: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    return _extractList(decoded, const ['results', 'items', 'data'])
+        .whereType<Map>()
+        .map((json) => GrammarTopicModel.fromJson(Map<String, dynamic>.from(json)))
+        .toList();
+  }
+
+  @override
+  Future<List<GrammarLessonCategory>> fetchLessonCategories() async {
+    final response = await _client.get('/api/v1/grammar/categories/?paginate=false');
+    if (response.statusCode != 200) {
+      throw Exception('Failed to fetch lesson categories: ${response.statusCode}');
+    }
+    final decoded = jsonDecode(response.body);
+    return _extractList(decoded, const ['results', 'items', 'data'])
+        .whereType<Map>()
+        .map((json) => GrammarLessonCategory.fromJson(Map<String, dynamic>.from(json)))
+        .where((category) => category.id.isNotEmpty && category.name.isNotEmpty)
+        .toList();
+  }
+
+  @override
+  Future<GrammarTopicModel> fetchTopic(String id) async {
+    final response = await _client.get('/api/v1/grammar/topics/${Uri.encodeComponent(id)}/?view=lesson');
+    if (response.statusCode != 200) {
+      throw Exception('Failed to load grammar topic: ${response.statusCode}');
+    }
+
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map) {
+      throw Exception('Invalid response format for grammar topic');
+    }
+    return GrammarTopicModel.fromJson(Map<String, dynamic>.from(decoded));
   }
 
   @override

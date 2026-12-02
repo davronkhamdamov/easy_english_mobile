@@ -4,6 +4,7 @@ import '../../data/repositories/mock_exam_repository_impl.dart';
 import '../../domain/entities/exam_enums.dart';
 import '../../domain/entities/mock_exam_paper.dart';
 import '../../domain/entities/mock_exam_result.dart';
+import '../../domain/entities/mock_exam_section.dart';
 import '../../domain/repositories/mock_exam_repository.dart';
 import '../../domain/usecases/get_available_mock_exams.dart';
 import '../../domain/usecases/get_exam_history.dart';
@@ -16,9 +17,17 @@ class MockExamProvider extends ChangeNotifier {
   final GetMockExamPaper _getMockExamPaper;
   final SubmitMockExam _submitMockExam;
   final GetExamHistoryUseCase _getExamHistory;
+  final MockExamRepository _skillRepository;
 
   MockExamState _state = const MockExamState();
   Timer? _timer;
+  bool _disposed = false;
+  int _loadGeneration = 0;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   MockExamProvider({
     MockExamRepository? repository,
@@ -29,7 +38,8 @@ class MockExamProvider extends ChangeNotifier {
   })  : _getAvailableMockExams = getAvailableMockExams ?? GetAvailableMockExams(repository ?? MockExamRepositoryImpl()),
         _getMockExamPaper = getMockExamPaper ?? GetMockExamPaper(repository ?? MockExamRepositoryImpl()),
         _submitMockExam = submitMockExam ?? SubmitMockExam(repository ?? MockExamRepositoryImpl()),
-        _getExamHistory = getExamHistory ?? GetExamHistoryUseCase(repository ?? MockExamRepositoryImpl());
+        _getExamHistory = getExamHistory ?? GetExamHistoryUseCase(repository ?? MockExamRepositoryImpl()),
+        _skillRepository = repository ?? MockExamRepositoryImpl();
 
   MockExamState get state => _state;
   ExamType get selectedExamType => _state.selectedExamType;
@@ -45,6 +55,7 @@ class MockExamProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     super.dispose();
   }
@@ -66,15 +77,18 @@ class MockExamProvider extends ChangeNotifier {
   }
 
   Future<void> loadAvailableExams() async {
+    final generation = ++_loadGeneration;
     _state = _state.copyWith(isLoading: true, clearError: true);
     notifyListeners();
 
     try {
       final typeFilter = _state.selectedCategory == 'all' ? null : _state.selectedCategory;
       final papers = await _getAvailableMockExams(type: typeFilter, examType: _state.selectedExamType);
+      if (_disposed || generation != _loadGeneration) return;
       _state = _state.copyWith(isLoading: false, availablePapers: papers);
     } catch (e) {
-      _state = _state.copyWith(isLoading: false, errorMessage: e.toString().replaceAll('Exception: ', ''));
+      if (_disposed || generation != _loadGeneration) return;
+      _state = _state.copyWith(isLoading: false, errorMessage: 'Could not complete this request. Please try again.');
     }
     notifyListeners();
   }
@@ -85,14 +99,28 @@ class MockExamProvider extends ChangeNotifier {
     try {
       final paper = await _getMockExamPaper(paperId);
       _state = _state.copyWith(isLoading: false, currentPaper: paper, userAnswers: {}, timeSpentSeconds: 0, remainingSeconds: (paper.durationMinutes * 60));
+      if (_disposed) return null;
       startExamTimer();
       notifyListeners();
       return paper;
     } catch (e) {
-      _state = _state.copyWith(isLoading: false, errorMessage: e.toString().replaceAll('Exception: ', ''));
+      if (_disposed) return null;
+      _state = _state.copyWith(isLoading: false, errorMessage: 'Could not complete this request. Please try again.');
       notifyListeners();
       return null;
     }
+  }
+
+  Future<MockExamSection> fetchSkillSection({
+    required String paperId,
+    required MockSkill skill,
+    required ExamType examType,
+  }) {
+    return _skillRepository.getExamSkillSection(
+      paperId: paperId,
+      skill: skill.name,
+      examType: examType,
+    );
   }
 
   void recordAnswer(String questionId, String answer) {
@@ -108,15 +136,22 @@ class MockExamProvider extends ChangeNotifier {
       final remaining = _state.remainingSeconds > 0 ? _state.remainingSeconds - 1 : 0;
       _state = _state.copyWith(timeSpentSeconds: elapsed, remainingSeconds: remaining);
       notifyListeners();
+      if (remaining == 0) t.cancel();
     });
   }
 
   Future<MockExamResult?> submitExam({String? paperId}) async {
+    if (_disposed || _state.isSubmitting) return null;
     _timer?.cancel();
     _state = _state.copyWith(isSubmitting: true, clearError: true);
     notifyListeners();
 
     final targetPaperId = paperId ?? _state.currentPaper?.id ?? '';
+    if (targetPaperId.isEmpty) {
+      _state = _state.copyWith(isSubmitting: false, errorMessage: 'Please reopen the exam and try again.');
+      notifyListeners();
+      return null;
+    }
     try {
       final result = await _submitMockExam.submitAnswers(
         paperId: targetPaperId,
@@ -127,13 +162,14 @@ class MockExamProvider extends ChangeNotifier {
       notifyListeners();
       return result;
     } catch (e) {
-      _state = _state.copyWith(isSubmitting: false, errorMessage: e.toString().replaceAll('Exception: ', ''));
+      _state = _state.copyWith(isSubmitting: false, errorMessage: 'Could not complete this request. Please try again.');
       notifyListeners();
       return null;
     }
   }
 
   Future<MockExamResult?> submitResult(MockExamResult result) async {
+    if (_disposed || _state.isSubmitting) return null;
     _timer?.cancel();
     _state = _state.copyWith(isSubmitting: true, clearError: true);
     notifyListeners();
@@ -143,7 +179,7 @@ class MockExamProvider extends ChangeNotifier {
       notifyListeners();
       return submitted;
     } catch (e) {
-      _state = _state.copyWith(isSubmitting: false, errorMessage: e.toString().replaceAll('Exception: ', ''));
+      _state = _state.copyWith(isSubmitting: false, errorMessage: 'Could not complete this request. Please try again.');
       notifyListeners();
       return null;
     }

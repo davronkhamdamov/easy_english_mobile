@@ -27,6 +27,13 @@ class MockQuestion {
   int get questionNumber => orderIndex;
   String get questionText => prompt;
   String get type => questionType.name;
+  List<String> get answerOptions {
+    if (options.isNotEmpty) return options;
+    if (questionType == QuestionType.trueFalseNotGiven) {
+      return const ['TRUE', 'FALSE', 'NOT GIVEN'];
+    }
+    return const [];
+  }
 
   factory MockQuestion.fromJson(Map<String, dynamic> json) {
     return MockQuestion(

@@ -13,6 +13,7 @@ abstract class WordBankRepository {
   Future<FlashcardItem> submitReview({
     required String id,
     required ReviewRating rating,
+    int timeSpentSeconds = 0,
   });
 
   /// Add a new word to the user's Word Bank.

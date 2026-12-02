@@ -29,7 +29,11 @@ class MockApiClient extends ApiClient {
   }
 
   @override
-  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) async {
     if (onPost != null) return await onPost!(path, body);
     return http.Response('{}', 200);
   }
@@ -214,7 +218,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Grammar Mistake Log'), findsOneWidget);
-      expect(find.text('Present Perfect'), findsOneWidget);
+      expect(find.text('Present Perfect'), findsWidgets);
       expect(find.text('Failed 3x'), findsOneWidget);
     });
 

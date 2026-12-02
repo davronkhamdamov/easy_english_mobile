@@ -48,6 +48,7 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderChange);
+    if (widget.provider == null) _provider.dispose();
     super.dispose();
   }
 
@@ -62,19 +63,48 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
   }
 
   String get _passageText {
-    if (widget.paper?.passageText != null && widget.paper!.passageText!.isNotEmpty) {
+    if (widget.paper?.passageText != null &&
+        widget.paper!.passageText!.isNotEmpty) {
       return widget.paper!.passageText!;
     }
     if (widget.section?.passages.isNotEmpty ?? false) {
-      return widget.section!.passages.map((p) => '${p.title}\n\n${p.content}').join('\n\n---\n\n');
+      return widget.section!.passages
+          .map((passage) {
+            final content = passage.content.trim();
+            if (content.isNotEmpty) return '${passage.title}\n\n$content';
+            final prompts = passage.questions
+                .map((question) => question.prompt.trim())
+                .where((prompt) => prompt.isNotEmpty)
+                .join('\n\n');
+            return prompts.isEmpty
+                ? passage.title
+                : '${passage.title}\n\n$prompts';
+          })
+          .join('\n\n---\n\n');
+    }
+    final directPrompts = widget.section?.questions
+        .map((question) => question.prompt.trim())
+        .where((prompt) => prompt.isNotEmpty)
+        .join('\n\n');
+    if (directPrompts != null && directPrompts.isNotEmpty) {
+      return directPrompts;
     }
     return _provider.currentPaper?.passageText ?? 'Passage text not available.';
   }
 
   void _submit() async {
-    final paperId = widget.paper?.id ?? widget.section?.id ?? _provider.currentPaper?.id ?? 'exam_001';
+    final paperId =
+        widget.paper?.id ??
+        widget.section?.id ??
+        _provider.currentPaper?.id ??
+        '';
     final result = await _provider.submitExam(paperId: paperId);
     if (!mounted) return;
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save your answers. Please try again.')),
+      );
+    }
     if (result != null) {
       widget.onExamSubmitted?.call(result);
       Navigator.pushReplacement(
@@ -92,7 +122,10 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.paper?.title ?? widget.paperTitle, style: const TextStyle(fontSize: 16)),
+        title: Text(
+          widget.paper?.title ?? widget.paperTitle,
+          style: const TextStyle(fontSize: 16),
+        ),
         actions: [
           ExamTimerWidget(remainingSeconds: _provider.state.remainingSeconds),
           const SizedBox(width: 8),
@@ -104,15 +137,39 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
               Expanded(
                 child: TextButton.icon(
                   onPressed: () => setState(() => _activeTab = 0),
-                  icon: Icon(Icons.menu_book, color: _activeTab == 0 ? theme.colorScheme.primary : theme.colorScheme.outline),
-                  label: Text('Passage Text', style: TextStyle(fontWeight: _activeTab == 0 ? FontWeight.bold : FontWeight.normal)),
+                  icon: Icon(
+                    Icons.menu_book,
+                    color: _activeTab == 0
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outline,
+                  ),
+                  label: Text(
+                    'Reading Passage Text',
+                    style: TextStyle(
+                      fontWeight: _activeTab == 0
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
                 ),
               ),
               Expanded(
                 child: TextButton.icon(
                   onPressed: () => setState(() => _activeTab = 1),
-                  icon: Icon(Icons.help_outline, color: _activeTab == 1 ? theme.colorScheme.primary : theme.colorScheme.outline),
-                  label: Text('Questions (${userAnswers.length}/${questions.length})', style: TextStyle(fontWeight: _activeTab == 1 ? FontWeight.bold : FontWeight.normal)),
+                  icon: Icon(
+                    Icons.help_outline,
+                    color: _activeTab == 1
+                        ? theme.colorScheme.primary
+                        : theme.colorScheme.outline,
+                  ),
+                  label: Text(
+                    'Questions (${userAnswers.length}/${questions.length})',
+                    style: TextStyle(
+                      fontWeight: _activeTab == 1
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -143,16 +200,34 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Q${q.questionNumber}. ${q.questionText}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                              Text(
+                                'Q${q.questionNumber}. ${q.questionText}',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                               const SizedBox(height: 8),
-                              ...q.options.map((opt) => RadioListTile<String>(
-                                    title: Text(opt),
-                                    value: opt,
-                                    groupValue: selected,
-                                    onChanged: (val) {
-                                      if (val != null) _provider.recordAnswer(q.id, val);
-                                    },
-                                  )),
+                              ...q.answerOptions.map(
+                                (opt) => RadioListTile<String>(
+                                  title: Text(opt),
+                                  value: opt,
+                                  groupValue: selected,
+                                  onChanged: (val) {
+                                    if (val != null) {
+                                      _provider.recordAnswer(q.id, val);
+                                    }
+                                  },
+                                ),
+                              ),
+                              if (q.answerOptions.isEmpty)
+                                TextField(
+                                  onChanged: (value) =>
+                                      _provider.recordAnswer(q.id, value),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Type your answer...',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -167,11 +242,23 @@ class _ReadingPracticeScreenState extends State<ReadingPracticeScreen> {
               onPressed: _provider.isSubmitting ? null : _submit,
               style: ElevatedButton.styleFrom(
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: _provider.isSubmitting
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Submit Reading Test', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text(
+                      'Submit Reading Test',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
             ),
           ),
         ],

@@ -36,14 +36,10 @@ class DashboardStatCardsWidget extends StatelessWidget {
     return Row(
       children: [
         // Left Card: Learned Grammar
-        Expanded(
-          child: _buildGrammarCard(context),
-        ),
+        Expanded(child: _buildGrammarCard(context)),
         const SizedBox(width: 12),
         // Right Card: Learned Vocabularies
-        Expanded(
-          child: _buildVocabCard(context),
-        ),
+        Expanded(child: _buildVocabCard(context)),
       ],
     );
   }
@@ -71,10 +67,10 @@ class DashboardStatCardsWidget extends StatelessWidget {
           ];
 
     return Container(
-      height: 148,
+      height: 108,
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: cardBorder,
         boxShadow: cardShadow,
       ),
@@ -82,9 +78,9 @@ class DashboardStatCardsWidget extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: onGrammarTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -101,7 +97,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                         grammarCount,
                         style: TextStyle(
                           color: textPrimaryColor,
-                          fontSize: 40,
+                          fontSize: 28,
                           fontWeight: FontWeight.bold,
                           letterSpacing: -1.0,
                           height: 1.0,
@@ -112,7 +108,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                         grammarUnit,
                         style: TextStyle(
                           color: textSecondaryColor,
-                          fontSize: 16,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -127,7 +123,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                       grammarTitle,
                       style: TextStyle(
                         color: textPrimaryColor,
-                        fontSize: 17,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.3,
                       ),
@@ -139,7 +135,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                       grammarSubtitle,
                       style: TextStyle(
                         color: textSecondaryColor,
-                        fontSize: 13,
+                        fontSize: 11,
                         fontWeight: FontWeight.w400,
                       ),
                       maxLines: 1,
@@ -178,10 +174,10 @@ class DashboardStatCardsWidget extends StatelessWidget {
           ];
 
     return Container(
-      height: 148,
+      height: 108,
       decoration: BoxDecoration(
         color: cardBgColor,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         border: cardBorder,
         boxShadow: cardShadow,
       ),
@@ -189,9 +185,9 @@ class DashboardStatCardsWidget extends StatelessWidget {
         color: AppColors.transparent,
         child: InkWell(
           onTap: onVocabTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(18),
           child: Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(12.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -208,7 +204,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                         vocabCount,
                         style: TextStyle(
                           color: textPrimaryColor,
-                          fontSize: 40,
+                          fontSize: 28,
                           fontWeight: FontWeight.bold,
                           letterSpacing: -1.0,
                           height: 1.0,
@@ -219,7 +215,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                         vocabUnit,
                         style: TextStyle(
                           color: textSecondaryColor,
-                          fontSize: 16,
+                          fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -234,7 +230,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                       vocabTitle,
                       style: TextStyle(
                         color: textPrimaryColor,
-                        fontSize: 17,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.3,
                       ),
@@ -246,7 +242,7 @@ class DashboardStatCardsWidget extends StatelessWidget {
                       vocabSubtitle,
                       style: TextStyle(
                         color: textSecondaryColor,
-                        fontSize: 13,
+                        fontSize: 11,
                         fontWeight: FontWeight.w400,
                       ),
                       maxLines: 1,

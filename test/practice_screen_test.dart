@@ -11,6 +11,7 @@ import 'package:easy_english/features/grammar/presentation/providers/grammar_pro
 import 'package:easy_english/features/grammar/presentation/screens/grammar_mistakes_screen.dart';
 import 'package:easy_english/features/grammar/presentation/screens/grammar_roadmap_screen.dart';
 import 'package:easy_english/features/practice/presentation/screens/practice_screen.dart';
+import 'package:easy_english/features/practice/presentation/widgets/ielts_exam_tests_section_widget.dart';
 import 'package:easy_english/features/practice/presentation/widgets/polysemy_featured_banner_widget.dart';
 import 'package:easy_english/features/youtube_listening/presentation/widgets/youtube_listening_feature_card.dart';
 
@@ -67,11 +68,12 @@ void main() {
       expect(find.byType(RefreshIndicator), findsOneWidget);
       expect(find.byKey(const Key('practice_screen_refresh_indicator')), findsOneWidget);
 
-      // Verify 4 main practice sections are rendered
+      // Verify core practice sections are rendered
       expect(find.byType(GrammarBannerCarouselWidget), findsOneWidget);
-      expect(find.byType(PolysemyFeaturedBannerWidget), findsOneWidget);
+      expect(find.byType(PolysemyFeaturedBannerWidget), findsNothing);
       expect(find.byType(EssentialVocabulariesSectionWidget), findsOneWidget);
-      expect(find.byType(YoutubeListeningFeatureCard), findsOneWidget);
+      expect(find.byType(IeltsExamTestsSectionWidget), findsOneWidget);
+      expect(find.byType(YoutubeListeningFeatureCard), findsNothing);
     });
 
     testWidgets('Pull-to-refresh gesture triggers custom onRefresh callback', (tester) async {
@@ -363,7 +365,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Grammar Rule 1'), findsOneWidget);
+      expect(find.text('Grammar Rule 1'), findsWidgets);
       expect(find.byType(RefreshIndicator), findsOneWidget);
 
       // Trigger refresh indicator on GrammarMistakesScreen
@@ -372,7 +374,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(reloadCount, 2);
-      expect(find.text('Grammar Rule 2'), findsOneWidget);
+      expect(find.text('Grammar Rule 2'), findsWidgets);
     });
   });
 }

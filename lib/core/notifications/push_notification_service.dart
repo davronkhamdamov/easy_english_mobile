@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../network/api_client.dart';
 
 /// Top-level background message handler required by Firebase Messaging
@@ -67,6 +68,10 @@ class PushNotificationService {
 
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
   final ApiClient _apiClient = ApiClient();
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  static const String _historyStoragePrefix = 'notification_history_v1';
+  static const String _topicsStoragePrefix = 'notification_topics_v1';
+  static const String _hiddenStoragePrefix = 'notification_hidden_ids_v1';
 
   /// Local notifications plugin for displaying foreground notifications
   /// and creating the Android notification channel.
@@ -89,6 +94,10 @@ class PushNotificationService {
       StreamController<PushNotificationPayload>.broadcast();
 
   final List<PushNotificationPayload> _receivedNotifications = [];
+  final Set<String> _hiddenNotificationIds = {};
+  String? _activeAccountId;
+  bool _accountLoaded = false;
+  Future<void>? _accountLoadFuture;
   final Map<String, bool> _topicSubscriptions = {
     'study_reminders': true,
     'ielts_tips': true,
@@ -109,9 +118,16 @@ class PushNotificationService {
 
   /// Initialize Firebase Push Notifications and register listeners
   Future<void> initialize({String? userId}) async {
-    if (_isInitialized) return;
+    if (_isInitialized) {
+      await setAccount(userId);
+      if (_fcmToken != null && userId != null) {
+        await registerDeviceToken(userId: userId, deviceToken: _fcmToken!);
+      }
+      return;
+    }
 
     try {
+      await setAccount(userId);
       // Request permissions
       NotificationSettings settings = await _messaging.requestPermission(
         alert: true,
@@ -175,16 +191,12 @@ class PushNotificationService {
           }
 
           if (apnsToken != null) {
-            debugPrint('APNs Token: $apnsToken');
             _fcmToken = await _messaging.getToken();
-            debugPrint('FCM Token: $_fcmToken');
           } else {
             debugPrint(
               'APNs Token is null (iOS Simulator detected or APNs key pending in Firebase)',
             );
-            _fcmToken =
-                'fcm_ios_sim_token_${DateTime.now().millisecondsSinceEpoch}';
-            debugPrint('Using FCM Simulator Token: $_fcmToken');
+            _fcmToken = null;
           }
         } else {
           _fcmToken = await _messaging.getToken();
@@ -194,7 +206,7 @@ class PushNotificationService {
         debugPrint(
           'Failed to get FCM token directly from Firebase, fallback mock token used: $e',
         );
-        _fcmToken = 'fcm_mock_token_${DateTime.now().millisecondsSinceEpoch}';
+        _fcmToken = null;
       }
 
       if (_fcmToken != null && userId != null) {
@@ -204,7 +216,6 @@ class PushNotificationService {
       // Listen for token refreshes
       _messaging.onTokenRefresh.listen((newToken) async {
         _fcmToken = newToken;
-        debugPrint('FCM Token Refreshed: $newToken');
         if (userId != null) {
           await registerDeviceToken(userId: userId, deviceToken: newToken);
         }
@@ -213,8 +224,7 @@ class PushNotificationService {
       // Handle Foreground Notifications
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
         final payload = PushNotificationPayload.fromRemoteMessage(message);
-        _receivedNotifications.insert(0, payload);
-        _foregroundNotificationController.add(payload);
+        _addReceived(payload);
 
         // Show as a system notification when the app is in the foreground
         final notification = message.notification;
@@ -241,8 +251,7 @@ class PushNotificationService {
       // Handle App Launch / Background Click
       FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
         final payload = PushNotificationPayload.fromRemoteMessage(message);
-        _receivedNotifications.insert(0, payload);
-        _foregroundNotificationController.add(payload);
+        _addReceived(payload);
       });
 
       // Check initial message if launched from terminated state
@@ -251,8 +260,7 @@ class PushNotificationService {
         final payload = PushNotificationPayload.fromRemoteMessage(
           initialMessage,
         );
-        _receivedNotifications.insert(0, payload);
-        _foregroundNotificationController.add(payload);
+        _addReceived(payload);
       }
 
       // Default topic subscriptions
@@ -265,7 +273,6 @@ class PushNotificationService {
       _isInitialized = true;
     } catch (e) {
       debugPrint('Error initializing PushNotificationService: $e');
-      _fcmToken ??= 'fcm_fallback_${DateTime.now().millisecondsSinceEpoch}';
       _isInitialized = true;
     }
   }
@@ -290,35 +297,38 @@ class PushNotificationService {
   }
 
   /// Toggle topic subscription
-  Future<void> toggleTopic(String topic, bool enable) async {
-    _topicSubscriptions[topic] = enable;
-    if (enable) {
-      await subscribeToTopic(topic);
-    } else {
-      await unsubscribeFromTopic(topic);
-    }
+  Future<bool> toggleTopic(String topic, bool enable) async {
+    if (!_topicSubscriptions.containsKey(topic)) return false;
+    final success = enable
+        ? await subscribeToTopic(topic)
+        : await unsubscribeFromTopic(topic);
+    if (!success) return false;
+    await _persistTopics();
+    return true;
   }
 
   /// Subscribe to FCM Topic
-  Future<void> subscribeToTopic(String topic) async {
+  Future<bool> subscribeToTopic(String topic) async {
     try {
       await _messaging.subscribeToTopic(topic);
       _topicSubscriptions[topic] = true;
+      return true;
     } catch (e) {
       debugPrint('Failed to subscribe to topic $topic: $e');
-      _topicSubscriptions[topic] =
-          true; // Local state preserved for demo/testing
+      _topicSubscriptions[topic] = false;
+      return false;
     }
   }
 
   /// Unsubscribe from FCM Topic
-  Future<void> unsubscribeFromTopic(String topic) async {
+  Future<bool> unsubscribeFromTopic(String topic) async {
     try {
       await _messaging.unsubscribeFromTopic(topic);
       _topicSubscriptions[topic] = false;
+      return true;
     } catch (e) {
       debugPrint('Failed to unsubscribe from topic $topic: $e');
-      _topicSubscriptions[topic] = false;
+      return false;
     }
   }
 
@@ -326,6 +336,7 @@ class PushNotificationService {
   Future<List<PushNotificationPayload>> fetchNotificationHistory(
     String userId,
   ) async {
+    await setAccount(userId);
     try {
       final response = await _apiClient.get(
         '/api/v1/notifications/user/$userId',
@@ -333,20 +344,238 @@ class PushNotificationService {
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
         final List notifs = data['notifications'] ?? [];
-        return notifs.map((n) => PushNotificationPayload.fromJson(n)).toList();
+        final remote = notifs
+            .whereType<Map>()
+            .map(
+              (n) => PushNotificationPayload.fromJson(
+                Map<String, dynamic>.from(n),
+              ),
+            )
+            .toList();
+        await _mergeHistory(remote);
+        return receivedNotifications;
       }
     } catch (e) {
       debugPrint('Failed to fetch notification history: $e');
     }
-    return _receivedNotifications;
+    return receivedNotifications;
   }
 
-  void addLocalNotification(PushNotificationPayload notification) {
+  Future<void> addLocalNotification(
+    PushNotificationPayload notification,
+  ) async {
+    _hiddenNotificationIds.remove(notification.id);
+    await _persistHiddenIds();
+    _addReceived(notification);
+    await _persistHistory();
+  }
+
+  /// Switches the in-memory inbox and persisted preferences to one account.
+  /// Each account receives its own storage namespace so sessions cannot leak.
+  Future<void> setAccount(String? userId) async {
+    if (_accountLoaded && _activeAccountId == userId) {
+      await _accountLoadFuture;
+      return;
+    }
+
+    _activeAccountId = userId;
+    _accountLoaded = true;
+    _receivedNotifications.clear();
+    _hiddenNotificationIds.clear();
+    _topicSubscriptions
+      ..clear()
+      ..addAll({
+        'study_reminders': true,
+        'ielts_tips': true,
+        'exam_alerts': true,
+        'daily_streak': true,
+      });
+    final loadFuture = () async {
+      await _restoreLocalState();
+
+      if (_isInitialized) {
+        for (final entry in _topicSubscriptions.entries) {
+          if (entry.value) {
+            await subscribeToTopic(entry.key);
+          } else {
+            await unsubscribeFromTopic(entry.key);
+          }
+        }
+      }
+    }();
+    _accountLoadFuture = loadFuture;
+    try {
+      await loadFuture;
+    } finally {
+      if (identical(_accountLoadFuture, loadFuture)) _accountLoadFuture = null;
+    }
+  }
+
+  String _accountStorageKey(String prefix) {
+    final accountKey = _activeAccountId == null
+        ? 'anonymous'
+        : base64Url.encode(utf8.encode(_activeAccountId!)).replaceAll('=', '');
+    return '${prefix}_$accountKey';
+  }
+
+  void _addReceived(PushNotificationPayload notification) {
+    _receivedNotifications.removeWhere((item) => item.id == notification.id);
     _receivedNotifications.insert(0, notification);
+    unawaited(_persistHistory());
     _foregroundNotificationController.add(notification);
   }
 
-  void clearHistory() {
+  Future<void> updateReadStatus(String id, bool isRead) async {
+    final index = _receivedNotifications.indexWhere((item) => item.id == id);
+    if (index < 0) return;
+    final item = _receivedNotifications[index];
+    _receivedNotifications[index] = PushNotificationPayload(
+      id: item.id,
+      title: item.title,
+      body: item.body,
+      data: item.data,
+      receivedAt: item.receivedAt,
+      isRead: isRead,
+    );
+    await _persistHistory();
+  }
+
+  Future<void> removeNotification(String id) async {
+    _receivedNotifications.removeWhere((item) => item.id == id);
+    _hiddenNotificationIds.add(id);
+    await _persistHiddenIds();
+    await _persistHistory();
+  }
+
+  Future<void> clearHistory() async {
+    _hiddenNotificationIds.addAll(
+      _receivedNotifications.map((item) => item.id),
+    );
     _receivedNotifications.clear();
+    await _persistHiddenIds();
+    await _persistHistory();
+  }
+
+  Future<void> _restoreLocalState() async {
+    try {
+      final history = await _storage.read(
+        key: _accountStorageKey(_historyStoragePrefix),
+      );
+      if (history != null) {
+        final decoded = jsonDecode(history);
+        if (decoded is List) {
+          _receivedNotifications
+            ..clear()
+            ..addAll(
+              decoded.whereType<Map>().map(
+                (item) => PushNotificationPayload.fromJson(
+                  Map<String, dynamic>.from(item),
+                ),
+              ),
+            );
+        }
+      }
+      final topics = await _storage.read(
+        key: _accountStorageKey(_topicsStoragePrefix),
+      );
+      if (topics != null) {
+        final decoded = jsonDecode(topics);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            if (_topicSubscriptions.containsKey(entry.key) &&
+                entry.value is bool) {
+              _topicSubscriptions[entry.key] = entry.value as bool;
+            }
+          }
+        }
+      }
+      final hiddenIds = await _storage.read(
+        key: _accountStorageKey(_hiddenStoragePrefix),
+      );
+      if (hiddenIds != null) {
+        final decoded = jsonDecode(hiddenIds);
+        if (decoded is List) {
+          _hiddenNotificationIds.addAll(decoded.whereType<String>());
+        }
+        _receivedNotifications.removeWhere(
+          (item) => _hiddenNotificationIds.contains(item.id),
+        );
+      }
+    } catch (e) {
+      debugPrint('Could not restore notification settings: $e');
+    }
+  }
+
+  Future<void> _persistHistory() async {
+    try {
+      await _storage.write(
+        key: _accountStorageKey(_historyStoragePrefix),
+        value: jsonEncode(
+          _receivedNotifications
+              .map(
+                (item) => {
+                  'id': item.id,
+                  'title': item.title,
+                  'body': item.body,
+                  'payload': item.data,
+                  'created_at': item.receivedAt.toIso8601String(),
+                  'status': item.isRead ? 'read' : 'unread',
+                },
+              )
+              .toList(),
+        ),
+      );
+    } catch (e) {
+      debugPrint('Could not persist notification history: $e');
+    }
+  }
+
+  Future<void> _mergeHistory(List<PushNotificationPayload> items) async {
+    final merged = <String, PushNotificationPayload>{
+      for (final item in _receivedNotifications) item.id: item,
+    };
+    for (final item in items) {
+      if (_hiddenNotificationIds.contains(item.id)) continue;
+      final existing = merged[item.id];
+      merged[item.id] = existing == null
+          ? item
+          : PushNotificationPayload(
+              id: item.id,
+              title: item.title,
+              body: item.body,
+              data: item.data,
+              receivedAt: item.receivedAt,
+              isRead: existing.isRead || item.isRead,
+            );
+    }
+    _receivedNotifications
+      ..clear()
+      ..addAll(
+        merged.values.toList()
+          ..sort((a, b) => b.receivedAt.compareTo(a.receivedAt)),
+      );
+    await _persistHistory();
+  }
+
+  Future<void> _persistTopics() async {
+    try {
+      await _storage.write(
+        key: _accountStorageKey(_topicsStoragePrefix),
+        value: jsonEncode(_topicSubscriptions),
+      );
+    } catch (e) {
+      debugPrint('Could not persist notification topics: $e');
+    }
+  }
+
+  Future<void> _persistHiddenIds() async {
+    try {
+      await _storage.write(
+        key: _accountStorageKey(_hiddenStoragePrefix),
+        value: jsonEncode(_hiddenNotificationIds.toList()),
+      );
+    } catch (e) {
+      debugPrint('Could not persist hidden notifications: $e');
+    }
   }
 }

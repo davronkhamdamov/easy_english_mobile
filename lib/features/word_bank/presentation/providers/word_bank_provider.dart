@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 import '../../data/repositories/word_bank_repository_impl.dart';
 import '../../domain/entities/flashcard_item.dart';
 import '../../domain/repositories/word_bank_repository.dart';
@@ -7,25 +8,46 @@ import '../state/word_bank_state.dart';
 
 class WordBankProvider extends ChangeNotifier {
   final WordBankRepository _repository;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
 
   WordBankState _state = const WordBankState();
 
   WordBankProvider({WordBankRepository? repository})
-      : _repository = repository ?? WordBankRepositoryImpl();
+    : _repository = repository ?? WordBankRepositoryImpl();
 
   WordBankState get state => _state;
 
   Future<void> loadWordBank() async {
+    if (_disposed || _state.isLoading) return;
     _state = _state.copyWith(isLoading: true, clearError: true);
     notifyListeners();
 
     try {
       final items = await _repository.getWordBankItems();
+      if (_disposed) return;
+      WordLookupDictionaryService().replaceSavedWords(items);
       List<FlashcardItem> due = [];
       try {
         due = await _repository.getDueFlashcards();
       } catch (_) {
-        due = items.where((i) => i.intervalDays <= 1).toList();
+        due = items
+            .where(
+              (i) =>
+                  i.nextReviewAt != null &&
+                  !i.nextReviewAt!.isAfter(DateTime.now()),
+            )
+            .toList();
       }
       _state = _state.copyWith(
         isLoading: false,
@@ -35,7 +57,7 @@ class WordBankProvider extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: 'Unable to update your Word Bank. Please try again.',
       );
     } finally {
       notifyListeners();
@@ -63,15 +85,25 @@ class WordBankProvider extends ChangeNotifier {
   }
 
   Future<bool> addWord(FlashcardItem item) async {
+    if (_disposed || _state.isSubmitting) return false;
     _state = _state.copyWith(isSubmitting: true, clearError: true);
     notifyListeners();
 
     try {
       final saved = await _repository.addWord(item);
-      final updatedList = List<FlashcardItem>.from(_state.wordItems)..add(saved);
+      if (_disposed) return false;
+      WordLookupDictionaryService().registerSavedWord(saved.word, id: saved.id);
+      final updatedList =
+          _state.wordItems.where((i) => i.id != saved.id).toList()..add(saved);
       _state = _state.copyWith(
         isSubmitting: false,
         wordItems: updatedList,
+        dueFlashcards: [
+          ..._state.dueFlashcards.where((i) => i.id != saved.id),
+          if (saved.nextReviewAt != null &&
+              !saved.nextReviewAt!.isAfter(DateTime.now()))
+            saved,
+        ],
         successMessage: 'Added "${saved.word}" to Word Bank',
       );
       notifyListeners();
@@ -79,7 +111,7 @@ class WordBankProvider extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isSubmitting: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: 'Unable to update your Word Bank. Please try again.',
       );
       notifyListeners();
       return false;
@@ -87,18 +119,30 @@ class WordBankProvider extends ChangeNotifier {
   }
 
   Future<bool> deleteWord(String id) async {
+    if (_disposed || _state.isSubmitting) return false;
     _state = _state.copyWith(isSubmitting: true, clearError: true);
     notifyListeners();
 
     try {
       final success = await _repository.removeWord(id);
+      if (_disposed) return false;
       if (success) {
-        final updatedList =
-            _state.wordItems.where((element) => element.id != id).toList();
+        for (final item in _state.wordItems.where((item) => item.id == id)) {
+          WordLookupDictionaryService().unregisterSavedWord(item.word);
+        }
+        final updatedList = _state.wordItems
+            .where((element) => element.id != id)
+            .toList();
         _state = _state.copyWith(
           isSubmitting: false,
           wordItems: updatedList,
+          dueFlashcards: _state.dueFlashcards.where((i) => i.id != id).toList(),
           successMessage: 'Word deleted successfully',
+        );
+      } else {
+        _state = _state.copyWith(
+          isSubmitting: false,
+          errorMessage: 'Unable to delete this word. Please try again.',
         );
       }
       notifyListeners();
@@ -106,7 +150,7 @@ class WordBankProvider extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isSubmitting: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: 'Unable to update your Word Bank. Please try again.',
       );
       notifyListeners();
       return false;
@@ -122,12 +166,15 @@ class WordBankProvider extends ChangeNotifier {
 
       _state = _state.copyWith(
         wordItems: updatedList,
+        dueFlashcards: _state.dueFlashcards
+            .where((item) => item.id != id)
+            .toList(),
         isFlipped: false,
       );
       notifyListeners();
     } catch (e) {
       _state = _state.copyWith(
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage: 'Unable to update your Word Bank. Please try again.',
       );
       notifyListeners();
     }

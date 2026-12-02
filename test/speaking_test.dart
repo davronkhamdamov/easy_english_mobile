@@ -7,6 +7,7 @@ import 'package:easy_english/features/speaking/domain/usecases/evaluate_speaking
 import 'package:easy_english/features/speaking/domain/usecases/fetch_speaking_prompts.dart';
 import 'package:easy_english/features/speaking/domain/usecases/transcribe_speaking_audio.dart';
 import 'package:easy_english/features/speaking/presentation/providers/speaking_provider.dart';
+import 'package:easy_english/features/speaking/presentation/state/speaking_state.dart';
 import 'package:easy_english/features/speaking/presentation/screens/speaking_screen.dart';
 import 'package:easy_english/features/speaking/presentation/widgets/ai_evaluation_card.dart';
 import 'package:easy_english/features/speaking/presentation/widgets/speaking_error_widget.dart';
@@ -27,6 +28,11 @@ class FakeAudioRecorder extends AudioRecorder {
   Future<bool> isRecording() async => false;
   @override
   Future<void> dispose() async {}
+}
+
+class DeniedAudioRecorder extends FakeAudioRecorder {
+  @override
+  Future<bool> hasPermission({bool request = true}) async => false;
 }
 
 class FakeSpeakingRepository implements SpeakingRepository {
@@ -199,6 +205,23 @@ void main() {
   });
 
   group('Speaking Provider & State Unit Tests', () {
+    test('Denied microphone access returns to idle without recording a timer', () async {
+      final repo = FakeSpeakingRepository();
+      final provider = SpeakingProvider(
+        fetchSpeakingPrompts: FetchSpeakingPrompts(repo),
+        transcribeSpeakingAudio: TranscribeSpeakingAudio(repo),
+        evaluateSpeaking: EvaluateSpeaking(repo),
+        audioRecorder: DeniedAudioRecorder(),
+      );
+      await provider.loadPrompts();
+      await provider.startRecording();
+      expect(provider.state.practiceState, PracticeState.idle);
+      expect(provider.state.recordingDuration, 0);
+      expect(provider.state.audioPath, isNull);
+      expect(provider.errorMessage, contains('microphone access'));
+      provider.dispose();
+    });
+
     test('Provider loads prompts and handles part switching', () async {
       final repo = FakeSpeakingRepository();
       final provider = SpeakingProvider(
@@ -227,7 +250,8 @@ void main() {
 
       await provider.loadPrompts();
       expect(provider.prompts.isEmpty, isTrue);
-      expect(provider.errorMessage, contains('Server unreachable'));
+      expect(provider.errorMessage, contains('Please try again'));
+      expect(provider.errorMessage, isNot(contains('500')));
     });
   });
 

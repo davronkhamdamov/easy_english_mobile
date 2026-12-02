@@ -13,8 +13,7 @@ class MockResultScreen extends StatelessWidget {
     return result.allQuestions.map((q) {
       final userAns = result.userAnswers[q.id] ?? '';
       final isCorrect = userAns.isNotEmpty &&
-          (userAns.toLowerCase() == q.correctAnswer.toLowerCase() ||
-              q.correctAnswer.toLowerCase().contains(userAns.toLowerCase()));
+          userAns.trim().toLowerCase() == q.correctAnswer.trim().toLowerCase();
       return AnswerAnalysis(
         questionId: q.id,
         userAnswer: userAns,
@@ -54,14 +53,35 @@ class MockResultScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  Text('OVERALL BAND SCORE', style: theme.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+                  Text(
+                    'PRACTICE BAND SCORE',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     result.overallBandScore.toStringAsFixed(1),
                     style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer),
                   ),
                   const SizedBox(height: 4),
-                  Text('CEFR Equivalent: ${result.overallBandScore >= 7.0 ? "C1 Advanced" : "B2 Upper Intermediate"}', style: theme.textTheme.bodyMedium),
+                  Text(
+                    'This is a practice score, not an official IELTS result or a prediction of your exam score.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'It reflects this activity only. Short exercises do not cover the full exam. Review any available answers and explanations, practise the question types you find difficult, then try a full timed practice test to check your progress.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -117,7 +137,12 @@ class MockResultScreen extends StatelessWidget {
     return Column(
       children: [
         Text(value, style: TextStyle(fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer)),
-        Text(label, style: theme.textTheme.labelSmall),
+        Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onPrimaryContainer,
+          ),
+        ),
       ],
     );
   }

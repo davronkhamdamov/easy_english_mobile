@@ -4,12 +4,16 @@ import '../../../../core/theme/app_colors.dart';
 class PlacementAudioPlayerWidget extends StatelessWidget {
   final bool isPlaying;
   final double progress;
+  final Duration position;
+  final Duration duration;
   final VoidCallback onTogglePlay;
 
   const PlacementAudioPlayerWidget({
     super.key,
     required this.isPlaying,
     required this.progress,
+    this.position = Duration.zero,
+    this.duration = Duration.zero,
     required this.onTogglePlay,
   });
 
@@ -67,7 +71,9 @@ class PlacementAudioPlayerWidget extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  '${(progress * 30).round()}s / 30s',
+                  duration > Duration.zero
+                      ? '${position.inSeconds}s / ${duration.inSeconds}s'
+                      : 'Listen',
                   style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,

@@ -38,7 +38,7 @@ class PlacementErrorWidget extends StatelessWidget {
             Text(
               errorMessage.isNotEmpty
                   ? errorMessage
-                  : 'Unable to connect to diagnostic placement endpoints. Please check your connection and try again.',
+                  : 'Unable to load your placement test. Please check your connection and try again.',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: AppColors.lightTextSecondary,
               ),

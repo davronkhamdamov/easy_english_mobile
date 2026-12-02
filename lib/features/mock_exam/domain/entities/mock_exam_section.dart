@@ -8,6 +8,7 @@ class MockExamSection {
   final MockSkill skill;
   final String title;
   final int timeLimitMinutes;
+  final int questionCount;
   final List<MockExamPassage> passages;
   final List<MockQuestion> questions;
   final String? audioUrl;
@@ -18,6 +19,7 @@ class MockExamSection {
     required this.skill,
     required this.title,
     required this.timeLimitMinutes,
+    this.questionCount = 0,
     this.passages = const [],
     this.questions = const [],
     this.audioUrl,
@@ -31,6 +33,7 @@ class MockExamSection {
       title: json['title'] as String? ?? 'Section Title',
       timeLimitMinutes:
           (json['time_limit_minutes'] ?? json['timeLimitMinutes'] ?? 60) as int,
+      questionCount: (json['question_count'] ?? json['questionCount'] ?? 0) as int,
       passages:
           (json['passages'] as List<dynamic>?)
               ?.map((p) => MockExamPassage.fromJson(p as Map<String, dynamic>))
@@ -52,6 +55,7 @@ class MockExamSection {
       'skill': skill.name,
       'title': title,
       'time_limit_minutes': timeLimitMinutes,
+      'question_count': questionCount,
       'passages': passages.map((p) => p.toJson()).toList(),
       'questions': questions.map((q) => q.toJson()).toList(),
       'audio_url': audioUrl,

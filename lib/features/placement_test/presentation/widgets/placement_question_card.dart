@@ -10,6 +10,8 @@ class PlacementQuestionCard extends StatelessWidget {
   final ValueChanged<int> onSelectOption;
   final bool isPlayingAudio;
   final double audioProgress;
+  final Duration audioPosition;
+  final Duration audioDuration;
   final VoidCallback onToggleAudioPlay;
 
   const PlacementQuestionCard({
@@ -19,6 +21,8 @@ class PlacementQuestionCard extends StatelessWidget {
     required this.onSelectOption,
     required this.isPlayingAudio,
     required this.audioProgress,
+    this.audioPosition = Duration.zero,
+    this.audioDuration = Duration.zero,
     required this.onToggleAudioPlay,
   });
 
@@ -34,6 +38,8 @@ class PlacementQuestionCard extends StatelessWidget {
           PlacementAudioPlayerWidget(
             isPlaying: isPlayingAudio,
             progress: audioProgress,
+            position: audioPosition,
+            duration: audioDuration,
             onTogglePlay: onToggleAudioPlay,
           ),
         if (question.passage != null && question.passage!.isNotEmpty)
@@ -74,12 +80,16 @@ class PlacementQuestionCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? AppColors.primary.withValues(alpha: 0.12)
-                      : (isDark ? AppColors.darkSurface : AppColors.lightSurface),
+                      : (isDark
+                            ? AppColors.darkSurface
+                            : AppColors.lightSurface),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
                     color: isSelected
                         ? AppColors.primary
-                        : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
+                        : (isDark
+                              ? AppColors.darkBorder
+                              : AppColors.lightBorder),
                     width: isSelected ? 2 : 1,
                   ),
                 ),
@@ -93,8 +103,8 @@ class PlacementQuestionCard extends StatelessWidget {
                         color: isSelected
                             ? AppColors.primary
                             : (isDark
-                                ? AppColors.darkSurfaceVariant
-                                : AppColors.lightSurfaceVariant),
+                                  ? AppColors.darkSurfaceVariant
+                                  : AppColors.lightSurfaceVariant),
                       ),
                       alignment: Alignment.center,
                       child: Text(
@@ -104,8 +114,8 @@ class PlacementQuestionCard extends StatelessWidget {
                           color: isSelected
                               ? AppColors.pureWhite
                               : (isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary),
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.lightTextPrimary),
                         ),
                       ),
                     ),
@@ -120,8 +130,8 @@ class PlacementQuestionCard extends StatelessWidget {
                           color: isSelected
                               ? AppColors.primary
                               : (isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary),
+                                    ? AppColors.darkTextPrimary
+                                    : AppColors.lightTextPrimary),
                         ),
                       ),
                     ),

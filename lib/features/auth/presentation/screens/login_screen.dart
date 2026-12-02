@@ -41,7 +41,6 @@ class _LoginScreenState extends State<LoginScreen> {
   int _currentStep = 0;
 
   bool _isGoogleLoading = false;
-  bool _isAppleLoading = false;
 
   static const List<_OnboardingSlide> _slides = [
     _OnboardingSlide(
@@ -107,6 +106,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _handleGoogleClick() async {
+    if (_isGoogleLoading) return;
     if (widget.onGooglePressed != null) {
       widget.onGooglePressed!();
       return;
@@ -137,27 +137,10 @@ class _LoginScreenState extends State<LoginScreen> {
         setState(() => _isGoogleLoading = false);
         DSSnackbar.show(
           context,
-          message: 'Google Sign-in failed: ${e.toString()}',
+          message: 'Could not sign in. Check your connection and try again.',
           variant: DSSnackbarVariant.danger,
         );
       }
-    }
-  }
-
-  void _handleAppleClick() async {
-    if (widget.onApplePressed != null) {
-      widget.onApplePressed!();
-      return;
-    }
-    setState(() => _isAppleLoading = true);
-    await Future.delayed(const Duration(milliseconds: 1200));
-    if (mounted) {
-      setState(() => _isAppleLoading = false);
-      DSSnackbar.show(
-        context,
-        message: 'Apple Sign-in successful!',
-        variant: DSSnackbarVariant.success,
-      );
     }
   }
 
@@ -280,17 +263,17 @@ class _LoginScreenState extends State<LoginScreen> {
 
                           AppSpacing.gapVerticalSm,
 
-                          // Apple Auth Button (DSButton socialApple)
-                          DSButton(
-                            text: 'Continue with Apple',
-                            variant: DSButtonVariant.socialApple,
-                            size: DSButtonSize.lg,
-                            fullWidth: true,
-                            isPill: true,
-                            isLoading: _isAppleLoading,
-                            leftIcon: const Icon(Icons.apple, size: 22.0),
-                            onPressed: _handleAppleClick,
-                          ),
+                          // Only offer Apple sign-in when an implementation is supplied.
+                          if (widget.onApplePressed != null)
+                            DSButton(
+                              text: 'Continue with Apple',
+                              variant: DSButtonVariant.socialApple,
+                              size: DSButtonSize.lg,
+                              fullWidth: true,
+                              isPill: true,
+                              leftIcon: const Icon(Icons.apple, size: 22.0),
+                              onPressed: widget.onApplePressed,
+                            ),
 
                           AppSpacing.gapVerticalLg,
                         ],

@@ -35,6 +35,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
 
   Timer? _loopTimer;
   int _clipGeneration = 0;
+  int _searchGeneration = 0;
   List<ContextSegment> _activeTimelineSegments = [];
   String _activeSubtitleText = '';
   double _activeSubtitleTimestamp = 0.0;
@@ -73,6 +74,8 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
   Future<void> _performSearch(String query) async {
     final clean = query.trim();
     if (clean.isEmpty) return;
+    final generation = ++_searchGeneration;
+    _loopTimer?.cancel();
 
     setState(() {
       _isLoading = true;
@@ -84,7 +87,7 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
         query: clean,
       );
 
-      if (!mounted) return;
+      if (!mounted || generation != _searchGeneration) return;
 
       if (response.results.isEmpty) {
         setState(() {
@@ -103,10 +106,10 @@ class _YoutubeSearchTabState extends State<YoutubeSearchTab> {
         _loadClip(0);
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _searchGeneration) return;
       setState(() {
         _isLoading = false;
-        _statusMessage = 'Error loading clips: $e';
+        _statusMessage = 'Could not load clips. Please try again.';
       });
     }
   }

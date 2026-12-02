@@ -1,5 +1,6 @@
 import '../../../../core/notifications/push_notification_service.dart';
 import '../../domain/models/notification_item.dart';
+import '../../../auth/data/auth_service.dart';
 
 /// Repository for managing app notifications.
 class NotificationRepository {
@@ -8,12 +9,14 @@ class NotificationRepository {
   /// Fetches notifications from received push notifications and backend history.
   Future<List<NotificationItem>> getNotifications({String? userId}) async {
     final List<NotificationItem> items = [];
+    userId ??= AuthService().currentUser?.id;
 
     // Attempt to pull real background/received notifications from PushNotificationService
     try {
       if (userId != null && userId.isNotEmpty) {
-        final remotePayloads =
-            await _pushService.fetchNotificationHistory(userId);
+        final remotePayloads = await _pushService.fetchNotificationHistory(
+          userId,
+        );
         if (remotePayloads.isNotEmpty) {
           items.addAll(remotePayloads.map(NotificationItem.fromPushPayload));
         }
@@ -32,4 +35,23 @@ class NotificationRepository {
     items.sort((a, b) => b.timestamp.compareTo(a.timestamp));
     return items;
   }
+
+  Future<void> setRead(String id, bool isRead) =>
+      _pushService.updateReadStatus(id, isRead);
+
+  Future<void> delete(String id) => _pushService.removeNotification(id);
+
+  Future<void> clear() => _pushService.clearHistory();
+
+  Future<void> restore(NotificationItem item) =>
+      _pushService.addLocalNotification(
+        PushNotificationPayload(
+          id: item.id,
+          title: item.title,
+          body: item.message,
+          data: item.extraData ?? const {},
+          receivedAt: item.timestamp,
+          isRead: item.isRead,
+        ),
+      );
 }

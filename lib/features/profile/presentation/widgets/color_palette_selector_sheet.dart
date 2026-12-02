@@ -3,7 +3,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 
-/// Interactive modal bottom sheet for choosing minimal and monochromatic color palettes.
+/// Interactive modal bottom sheet for choosing an app color palette.
 class ColorPaletteSelectorSheet extends StatefulWidget {
   final ThemeController? themeController;
 
@@ -107,7 +107,7 @@ class _ColorPaletteSelectorSheetState extends State<ColorPaletteSelectorSheet> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Curated minimal & monochromatic color schemes',
+                        'Choose a color scheme for your app',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: subtextColor,
                           fontSize: 13,

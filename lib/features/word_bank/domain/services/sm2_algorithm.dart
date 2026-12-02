@@ -38,48 +38,40 @@ class SM2Algorithm {
     required int currentRepetition,
     required int currentInterval,
     required ReviewRating rating,
+    int currentMastery = 0,
     DateTime? referenceTime,
   }) {
     final now = referenceTime ?? DateTime.now();
-    final q = rating.qualityScore;
-
-    double newEF = currentEF + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
-    if (newEF < minEasinessFactor) {
-      newEF = minEasinessFactor;
-    }
-    newEF = (newEF * 100).roundToDouble() / 100.0;
-
-    int newRepetition;
-    int newInterval;
-
-    if (q < 3) {
-      newRepetition = 0;
-      newInterval = 1;
-    } else {
-      newRepetition = currentRepetition + 1;
-      if (newRepetition == 1) {
-        newInterval = rating.defaultIntervalDays;
-      } else if (newRepetition == 2) {
-        newInterval = rating == ReviewRating.easy ? 12 : 6;
-      } else {
-        newInterval = (currentInterval * newEF).round();
-        if (newInterval < currentInterval + 1) {
-          newInterval = currentInterval + 1;
-        }
-      }
-    }
-
-    int masteryLevel;
-    if (q < 3) {
-      masteryLevel = 1;
-    } else if (newInterval >= 12 || newRepetition >= 4) {
-      masteryLevel = 5;
-    } else if (newInterval >= 6 || newRepetition >= 3) {
-      masteryLevel = 4;
-    } else if (newInterval >= 3 || newRepetition >= 2) {
-      masteryLevel = 3;
-    } else {
-      masteryLevel = 2;
+    var newEF = currentEF;
+    var newRepetition = currentRepetition;
+    var newInterval = currentInterval;
+    var masteryLevel = currentMastery;
+    switch (rating) {
+      case ReviewRating.again:
+        newRepetition = 0;
+        newInterval = 1;
+        masteryLevel = (currentMastery - 1).clamp(0, 5);
+        newEF = (currentEF - .2).clamp(minEasinessFactor, double.infinity);
+        break;
+      case ReviewRating.hard:
+        newInterval = (currentInterval * 1.2).floor().clamp(1, 1000000);
+        newEF = (currentEF - .15).clamp(minEasinessFactor, double.infinity);
+        break;
+      case ReviewRating.good:
+        newRepetition++;
+        masteryLevel = (currentMastery + 1).clamp(0, 5);
+        newInterval = newRepetition == 1
+            ? 1
+            : newRepetition == 2
+            ? 6
+            : (currentInterval * newEF).floor().clamp(1, 1000000);
+        break;
+      case ReviewRating.easy:
+        newRepetition++;
+        masteryLevel = (currentMastery + 2).clamp(0, 5);
+        newEF += .15;
+        newInterval = (currentInterval * newEF * 1.3).floor().clamp(4, 1000000);
+        break;
     }
 
     final nextReviewAt = now.add(Duration(days: newInterval));

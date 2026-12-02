@@ -1,25 +1,36 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/dashboard_stats.dart';
 
 /// Full-screen 12-Month Activity Heatmap Screen inspired by habit tracking apps.
 /// Displays month-by-month activity grids (3x4 layout) for the full year.
 class YearlyActivityScreen extends StatelessWidget {
   final String title;
-  final String year;
-  final Map<int, Map<int, int>>? yearlyData; // monthIndex (0-11) -> {dayIndex -> activityLevel}
+  final String? year;
+  final List<DailyLearningActivity> dailyActivity;
 
   const YearlyActivityScreen({
     super.key,
     this.title = 'Learning Activity',
-    this.year = '2026',
-    this.yearlyData,
+    this.year,
+    this.dailyActivity = const [],
   });
 
+  String get _displayYear => year ?? DateTime.now().year.toString();
+
   static const List<String> _months = [
-    'Jan', 'Feb', 'Mar',
-    'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep',
-    'Oct', 'Nov', 'Dec',
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
   ];
 
   @override
@@ -72,7 +83,7 @@ class YearlyActivityScreen extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                year,
+                _displayYear,
                 style: TextStyle(
                   color: textSecondaryColor,
                   fontSize: 16,
@@ -94,8 +105,13 @@ class YearlyActivityScreen extends StatelessWidget {
                 ),
                 itemBuilder: (context, monthIndex) {
                   final monthName = _months[monthIndex];
-                  final monthMap = yearlyData?[monthIndex] ?? const {};
-                  return _buildMonthBlock(context, theme, monthName, monthMap, isDark);
+                  return _buildMonthBlock(
+                    context,
+                    theme,
+                    monthIndex,
+                    monthName,
+                    isDark,
+                  );
                 },
               ),
               const SizedBox(height: 30),
@@ -109,8 +125,8 @@ class YearlyActivityScreen extends StatelessWidget {
   Widget _buildMonthBlock(
     BuildContext context,
     ThemeData theme,
+    int monthIndex,
     String monthName,
-    Map<int, int> dayActivity,
     bool isDark,
   ) {
     final textPrimaryColor = theme.colorScheme.onSurface;
@@ -131,11 +147,29 @@ class YearlyActivityScreen extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               final tileSize = (constraints.maxWidth - (6 * 3.0)) / 7;
+              final yearNumber =
+                  int.tryParse(_displayYear) ?? DateTime.now().year;
+              final firstWeekday =
+                  DateTime(yearNumber, monthIndex + 1, 1).weekday - 1;
+              final daysInMonth = DateTime(yearNumber, monthIndex + 2, 0).day;
+              final levelByDate = {
+                for (final activity in dailyActivity)
+                  '${activity.date.year}-${activity.date.month}-${activity.date.day}':
+                      activity.intensityLevel,
+              };
               return Wrap(
                 spacing: 3,
                 runSpacing: 3,
-                children: List.generate(28, (dayIdx) {
-                  final level = dayActivity[dayIdx] ?? 0;
+                children: List.generate(42, (cellIndex) {
+                  final day = cellIndex - firstWeekday + 1;
+                  if (day < 1 || day > daysInMonth) {
+                    return SizedBox(
+                      width: tileSize.clamp(6.0, 14.0),
+                      height: tileSize.clamp(6.0, 14.0),
+                    );
+                  }
+                  final level =
+                      levelByDate['$yearNumber-${monthIndex + 1}-$day'] ?? 0;
                   return Container(
                     width: tileSize.clamp(6.0, 14.0),
                     height: tileSize.clamp(6.0, 14.0),
@@ -158,14 +192,9 @@ class YearlyActivityScreen extends StatelessWidget {
       return isDark
           ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
           : theme.colorScheme.outline.withValues(alpha: 0.15);
-    } else if (level == 1) {
-      return theme.colorScheme.onSurface.withValues(alpha: 0.25);
-    } else if (level == 2) {
-      return theme.colorScheme.onSurface.withValues(alpha: 0.55);
-    } else if (level == 3) {
-      return theme.colorScheme.onSurface.withValues(alpha: 0.85);
-    } else {
-      return theme.colorScheme.onSurface;
     }
+    return theme.colorScheme.primary.withValues(
+      alpha: const [0.0, 0.25, 0.45, 0.7, 1.0][level],
+    );
   }
 }

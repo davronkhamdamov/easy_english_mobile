@@ -101,6 +101,23 @@ class WordLookupDictionaryService {
     _repository = repo;
   }
 
+  int _accountEpoch = 0;
+
+  void replaceSavedWords(List<FlashcardItem> items) {
+    _savedWords.clear();
+    _wordToIdMap.clear();
+    for (final item in items) {
+      registerSavedWord(item.word, id: item.id);
+    }
+  }
+
+  void clearAccountState() {
+    _accountEpoch++;
+    _savedWords.clear();
+    _wordToIdMap.clear();
+    _liveCache.clear();
+  }
+
   // Saved words state cache in memory
   final Set<String> _savedWords = <String>{};
 
@@ -137,6 +154,7 @@ class WordLookupDictionaryService {
 
   @visibleForTesting
   void resetForTesting() {
+    clearAccountState();
     _savedWords.clear();
     _wordToIdMap.clear();
     _liveCache.clear();
@@ -160,6 +178,7 @@ class WordLookupDictionaryService {
 
   /// Persists a word from WordLookupInfo into backend Word Bank repository.
   Future<bool> saveWordFromLookup(WordLookupInfo info) async {
+    final epoch = _accountEpoch;
     final clean = cleanToken(info.cleanWord.isNotEmpty ? info.cleanWord : info.word);
     if (clean.isEmpty) return false;
 
@@ -181,6 +200,7 @@ class WordLookupDictionaryService {
 
     try {
       final saved = await repository.addWord(item);
+      if (epoch != _accountEpoch) return false;
       final finalId = saved.id.isNotEmpty ? saved.id : item.id;
       _savedWords.add(clean);
       _wordToIdMap[clean] = finalId;
@@ -250,8 +270,12 @@ class WordLookupDictionaryService {
 
   /// Pre-populates _savedWords and _wordToIdMap from the backend repository.
   Future<void> syncFromBackend() async {
+    final epoch = _accountEpoch;
     try {
       final items = await repository.getWordBankItems();
+      if (epoch != _accountEpoch) return;
+      _savedWords.clear();
+      _wordToIdMap.clear();
       for (final item in items) {
         final clean = cleanToken(item.word);
         if (clean.isNotEmpty) {
@@ -270,6 +294,7 @@ class WordLookupDictionaryService {
 
   /// Looks up real word definitions via Open-Source Free Dictionary API.
   Future<WordLookupInfo> lookupWord(String rawWord) async {
+    await syncFromBackend();
     final clean = cleanToken(rawWord);
     if (clean.isEmpty) {
       return WordLookupInfo(

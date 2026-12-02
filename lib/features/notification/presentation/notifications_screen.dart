@@ -48,9 +48,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return n;
       }).toList();
     });
+    _repository.setRead(id, true);
   }
 
   void _toggleReadStatus(String id) {
+    final nextRead =
+        _notifications.firstWhere((n) => n.id == id).isRead == false;
     setState(() {
       _notifications = _notifications.map((n) {
         if (n.id == id) {
@@ -59,14 +62,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return n;
       }).toList();
     });
+    _repository.setRead(id, nextRead);
   }
 
   void _markAllAsRead() {
     if (_unreadCount == 0) return;
     setState(() {
-      _notifications =
-          _notifications.map((n) => n.copyWith(isRead: true)).toList();
+      _notifications = _notifications
+          .map((n) => n.copyWith(isRead: true))
+          .toList();
     });
+    for (final item in _notifications) {
+      _repository.setRead(item.id, true);
+    }
     DSSnackbar.show(
       context,
       message: 'All notifications marked as read',
@@ -81,6 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     setState(() {
       _notifications.removeAt(index);
     });
+    _repository.delete(item.id);
 
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -94,6 +103,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             setState(() {
               _notifications.insert(index, item);
             });
+            _repository.restore(item);
           },
         ),
       ),
@@ -130,6 +140,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         setState(() {
           _notifications.clear();
         });
+        _repository.clear();
 
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -143,6 +154,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 setState(() {
                   _notifications = backup;
                 });
+                _loadNotifications();
               },
             ),
           ),
@@ -325,8 +337,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             if (_unreadCount > 0) ...[
               const SizedBox(width: 6),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: AppColors.primary,
                   borderRadius: BorderRadius.circular(10),
@@ -374,11 +385,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 enabled: _notifications.isNotEmpty,
                 child: Row(
                   children: const [
-                    Icon(Icons.delete_sweep_outlined,
-                        size: 16, color: AppColors.danger),
+                    Icon(
+                      Icons.delete_sweep_outlined,
+                      size: 16,
+                      color: AppColors.danger,
+                    ),
                     SizedBox(width: 8),
-                    Text('Clear all',
-                        style: TextStyle(color: AppColors.danger, fontSize: 13)),
+                    Text(
+                      'Clear all',
+                      style: TextStyle(color: AppColors.danger, fontSize: 13),
+                    ),
                   ],
                 ),
               ),
@@ -404,22 +420,23 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               child: CircularProgressIndicator(color: AppColors.primary),
             )
           : _notifications.isEmpty
-              ? _buildEmptyState(isDark)
-              : RefreshIndicator(
-                  onRefresh: _loadNotifications,
-                  color: AppColors.primary,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    itemCount: _notifications.length,
-                    separatorBuilder: (ctx, index) =>
-                        const SizedBox(height: 8),
-                    itemBuilder: (ctx, index) {
-                      final item = _notifications[index];
-                      return _buildNotificationCard(item, isDark);
-                    },
-                  ),
+          ? _buildEmptyState(isDark)
+          : RefreshIndicator(
+              onRefresh: _loadNotifications,
+              color: AppColors.primary,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
                 ),
+                itemCount: _notifications.length,
+                separatorBuilder: (ctx, index) => const SizedBox(height: 8),
+                itemBuilder: (ctx, index) {
+                  final item = _notifications[index];
+                  return _buildNotificationCard(item, isDark);
+                },
+              ),
+            ),
     );
   }
 
@@ -451,7 +468,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               ),
             ),
             SizedBox(width: 6),
-            Icon(Icons.delete_outline_rounded, color: AppColors.pureWhite, size: 18),
+            Icon(
+              Icons.delete_outline_rounded,
+              color: AppColors.pureWhite,
+              size: 18,
+            ),
           ],
         ),
       ),
@@ -469,15 +490,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: item.isRead
-                      ? (isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant)
+                      ? (isDark
+                            ? AppColors.darkSurfaceVariant
+                            : AppColors.lightSurfaceVariant)
                       : AppColors.primary.withValues(alpha: 0.15),
                   child: Icon(
                     item.isRead
                         ? Icons.notifications_none_rounded
                         : Icons.notifications_active_rounded,
-                    color: item.isRead
-                        ? textSecondary
-                        : AppColors.primary,
+                    color: item.isRead ? textSecondary : AppColors.primary,
                     size: 18,
                   ),
                 ),
@@ -491,10 +512,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       decoration: BoxDecoration(
                         color: AppColors.primary,
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: cardColor,
-                          width: 1.5,
-                        ),
+                        border: Border.all(color: cardColor, width: 1.5),
                       ),
                     ),
                   ),
@@ -574,7 +592,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 color: theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
+                  color: theme.colorScheme.outline.withValues(
+                    alpha: isDark ? 0.2 : 0.15,
+                  ),
                 ),
               ),
               child: Icon(
@@ -596,11 +616,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             const SizedBox(height: 6),
             Text(
               'You\'re all caught up! New updates, AI feedback, and reminders will appear here.',
-              style: TextStyle(
-                fontSize: 13,
-                color: subtextColor,
-                height: 1.3,
-              ),
+              style: TextStyle(fontSize: 13, color: subtextColor, height: 1.3),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 16),

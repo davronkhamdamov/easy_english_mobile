@@ -11,6 +11,7 @@ import 'package:easy_english/features/grammar/domain/entities/grammar_exercise.d
 import 'package:easy_english/features/grammar/domain/entities/grammar_mistake_record.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_rule.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_topic.dart';
+import 'package:easy_english/features/grammar/domain/entities/grammar_lesson_category.dart';
 import 'package:easy_english/features/grammar/domain/usecases/evaluate_grammar.dart';
 import 'package:easy_english/features/grammar/domain/usecases/get_grammar_mistakes.dart';
 import 'package:easy_english/features/grammar/domain/usecases/get_grammar_roadmap.dart';
@@ -69,6 +70,16 @@ class MockGrammarRemoteDataSource implements GrammarRemoteDataSource {
       ),
     ];
   }
+
+  @override
+  Future<List<GrammarTopicModel>> fetchTopicsByType(String type) async => [];
+
+  @override
+  Future<List<GrammarLessonCategory>> fetchLessonCategories() async => [];
+
+  @override
+  Future<GrammarTopicModel> fetchTopic(String id) async =>
+      (await fetchRoadmapTopics()).first;
 
   @override
   Future<List<GrammarMistakeRecordModel>> fetchMistakeRecords() async {

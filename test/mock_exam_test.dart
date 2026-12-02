@@ -14,6 +14,7 @@ import 'package:easy_english/features/mock_exam/presentation/providers/mock_exam
 import 'package:easy_english/features/mock_exam/presentation/screens/mock_exam_selection_screen.dart';
 import 'package:easy_english/features/mock_exam/presentation/screens/mock_result_screen.dart';
 import 'package:easy_english/features/mock_exam/presentation/widgets/mock_exam_error_widget.dart';
+import 'package:easy_english/features/mock_exam/presentation/widgets/answer_analysis_card.dart';
 
 class MockApiClient extends ApiClient {
   final Future<http.Response> Function(String path)? onGet;
@@ -28,7 +29,11 @@ class MockApiClient extends ApiClient {
   }
 
   @override
-  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) async {
     if (onPost != null) return await onPost!(path, body);
     return http.Response('{}', 200);
   }
@@ -36,6 +41,39 @@ class MockApiClient extends ApiClient {
 
 void main() {
   group('IELTS Mock Exam Data & API Contracts Unit Tests', () {
+    for (final statusCode in [200, 201]) {
+      test('Submission uses Django slash URL and accepts $statusCode', () async {
+        var submitted = false;
+        final datasource = MockExamRemoteDatasourceImpl(
+          apiClient: MockApiClient(onPost: (path, body) async {
+            submitted = true;
+            expect(path, '/api/v1/mock-exam/submit/');
+            expect(body, {
+              'exam_paper_id': 'exam_001',
+              'user_answers': {'q1': 'TRUE'},
+              'time_taken_seconds': 120,
+            });
+            return http.Response(jsonEncode({
+              'id': 'result_001',
+              'exam_paper_id': 'exam_001',
+              'overall_band': 7.0,
+              'created_at': '2026-11-29T12:00:00Z',
+            }), statusCode);
+          }),
+        );
+
+        final result = await datasource.submitExamAnswers(
+          paperId: 'exam_001',
+          userAnswers: {'q1': 'TRUE'},
+          timeSpentSeconds: 120,
+        );
+
+        expect(submitted, isTrue);
+        expect(result.id, 'result_001');
+        expect(result.overallBand, 7.0);
+      });
+    }
+
     test('MockQuestion & AnswerAnalysis JSON serialization', () {
       final qJson = {
         'id': 'q1',
@@ -115,6 +153,34 @@ void main() {
   });
 
   group('Mock Exam UI & Error State Widget Tests', () {
+    testWidgets('Missing answer keys are shown as unavailable, not incorrect', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+        home: Scaffold(body: AnswerAnalysisCard(
+          index: 0,
+          analysis: AnswerAnalysis(
+            questionId: 'q1', userAnswer: 'TRUE', correctAnswer: '',
+            isCorrect: false, explanation: '',
+          ),
+        )),
+      ));
+      expect(find.text('Answer key unavailable'), findsOneWidget);
+      expect(find.byIcon(Icons.help_outline_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsNothing);
+    });
+
+    testWidgets('Result uses backend grading for option text answers', (tester) async {
+      final result = MockExamResult.fromJson({
+        'answer_analysis': [{
+          'question_id': 'q1', 'user_answer': 'One', 'correct_answer': 'A',
+          'is_correct': true, 'explanation': '',
+        }],
+      });
+      await tester.pumpWidget(MaterialApp(home: MockResultScreen(result: result)));
+      final card = tester.widget<AnswerAnalysisCard>(find.byType(AnswerAnalysisCard));
+      expect(card.analysis.isCorrect, isTrue);
+      expect(card.analysis.correctAnswer, 'A');
+    });
+
     testWidgets('MockExamErrorWidget renders connection error and triggers retry', (tester) async {
       bool retried = false;
       await tester.pumpWidget(MaterialApp(
@@ -175,6 +241,13 @@ void main() {
 
       expect(find.text('Mock Exam Performance Report'), findsOneWidget);
       expect(find.text('7.5'), findsOneWidget);
+      expect(find.text('PRACTICE BAND SCORE'), findsOneWidget);
+      expect(find.textContaining('CEFR'), findsNothing);
+      expect(
+        find.text('This is a practice score, not an official IELTS result or a prediction of your exam score.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('try a full timed practice test'), findsOneWidget);
       expect(find.text('Detailed Answer Key'), findsOneWidget);
       expect(find.text('Explanation: Paragraph 2 states that early glass objects were found in Egypt.'), findsOneWidget);
     });

@@ -19,7 +19,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   late TextEditingController _nameController;
   late TextEditingController _bioController;
-  late TextEditingController _avatarController;
   String _selectedRole = 'student';
 
   bool _isLoading = false;
@@ -28,12 +27,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.user?.fullName ?? '');
-    _bioController = TextEditingController(
-      text: widget.user?.bio ?? 'Preparing for IELTS Academic 2026',
-    );
-    _avatarController = TextEditingController(
-      text: widget.user?.avatarUrl ?? '',
-    );
+    _bioController = TextEditingController(text: widget.user?.bio ?? '');
     _selectedRole = widget.user?.role ?? 'student';
   }
 
@@ -41,11 +35,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   void dispose() {
     _nameController.dispose();
     _bioController.dispose();
-    _avatarController.dispose();
     super.dispose();
   }
 
   Future<void> _saveProfile() async {
+    if (_isLoading) return;
+    if (_nameController.text.trim().isEmpty) {
+      DSSnackbar.show(
+        context,
+        message: 'Please enter your name.',
+        variant: DSSnackbarVariant.danger,
+      );
+      return;
+    }
     if (!(_formKey.currentState?.validate() ?? true)) return;
 
     setState(() => _isLoading = true);
@@ -54,9 +56,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       await _profileService.createProfile(
         fullName: _nameController.text.trim(),
         bio: _bioController.text.trim(),
-        avatarUrl: _avatarController.text.trim().isNotEmpty
-            ? _avatarController.text.trim()
-            : null,
+        avatarUrl: widget.user?.avatarUrl,
         role: _selectedRole,
       );
 
@@ -78,7 +78,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         setState(() => _isLoading = false);
         DSSnackbar.show(
           context,
-          message: 'Failed to save profile: ${e.toString()}',
+          message: 'Could not save your profile. Please try again.',
           variant: DSSnackbarVariant.danger,
         );
       }
@@ -145,15 +145,6 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   leftIcon: const Icon(Icons.edit_note_rounded),
                 ),
                 AppSpacing.gapVerticalMd,
-
-                // Avatar URL Input
-                DSInput(
-                  label: 'Avatar URL (Optional)',
-                  placeholder: 'https://example.com/avatar.jpg',
-                  controller: _avatarController,
-                  leftIcon: const Icon(Icons.link_rounded),
-                ),
-                AppSpacing.gapVerticalLg,
 
                 // Save Profile Button
                 DSButton(

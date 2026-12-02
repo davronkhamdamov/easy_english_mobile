@@ -42,6 +42,7 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderChange);
+    if (widget.provider == null) _provider.dispose();
     _sentenceController.dispose();
     _targetWordController.dispose();
     super.dispose();
@@ -76,7 +77,9 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
           children: [
             Text(
               'Enter Sentence to Evaluate',
-              style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             TextField(
@@ -84,7 +87,9 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: 'e.g., She don\'t like playing tennis.',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 filled: true,
               ),
             ),
@@ -94,7 +99,9 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
               decoration: InputDecoration(
                 hintText: 'Target word/phrase (optional, e.g., don\'t)',
                 labelText: 'Target Word',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
                 filled: true,
               ),
             ),
@@ -105,11 +112,23 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
                 onPressed: isEvaluating ? null : _evaluateSentence,
                 icon: const Icon(Icons.auto_awesome_rounded),
                 label: isEvaluating
-                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Check Grammar with AI', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text(
+                        'Check Grammar with AI',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
               ),
             ),
@@ -119,7 +138,8 @@ class _GrammarExerciseScreenState extends State<GrammarExerciseScreen> {
                 errorMessage: _provider.errorMessage!,
                 onRetry: _evaluateSentence,
               ),
-            if (evaluation != null) EvaluationResultCard(evaluation: evaluation),
+            if (evaluation != null)
+              EvaluationResultCard(evaluation: evaluation),
           ],
         ),
       ),

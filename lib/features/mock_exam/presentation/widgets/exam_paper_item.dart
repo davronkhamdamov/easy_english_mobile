@@ -7,6 +7,19 @@ class ExamPaperItem extends StatelessWidget {
 
   const ExamPaperItem({super.key, required this.paper, required this.onTap});
 
+  String _formatDifficulty(String value) {
+    final normalized = value.trim().toLowerCase().replaceAll('_', ' ');
+    final bandMatch = RegExp(
+      r'^band\s*([0-9]+(?:\.[0-9]+)?)\s*plus$',
+    ).firstMatch(normalized);
+    if (bandMatch != null) return 'Band ${bandMatch.group(1)}+';
+    return normalized
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .map((word) => word[0].toUpperCase() + word.substring(1))
+        .join(' ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -59,13 +72,16 @@ class ExamPaperItem extends StatelessWidget {
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.secondaryContainer,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      paper.difficulty,
+                      _formatDifficulty(paper.difficulty),
                       style: TextStyle(
                         color: theme.colorScheme.onSecondaryContainer,
                         fontWeight: FontWeight.bold,
@@ -83,22 +99,37 @@ class ExamPaperItem extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.timer_outlined, size: 16, color: theme.colorScheme.outline),
+                      Icon(
+                        Icons.timer_outlined,
+                        size: 16,
+                        color: theme.colorScheme.outline,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${paper.durationMinutes} mins',
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(width: 16),
-                      Icon(Icons.help_outline_rounded, size: 16, color: theme.colorScheme.outline),
+                      Icon(
+                        Icons.help_outline_rounded,
+                        size: 16,
+                        color: theme.colorScheme.outline,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${paper.totalQuestions} questions',
-                        style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ],
                   ),
-                  Icon(Icons.chevron_right_rounded, color: theme.colorScheme.primary),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
                 ],
               ),
             ],

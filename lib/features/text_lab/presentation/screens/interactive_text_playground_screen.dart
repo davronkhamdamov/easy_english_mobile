@@ -41,13 +41,13 @@ extension LabCategoryMeta on LabCategory {
   String get label {
     switch (this) {
       case LabCategory.all:
-        return 'All Labs';
+        return 'All Activities';
       case LabCategory.ieltsTestingLab:
-        return 'IELTS Exam Lab';
+        return 'IELTS Reading';
       case LabCategory.lookupWords:
         return 'Look Up Words';
       case LabCategory.richMarkdown:
-        return 'Rich Markdown';
+        return 'Grammar Lessons';
       case LabCategory.sponsoredAds:
         return 'Sponsored Ads';
       case LabCategory.sentenceBuilder:
@@ -61,47 +61,47 @@ extension LabCategoryMeta on LabCategory {
       case LabCategory.grammarDiagnostics:
         return 'Grammar Diagnostics';
       case LabCategory.listeningLab:
-        return 'Listening Lab';
+        return 'Listening Practice';
     }
   }
 
   String get title {
     switch (this) {
       case LabCategory.all:
-        return 'Interactive Lab Hub';
+        return 'Learning Activities';
       case LabCategory.lookupWords:
-        return '1. Look Up Words (Interactive Reader)';
+        return 'Read and Learn New Words';
       case LabCategory.ieltsTestingLab:
-        return '2. IELTS Academic Reading & Testing Lab';
+        return 'IELTS Academic Reading';
       case LabCategory.richMarkdown:
-        return '3. Grammar Article & Rich Markdown Engine';
+        return 'Grammar Lessons';
       case LabCategory.sponsoredAds:
         return 'Sponsored Learning Partner (Native Ad)';
       case LabCategory.sentenceBuilder:
-        return '2. Sentence Builder (Syntax & Collocation)';
+        return 'Sentence Builder';
       case LabCategory.writingTask1Lab:
-        return '3. IELTS Writing Task 1 (Graph & Data Report)';
+        return 'IELTS Writing Task 1';
       case LabCategory.writingLab:
-        return '4. IELTS Writing Task 2 (Discursive Essay)';
+        return 'IELTS Writing Task 2';
       case LabCategory.speakingLab:
-        return '5. Speaking & Pronunciation (Voice & Phonetics)';
+        return 'Speaking and Pronunciation';
       case LabCategory.grammarDiagnostics:
-        return '6. Grammar Diagnostics (Error Detection & Fix)';
+        return 'Grammar Practice';
       case LabCategory.listeningLab:
-        return '7. Video & Listening (Interactive Transcripts)';
+        return 'Video and Listening';
     }
   }
 
   String get subtitle {
     switch (this) {
       case LabCategory.all:
-        return 'Explore dedicated experimentation categories and interactive prototypes.';
+        return 'Choose an activity to practise your English.';
       case LabCategory.lookupWords:
         return 'Tap any word in real time to trigger live IPA phonetics, instant dictionary definition & bookmarking.';
       case LabCategory.ieltsTestingLab:
         return 'Simulate authentic IELTS tests using rich article passages with Multiple Choice, Fill in Blanks, True/False/Not Given, Matching Headings & Features.';
       case LabCategory.richMarkdown:
-        return 'Read full masterclass lessons with GitHub callout alerts, interactive copyable code blocks, GFM tables, checklists, custom badges & instant word lookup.';
+        return 'Learn grammar with clear explanations, examples, and practice questions.';
       case LabCategory.sponsoredAds:
         return 'High-quality curated educational tools & Cambridge IELTS official practice resources.';
       case LabCategory.sentenceBuilder:
@@ -109,11 +109,11 @@ extension LabCategoryMeta on LabCategory {
       case LabCategory.writingTask1Lab:
         return 'Analyze bar charts, line graphs, and process diagrams with 150-word targeted Task Achievement, data comparison, and trend vocabulary.';
       case LabCategory.writingLab:
-        return 'Examine multi-criterion IELTS Band 8.5 essay scoring breakdown with annotated lexical & coherence highlights.';
+        return 'Write an essay and get feedback on your ideas, organisation, vocabulary, and grammar.';
       case LabCategory.speakingLab:
-        return 'Practice syllable stress, listen to native phonetic audio, and evaluate spoken accuracy with speech waveforms.';
+        return 'Record your answers to speaking prompts and review your feedback.';
       case LabCategory.grammarDiagnostics:
-        return 'Identify subtle grammatical slips, analyze rule explanations, and apply instant one-tap corrections.';
+        return 'Explore grammar topics and practise what you have learned.';
       case LabCategory.listeningLab:
         return 'Synchronized video playback with interactive clickable subtitle text for native immersive listening.';
     }
@@ -124,11 +124,11 @@ extension LabCategoryMeta on LabCategory {
       case LabCategory.all:
         return 'HUB';
       case LabCategory.lookupWords:
-        return 'CORE FEATURE';
+        return 'READING';
       case LabCategory.ieltsTestingLab:
         return 'FULL EXAM SIMULATOR';
       case LabCategory.richMarkdown:
-        return 'RICH FORMATTING';
+        return 'GRAMMAR';
       case LabCategory.sponsoredAds:
         return 'SPONSORED';
       case LabCategory.sentenceBuilder:
@@ -140,7 +140,7 @@ extension LabCategoryMeta on LabCategory {
       case LabCategory.speakingLab:
         return 'VOICE AI';
       case LabCategory.grammarDiagnostics:
-        return 'SMART LINTER';
+        return 'PRACTICE';
       case LabCategory.listeningLab:
         return 'IMMERSIVE MEDIA';
     }
@@ -198,21 +198,30 @@ extension LabCategoryMeta on LabCategory {
       case LabCategory.all:
         return const ['All Tools', 'Interactive Labs'];
       case LabCategory.lookupWords:
-        return const ['IPA Phonetics', 'Instant Definition', 'Audio Playback', 'Bookmarking'];
+        return const [
+          'IPA Phonetics',
+          'Instant Definition',
+          'Audio Playback',
+          'Bookmarking',
+        ];
       case LabCategory.ieltsTestingLab:
-        return const ['Passage Simulator', '4 Question Types', 'Instant Grading'];
+        return const [
+          'Passage Simulator',
+          '4 Question Types',
+          'Instant Grading',
+        ];
       case LabCategory.writingTask1Lab:
         return const ['Bar Charts', 'Process Flows', '150-Word Rubric'];
       case LabCategory.writingLab:
-        return const ['Band 8.5 Model', '4 Criteria Matrix', 'Lexical Resource'];
+        return const ['Essay Practice', 'Writing Feedback', 'Vocabulary'];
       case LabCategory.richMarkdown:
-        return const ['GFM Tables', 'Callout Alerts', 'Code Syntax', 'Badges'];
+        return const ['Explanations', 'Examples', 'Practice Questions'];
       case LabCategory.sentenceBuilder:
         return const ['Target Vocab', 'AI Syntax Check', 'Band Scoring'];
       case LabCategory.speakingLab:
-        return const ['Syllable Stress', 'Native Audio', 'Speech Waveform'];
+        return const ['Speaking Prompts', 'Recording', 'Feedback'];
       case LabCategory.grammarDiagnostics:
-        return const ['Error Inspector', 'Rule Explanations', '1-Tap Fix'];
+        return const ['Grammar Topics', 'Rule Explanations', 'Exercises'];
       case LabCategory.listeningLab:
         return const ['Clickable Subtitles', 'Playback Speed', 'Synced Media'];
       case LabCategory.sponsoredAds:
@@ -339,14 +348,15 @@ class _InteractiveTextPlaygroundScreenState
     LabCategory.speakingLab,
     LabCategory.grammarDiagnostics,
     LabCategory.listeningLab,
-    LabCategory.sponsoredAds,
   ];
 
   void _openCategory(LabCategory category) {
     HapticFeedback.lightImpact();
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => LabCategoryDetailScreen(category: category),
+        builder: (_) =>
+            category.standaloneScreen ??
+            LabCategoryDetailScreen(category: category),
       ),
     );
   }
@@ -354,10 +364,11 @@ class _InteractiveTextPlaygroundScreenState
   @override
   Widget build(BuildContext context) {
     if (widget.initialCategory != null) {
-      return LabCategoryDetailScreen(
-        category: widget.initialCategory!,
-        onBack: widget.onBack,
-      );
+      return widget.initialCategory!.standaloneScreen ??
+          LabCategoryDetailScreen(
+            category: widget.initialCategory!,
+            onBack: widget.onBack,
+          );
     }
 
     final theme = Theme.of(context);
@@ -383,13 +394,16 @@ class _InteractiveTextPlaygroundScreenState
               ),
             ),
             const SizedBox(width: 10),
-            Text(
-              'Interactive Lab Hub',
-              style: AppTypography.h3.copyWith(
-                color: isDark
-                    ? AppColors.darkTextPrimary
-                    : AppColors.lightTextPrimary,
-                fontWeight: FontWeight.bold,
+            Expanded(
+              child: Text(
+                'Learning Activities',
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.h3.copyWith(
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -462,21 +476,13 @@ class _InteractiveTextPlaygroundScreenState
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: isDark
-              ? [
-                  AppColors.darkSurfaceVariant,
-                  AppColors.darkSurface,
-                ]
-              : [
-                  AppColors.lightSurfaceVariant,
-                  AppColors.lightSurface,
-                ],
+              ? [AppColors.darkSurfaceVariant, AppColors.darkSurface]
+              : [AppColors.lightSurfaceVariant, AppColors.lightSurface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -495,7 +501,7 @@ class _InteractiveTextPlaygroundScreenState
               ),
               const SizedBox(width: 4),
               Text(
-                '10 Dedicated Labs',
+                '9 Activities',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -506,7 +512,7 @@ class _InteractiveTextPlaygroundScreenState
           ),
           const SizedBox(height: 10),
           Text(
-            'Interactive Text Lab',
+            'Practise Your English',
             style: AppTypography.h2.copyWith(
               color: isDark
                   ? AppColors.darkTextPrimary
@@ -516,7 +522,7 @@ class _InteractiveTextPlaygroundScreenState
           ),
           const SizedBox(height: 4),
           Text(
-            'Explore dedicated interactive tools and AI diagnostic engines. Choose any category below to launch its dedicated experiment page.',
+            'Build your vocabulary, explore grammar, and practise IELTS reading, writing, speaking, and listening.',
             style: TextStyle(
               fontSize: 13,
               height: 1.4,
@@ -571,11 +577,7 @@ class _InteractiveTextPlaygroundScreenState
                         color: accent.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: Icon(
-                        category.icon,
-                        color: accent,
-                        size: 22,
-                      ),
+                      child: Icon(category.icon, color: accent, size: 22),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -659,8 +661,10 @@ class _InteractiveTextPlaygroundScreenState
 
                 // Action Footer
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.darkSurfaceVariant
@@ -670,7 +674,7 @@ class _InteractiveTextPlaygroundScreenState
                   child: Row(
                     children: [
                       Text(
-                        'Open dedicated lab experiment',
+                        'Choose an activity',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -681,7 +685,7 @@ class _InteractiveTextPlaygroundScreenState
                       ),
                       const Spacer(),
                       Text(
-                        'Enter Lab',
+                        'Start',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -753,8 +757,9 @@ class _LabCategoryDetailScreenState
   late final TextEditingController _customTextController;
 
   bool _isCustomMode = false;
-  DSWordDropdownPlacement _placement = DSWordDropdownPlacement.auto;
-  DSWordHighlightStyle _highlightStyle = DSWordHighlightStyle.dottedUnderline;
+  final DSWordDropdownPlacement _placement = DSWordDropdownPlacement.auto;
+  final DSWordHighlightStyle _highlightStyle =
+      DSWordHighlightStyle.dottedUnderline;
   double _fontSize = 15.0;
   final TextAlign _textAlign = TextAlign.start;
   final Color _accentColor = AppColors.primary;
@@ -927,8 +932,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
   int _ieltsLabQuestionIndex = 0; // 0: MCQ Single, 1: Fill Blank, 2: TFNG, 3: Matching Headings
   String? _ieltsLabSelectedOption;
   String? _ieltsLabTfngOption;
-  final TextEditingController _ieltsLabBlankController =
-      TextEditingController(text: 'evapotranspiration');
+  final TextEditingController _ieltsLabBlankController = TextEditingController(
+    text: 'evapotranspiration',
+  );
   String? _ieltsLabSelectedHeading;
 
   @override
@@ -937,7 +943,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     _selectedSample = _samples.first;
     _customTextController = TextEditingController(
       text:
-          'Tap any word in this sentence to experience the custom interactive dropdown with live dictionary phonetics and audio playback!',
+          'Tap any word to see its meaning, hear its pronunciation, and save it for later.',
     );
     _markdownInputController = TextEditingController(
       text: _markdownLabSamples.first['content'],
@@ -1205,9 +1211,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               ),
               const SizedBox(width: 6),
               Text(
-                _isCustomMode
-                    ? 'Custom Text Sandbox'
-                    : _selectedSample.title,
+                _isCustomMode ? 'Your Text' : _selectedSample.title,
                 style: AppTypography.label.copyWith(
                   color: isDark
                       ? AppColors.darkTextPrimary
@@ -1224,7 +1228,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
-              _isCustomMode ? 'Live Sandbox' : _selectedSample.tag,
+              _isCustomMode ? 'Reading Practice' : _selectedSample.tag,
               style: const TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -1252,7 +1256,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               const SizedBox(width: 8),
               Expanded(
                 child: ChoiceChip(
-                  label: const Center(child: Text('Custom Sandbox')),
+                  label: const Center(child: Text('Your Own Text')),
                   selected: _isCustomMode,
                   onSelected: (val) {
                     if (val) setState(() => _isCustomMode = true);
@@ -1349,93 +1353,36 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
           ),
           const SizedBox(height: 12),
 
-          // Mini Controls Toolbar
+          // Reading size preference.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  const Text('Placement:', style: TextStyle(fontSize: 11)),
-                  const SizedBox(width: 4),
-                  DropdownButton<DSWordDropdownPlacement>(
-                    value: _placement,
-                    isDense: true,
-                    underline: const SizedBox(),
-                    items: const [
-                      DropdownMenuItem(
-                        value: DSWordDropdownPlacement.auto,
-                        child: Text('Auto', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordDropdownPlacement.above,
-                        child: Text('Above', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordDropdownPlacement.below,
-                        child: Text('Below', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordDropdownPlacement.bottomSheet,
-                        child: Text('Sheet', style: TextStyle(fontSize: 12)),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _placement = val);
-                    },
+              const Text('Size:', style: TextStyle(fontSize: 11)),
+              const SizedBox(width: 4),
+              DropdownButton<double>(
+                value: _fontSize,
+                isDense: true,
+                underline: const SizedBox(),
+                items: const [
+                  DropdownMenuItem(
+                    value: 13.0,
+                    child: Text('13px', style: TextStyle(fontSize: 12)),
+                  ),
+                  DropdownMenuItem(
+                    value: 15.0,
+                    child: Text('15px', style: TextStyle(fontSize: 12)),
+                  ),
+                  DropdownMenuItem(
+                    value: 17.0,
+                    child: Text('17px', style: TextStyle(fontSize: 12)),
+                  ),
+                  DropdownMenuItem(
+                    value: 19.0,
+                    child: Text('19px', style: TextStyle(fontSize: 12)),
                   ),
                 ],
-              ),
-              Row(
-                children: [
-                  const Text('Style:', style: TextStyle(fontSize: 11)),
-                  const SizedBox(width: 4),
-                  DropdownButton<DSWordHighlightStyle>(
-                    value: _highlightStyle,
-                    isDense: true,
-                    underline: const SizedBox(),
-                    items: const [
-                      DropdownMenuItem(
-                        value: DSWordHighlightStyle.dottedUnderline,
-                        child: Text('Dotted', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordHighlightStyle.solidUnderline,
-                        child: Text('Solid', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordHighlightStyle.backgroundHighlight,
-                        child: Text('Highlight', style: TextStyle(fontSize: 12)),
-                      ),
-                      DropdownMenuItem(
-                        value: DSWordHighlightStyle.plain,
-                        child: Text('Plain', style: TextStyle(fontSize: 12)),
-                      ),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _highlightStyle = val);
-                    },
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  const Text('Size:', style: TextStyle(fontSize: 11)),
-                  const SizedBox(width: 4),
-                  DropdownButton<double>(
-                    value: _fontSize,
-                    isDense: true,
-                    underline: const SizedBox(),
-                    items: const [
-                      DropdownMenuItem(value: 13.0, child: Text('13px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 15.0, child: Text('15px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 17.0, child: Text('17px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 19.0, child: Text('19px', style: TextStyle(fontSize: 12))),
-                    ],
-                    onChanged: (val) {
-                      if (val != null) setState(() => _fontSize = val);
-                    },
-                  ),
-                ],
+                onChanged: (val) {
+                  if (val != null) setState(() => _fontSize = val);
+                },
               ),
             ],
           ),
@@ -1463,7 +1410,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 3),
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(12),
@@ -1471,8 +1420,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.search_rounded,
-                            size: 11, color: AppColors.primary),
+                        const Icon(
+                          Icons.search_rounded,
+                          size: 11,
+                          color: AppColors.primary,
+                        ),
                         const SizedBox(width: 3),
                         Text(
                           w,
@@ -1722,12 +1674,17 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                               : AppColors.lightTextSecondary),
                     ),
                     const SizedBox(width: 4),
-                    const Text('Word Lookup Popover', style: TextStyle(fontSize: 12)),
+                    const Text(
+                      'Word Lookup Popover',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ],
                 ),
               ),
               InkWell(
-                onTap: () => setState(() => _markdownShowLineNumbers = !_markdownShowLineNumbers),
+                onTap: () => setState(
+                  () => _markdownShowLineNumbers = !_markdownShowLineNumbers,
+                ),
                 borderRadius: BorderRadius.circular(8),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -1744,7 +1701,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                               : AppColors.lightTextSecondary),
                     ),
                     const SizedBox(width: 4),
-                    const Text('Code Line Numbers', style: TextStyle(fontSize: 12)),
+                    const Text(
+                      'Code Line Numbers',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ],
                 ),
               ),
@@ -1766,7 +1726,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                               : AppColors.lightTextSecondary),
                     ),
                     const SizedBox(width: 4),
-                    const Text('Selectable Text', style: TextStyle(fontSize: 12)),
+                    const Text(
+                      'Selectable Text',
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ],
                 ),
               ),
@@ -1780,10 +1743,22 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     isDense: true,
                     underline: const SizedBox(),
                     items: const [
-                      DropdownMenuItem(value: 13.0, child: Text('13px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 14.5, child: Text('14.5px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 16.0, child: Text('16px', style: TextStyle(fontSize: 12))),
-                      DropdownMenuItem(value: 18.0, child: Text('18px', style: TextStyle(fontSize: 12))),
+                      DropdownMenuItem(
+                        value: 13.0,
+                        child: Text('13px', style: TextStyle(fontSize: 12)),
+                      ),
+                      DropdownMenuItem(
+                        value: 14.5,
+                        child: Text('14.5px', style: TextStyle(fontSize: 12)),
+                      ),
+                      DropdownMenuItem(
+                        value: 16.0,
+                        child: Text('16px', style: TextStyle(fontSize: 12)),
+                      ),
+                      DropdownMenuItem(
+                        value: 18.0,
+                        child: Text('18px', style: TextStyle(fontSize: 12)),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _markdownFontSize = val);
@@ -1866,9 +1841,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 1. Live Google AdMob Banner
-        const AdMobBannerWidget(
-          adSize: AdSize.banner,
-        ),
+        const AdMobBannerWidget(adSize: AdSize.banner),
         const SizedBox(height: 12),
 
         // 2. Google AdMob Formats & Test Actions
@@ -1891,8 +1864,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.monetization_on_rounded,
-                          size: 18, color: AppColors.accentGreenDark),
+                      const Icon(
+                        Icons.monetization_on_rounded,
+                        size: 18,
+                        color: AppColors.accentGreenDark,
+                      ),
                       const SizedBox(width: 6),
                       Text(
                         'Google AdMob Ads (${AdMobService.useTestAds ? "Test Mode" : "Live"})',
@@ -1913,9 +1889,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                       });
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text(AdMobService.useTestAds
-                              ? 'Switched to Google Sample Test Ads (100% fill rate)'
-                              : 'Switched to your Real Production Ad Unit (ca-app-pub-3040613611393529/9398408010)'),
+                          content: Text(
+                            AdMobService.useTestAds
+                                ? 'Switched to Google Sample Test Ads (100% fill rate)'
+                                : 'Switched to your Real Production Ad Unit (ca-app-pub-3040613611393529/9398408010)',
+                          ),
                           duration: const Duration(seconds: 2),
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -1953,7 +1931,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     text: 'Rewarded Video (+5 Credits)',
                     variant: DSButtonVariant.primary,
                     size: DSButtonSize.sm,
-                    leftIcon: const Icon(Icons.video_collection_rounded, size: 14),
+                    leftIcon: const Icon(
+                      Icons.video_collection_rounded,
+                      size: 14,
+                    ),
                     onPressed: () {
                       AdMobService.showRewardedAd(
                         onUserEarnedReward: (reward) {
@@ -1961,7 +1942,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                             SnackBar(
                               content: Text(
                                 '🎉 Earned +${reward.amount} ${reward.type} for watching video ad!',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               backgroundColor: AppColors.success,
                               behavior: SnackBarBehavior.floating,
@@ -1995,7 +1978,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     text: 'App Open Ad',
                     variant: DSButtonVariant.outline,
                     size: DSButtonSize.sm,
-                    leftIcon: const Icon(Icons.open_in_browser_rounded, size: 14),
+                    leftIcon: const Icon(
+                      Icons.open_in_browser_rounded,
+                      size: 14,
+                    ),
                     onPressed: () {
                       AdMobService.showAppOpenAd(
                         onAdClosed: () {
@@ -2022,7 +2008,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                             SnackBar(
                               content: Text(
                                 '🎉 Earned +${reward.amount} ${reward.type} from Rewarded Interstitial!',
-                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                               backgroundColor: AppColors.success,
                               behavior: SnackBarBehavior.floating,
@@ -2053,8 +2041,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         children: [
           Row(
             children: [
-              const Icon(Icons.psychology_rounded,
-                  size: 18, color: AppColors.accentGreenDark),
+              const Icon(
+                Icons.psychology_rounded,
+                size: 18,
+                color: AppColors.accentGreenDark,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Target Word: meticulous (adj.)',
@@ -2067,10 +2058,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               ),
             ],
           ),
-          const DSBadge(
-            label: 'C1 ADVANCED',
-            variant: DSBadgeVariant.success,
-          ),
+          const DSBadge(label: 'C1 ADVANCED', variant: DSBadgeVariant.success),
         ],
       ),
       child: Column(
@@ -2162,16 +2150,21 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               const Spacer(),
               if (_isSentenceChecked)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.successLight,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.verified_rounded,
-                          size: 14, color: AppColors.success),
+                      const Icon(
+                        Icons.verified_rounded,
+                        size: 14,
+                        color: AppColors.success,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         'Score: $_sentenceScore/100',
@@ -2340,7 +2333,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.assignment_outlined, size: 15, color: AppColors.primary),
+                    const Icon(
+                      Icons.assignment_outlined,
+                      size: 15,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -2357,7 +2354,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     ),
                     const SizedBox(width: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
@@ -2530,8 +2530,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 children: [
                   const Row(
                     children: [
-                      Icon(Icons.workspace_premium_rounded,
-                          size: 16, color: AppColors.primary),
+                      Icon(
+                        Icons.workspace_premium_rounded,
+                        size: 16,
+                        color: AppColors.primary,
+                      ),
                       SizedBox(width: 6),
                       Text(
                         'Band 9.0 Official Model Report Answer',
@@ -2579,7 +2582,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 variant: DSButtonVariant.outline,
                 size: DSButtonSize.sm,
                 onPressed: () {
-                  setState(() => _showTask1ModelAnswer = !_showTask1ModelAnswer);
+                  setState(
+                    () => _showTask1ModelAnswer = !_showTask1ModelAnswer,
+                  );
                 },
               ),
             ],
@@ -2592,9 +2597,19 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
   Widget _buildTask1ChartVisualizer(bool isDark) {
     final List<Map<String, dynamic>> countries = [
       {'country': 'Norway', 'start': 64, 'end': 88, 'color': AppColors.primary},
-      {'country': 'Germany', 'start': 17, 'end': 52, 'color': AppColors.secondary},
+      {
+        'country': 'Germany',
+        'start': 17,
+        'end': 52,
+        'color': AppColors.secondary,
+      },
       {'country': 'Spain', 'start': 33, 'end': 48, 'color': AppColors.success},
-      {'country': 'United Kingdom', 'start': 7, 'end': 41, 'color': AppColors.warning},
+      {
+        'country': 'United Kingdom',
+        'start': 7,
+        'end': 41,
+        'color': AppColors.warning,
+      },
     ];
 
     return Container(
@@ -2676,7 +2691,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                             child: Container(
                               color: isDark
                                   ? AppColors.pureWhite.withValues(alpha: 0.1)
-                                  : AppColors.pitchBlack.withValues(alpha: 0.06),
+                                  : AppColors.pitchBlack.withValues(
+                                      alpha: 0.06,
+                                    ),
                             ),
                           ),
                         ],
@@ -2696,7 +2713,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
     final stages = [
       {'step': '1', 'title': 'Intake & Grill', 'desc': 'Screen coarse debris'},
       {'step': '2', 'title': 'Pre-filtration', 'desc': 'Sand beds filtration'},
-      {'step': '3', 'title': 'Reverse Osmosis', 'desc': 'High pressure RO membranes'},
+      {
+        'step': '3',
+        'title': 'Reverse Osmosis',
+        'desc': 'High pressure RO membranes',
+      },
       {'step': '4', 'title': 'Mineralization', 'desc': 'Lime & tap delivery'},
     ];
 
@@ -2839,10 +2860,22 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
 
   Widget _buildWritingLabExample(bool isDark) {
     final List<Map<String, dynamic>> criteria = [
-      {'name': 'Task Achievement', 'score': 'Band 8.5', 'color': AppColors.primary},
+      {
+        'name': 'Task Achievement',
+        'score': 'Band 8.5',
+        'color': AppColors.primary,
+      },
       {'name': 'Coherence', 'score': 'Band 8.0', 'color': AppColors.secondary},
-      {'name': 'Lexical Resource', 'score': 'Band 9.0', 'color': AppColors.success},
-      {'name': 'Grammar Accuracy', 'score': 'Band 8.5', 'color': AppColors.warning},
+      {
+        'name': 'Lexical Resource',
+        'score': 'Band 9.0',
+        'color': AppColors.success,
+      },
+      {
+        'name': 'Grammar Accuracy',
+        'score': 'Band 8.5',
+        'color': AppColors.warning,
+      },
     ];
 
     return DSCard(
@@ -2856,8 +2889,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               Expanded(
                 child: Row(
                   children: [
-                    const Icon(Icons.analytics_rounded,
-                        size: 18, color: AppColors.primary),
+                    const Icon(
+                      Icons.analytics_rounded,
+                      size: 18,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -3045,8 +3081,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         children: [
           Row(
             children: [
-              const Icon(Icons.record_voice_over_rounded,
-                  size: 18, color: AppColors.warning),
+              const Icon(
+                Icons.record_voice_over_rounded,
+                size: 18,
+                color: AppColors.warning,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Phonetics & Stress Analyzer',
@@ -3059,10 +3098,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               ),
             ],
           ),
-          const DSBadge(
-            label: 'IPA ANALYSIS',
-            variant: DSBadgeVariant.warning,
-          ),
+          const DSBadge(label: 'IPA ANALYSIS', variant: DSBadgeVariant.warning),
         ],
       ),
       child: Column(
@@ -3114,8 +3150,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 const SizedBox(height: 4),
                 // Syllable breakdown pill
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isDark
                         ? AppColors.darkSurfaceVariant
@@ -3124,7 +3162,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                   ),
                   child: const Text(
                     'u • BIQ • ui • tous  (Stress on 2nd syllable)',
-                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
               ],
@@ -3162,16 +3203,21 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               if (_hasRecorded) ...[
                 const SizedBox(width: 12),
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.successLight,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.speed_rounded,
-                          size: 16, color: AppColors.success),
+                      const Icon(
+                        Icons.speed_rounded,
+                        size: 16,
+                        color: AppColors.success,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${_speakingMatchScore.toStringAsFixed(0)}% Match',
@@ -3206,8 +3252,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         children: [
           Row(
             children: [
-              const Icon(Icons.spellcheck_rounded,
-                  size: 18, color: AppColors.danger),
+              const Icon(
+                Icons.spellcheck_rounded,
+                size: 18,
+                color: AppColors.danger,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Live Error Detector & Rule',
@@ -3335,9 +3384,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 ? DSButtonVariant.outline
                 : DSButtonVariant.primary,
             size: DSButtonSize.sm,
-            leftIcon: Icon(_isGrammarFixed
-                ? Icons.restart_alt_rounded
-                : Icons.auto_fix_high_rounded),
+            leftIcon: Icon(
+              _isGrammarFixed
+                  ? Icons.restart_alt_rounded
+                  : Icons.auto_fix_high_rounded,
+            ),
             onPressed: () {
               setState(() => _isGrammarFixed = !_isGrammarFixed);
             },
@@ -3359,8 +3410,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
         children: [
           Row(
             children: [
-              const Icon(Icons.ondemand_video_rounded,
-                  size: 18, color: AppColors.secondary),
+              const Icon(
+                Icons.ondemand_video_rounded,
+                size: 18,
+                color: AppColors.secondary,
+              ),
               const SizedBox(width: 6),
               Text(
                 'Synchronized Transcript Player',
@@ -3373,10 +3427,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               ),
             ],
           ),
-          const DSBadge(
-            label: 'YOU-LISTEN',
-            variant: DSBadgeVariant.neutral,
-          ),
+          const DSBadge(label: 'YOU-LISTEN', variant: DSBadgeVariant.neutral),
         ],
       ),
       child: Column(
@@ -3403,22 +3454,28 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                   ),
                   onPressed: () {
                     setState(
-                        () => _isPlayingVideoSnippet = !_isPlayingVideoSnippet);
+                      () => _isPlayingVideoSnippet = !_isPlayingVideoSnippet,
+                    );
                   },
                 ),
                 Positioned(
                   bottom: 8,
                   left: 12,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.pitchBlack.withValues(alpha: 0.54),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
                       '01:24 / 04:50',
-                      style: TextStyle(color: AppColors.pureWhite, fontSize: 10),
+                      style: TextStyle(
+                        color: AppColors.pureWhite,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
                 ),
@@ -3429,7 +3486,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     initialValue: _playbackSpeed,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 6, vertical: 2),
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.pitchBlack.withValues(alpha: 0.54),
                         borderRadius: BorderRadius.circular(4),
@@ -3437,14 +3496,18 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                       child: Text(
                         '${_playbackSpeed}x',
                         style: const TextStyle(
-                            color: AppColors.pureWhite,
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold),
+                          color: AppColors.pureWhite,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
                     itemBuilder: (ctx) => [
                       const PopupMenuItem(value: 0.75, child: Text('0.75x')),
-                      const PopupMenuItem(value: 1.0, child: Text('1.0x (Normal)')),
+                      const PopupMenuItem(
+                        value: 1.0,
+                        child: Text('1.0x (Normal)'),
+                      ),
                       const PopupMenuItem(value: 1.25, child: Text('1.25x')),
                       const PopupMenuItem(value: 1.5, child: Text('1.5x')),
                     ],
@@ -3470,8 +3533,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.subtitles_rounded,
-                        size: 14, color: AppColors.primary),
+                    const Icon(
+                      Icons.subtitles_rounded,
+                      size: 14,
+                      color: AppColors.primary,
+                    ),
                     const SizedBox(width: 4),
                     Text(
                       'Live Interactive Subtitle (Tap words below):',
@@ -3559,9 +3625,15 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               children: [
                 Row(
                   children: [
-                    const DSBadge(label: 'Urban Architecture', variant: DSBadgeVariant.neutral),
+                    const DSBadge(
+                      label: 'Urban Architecture',
+                      variant: DSBadgeVariant.neutral,
+                    ),
                     const SizedBox(width: 8),
-                    const DSBadge(label: 'Passage 2', variant: DSBadgeVariant.primary),
+                    const DSBadge(
+                      label: 'Passage 2',
+                      variant: DSBadgeVariant.primary,
+                    ),
                     const Spacer(),
                     Icon(
                       Icons.schedule_rounded,
@@ -3611,7 +3683,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             children: [
               Row(
                 children: [
-                  const Icon(Icons.quiz_rounded, size: 16, color: AppColors.primary),
+                  const Icon(
+                    Icons.quiz_rounded,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     'Interactive Question Types:',
@@ -3623,7 +3699,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                   ),
                 ],
               ),
-              const DSBadge(label: 'LIVE DEMO', variant: DSBadgeVariant.success),
+              const DSBadge(
+                label: 'LIVE DEMO',
+                variant: DSBadgeVariant.success,
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -3700,7 +3779,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3724,7 +3805,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? (isCorrect
@@ -3762,7 +3846,11 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
               padding: const EdgeInsets.only(top: 6.0),
               child: Text(
                 '✓ Correct! "evapotranspiration—a physiological process whereby vegetation absorbs groundwater..."',
-                style: const TextStyle(fontSize: 12, color: AppColors.success, fontWeight: FontWeight.bold),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: AppColors.success,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
         ],
@@ -3779,14 +3867,20 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Q: Complete the sentence (NO MORE THAN TWO WORDS):',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppColors.warning),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 12,
+              color: AppColors.warning,
+            ),
           ),
           const SizedBox(height: 6),
           const Text(
@@ -3800,8 +3894,12 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
             decoration: InputDecoration(
               hintText: 'Type answer...',
               filled: true,
-              fillColor: isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pureWhite,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              fillColor: isDark
+                  ? AppColors.pureWhite.withValues(alpha: 0.1)
+                  : AppColors.pureWhite,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
               suffixIcon: Icon(
                 isCorrect ? Icons.check_circle_rounded : Icons.info_outline_rounded,
                 color: isCorrect ? AppColors.success : AppColors.warning,
@@ -3830,7 +3928,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3918,7 +4018,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
       decoration: BoxDecoration(
         color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3942,7 +4044,10 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                 },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? (isCorr
@@ -3958,7 +4063,9 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                   ),
                   child: Row(
                     children: [
-                      Expanded(child: Text(h, style: const TextStyle(fontSize: 12.5))),
+                      Expanded(
+                        child: Text(h, style: const TextStyle(fontSize: 12.5)),
+                      ),
                       if (isSelected)
                         Icon(
                           isCorr ? Icons.check_circle_rounded : Icons.cancel_rounded,

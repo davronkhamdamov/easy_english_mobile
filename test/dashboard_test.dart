@@ -1,10 +1,11 @@
+import 'package:easy_english/features/dashboard/domain/entities/daily_quest.dart';
+import 'package:easy_english/features/youtube_listening/presentation/screens/youtube_listening_screen.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easy_english/features/dashboard/data/datasources/dashboard_remote_datasource.dart';
 import 'package:easy_english/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:easy_english/features/dashboard/domain/entities/achievement_motivation.dart';
-import 'package:easy_english/features/dashboard/domain/entities/daily_quest.dart';
 import 'package:easy_english/features/dashboard/domain/entities/learning_path.dart';
 import 'package:easy_english/features/dashboard/presentation/screens/yearly_activity_screen.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/daily_quests_streak_card.dart';
@@ -21,6 +22,11 @@ import 'package:easy_english/features/dashboard/presentation/screens/dashboard_s
 import 'package:easy_english/features/word_bank/presentation/screens/vocabulary_screen.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_topic.dart';
 import 'package:easy_english/design_system/design_system.dart';
+
+class _UnavailableQuestRepository extends DashboardRepositoryImpl {
+  @override
+  Future<DailyQuestData> fetchDailyQuestToday() async => throw Exception('Unavailable');
+}
 
 void main() {
   group('Dashboard Feature Architecture Tests', () {
@@ -62,22 +68,45 @@ void main() {
       expect(result, isTrue);
     });
 
-    test('fetchDailyQuestToday returns valid domain DailyQuestData entity', () async {
-      final result = await repository.fetchDailyQuestToday();
-      expect(result, isA<DailyQuestData>());
-      expect(result.questType, isIn(['reading', 'listening']));
-      expect(result.streakInfo.weeklyBreakdown.length, equals(7));
+    test('fetchDailyQuestToday propagates failure instead of returning a static test', () async {
+      await expectLater(repository.fetchDailyQuestToday(), throwsA(anything));
     });
 
-    test('completeDailyQuest marks quest as completed and advances streak', () async {
-      final result = await repository.completeDailyQuest();
-      expect(result, isA<DailyQuestData>());
-      expect(result.isCompleted, isTrue);
-      expect(result.streakInfo.isActiveToday, isTrue);
+    test('completeDailyQuest propagates failure instead of fabricating completion', () async {
+      await expectLater(repository.completeDailyQuest(), throwsA(anything));
     });
   });
 
   group('Quick Actions Widget Tests', () {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('YouListen navigation opens a page on $platform', (tester) async {
+        await tester.pumpWidget(MaterialApp(
+          theme: ThemeData(platform: platform),
+          home: DashboardScreen(repository: _UnavailableQuestRepository()),
+        ));
+        await tester.pumpAndSettle();
+
+        if (platform == TargetPlatform.iOS) {
+          final bar = tester.widget<IOS26LiquidGlassNavigationBar>(
+            find.byType(IOS26LiquidGlassNavigationBar),
+          );
+          final index = bar.items.indexWhere((item) => item.label == 'YouListen');
+          expect(index, greaterThanOrEqualTo(0));
+          bar.onSelected(index);
+        } else {
+          await tester.tap(find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text('YouListen'),
+          ));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.byType(YoutubeListeningScreen), findsOneWidget);
+        expect(find.byIcon(Icons.arrow_back_ios_new_rounded), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('QuickActionItemTile renders label and icon and handles tap', (
       WidgetTester tester,
     ) async {
@@ -213,7 +242,7 @@ void main() {
         );
 
         expect(find.text('Vocabularies'), findsOneWidget);
-        expect(find.text('Academic Band 8+ Words'), findsOneWidget);
+        expect(find.text('Top 200 Academic Words'), findsOneWidget);
 
         await tester.tap(find.text('Vocabularies'));
         expect(headerTapped, isTrue);
@@ -355,8 +384,9 @@ void main() {
           ),
         );
 
-        // Initially 0 of 1 completed
-        expect(find.text('0 of 1 completed'), findsOneWidget);
+        // Pending state: user has not solved the test yet
+        expect(find.text("Today's Goal"), findsNothing);
+        expect(find.text('0 of 1 completed'), findsNothing);
         expect(find.text('Start'), findsOneWidget);
         expect(find.text('Done'), findsNothing);
 
@@ -376,24 +406,55 @@ void main() {
         );
         await tester.pump();
 
-        expect(find.text('1 of 1 completed'), findsOneWidget);
+        expect(find.text("Today's Goal"), findsNothing);
+        expect(find.text('1 of 1 completed'), findsNothing);
         expect(find.text('Done'), findsOneWidget);
         expect(find.text('Daily quest completed! Streak active for today 🔥'), findsOneWidget);
       },
     );
 
     testWidgets(
-      'DashboardScreen contains DailyQuestsStreakCard on home screen',
+      'DashboardScreen shows retry when daily quest cannot load',
       (WidgetTester tester) async {
         await tester.pumpWidget(
-          const MaterialApp(
-            home: DashboardScreen(),
+          MaterialApp(
+            home: DashboardScreen(repository: _UnavailableQuestRepository()),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(DailyQuestsStreakCard), findsOneWidget);
-        expect(find.text('Daily Quest'), findsOneWidget);
+        expect(find.byType(DailyQuestsStreakCard), findsNothing);
+        expect(find.text('Could not load daily quest.'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'DashboardScreen does not render learning time card',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DashboardScreen(repository: _UnavailableQuestRepository()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(StudyTimeProgressCardWidget), findsNothing);
+        expect(find.text('Learning time • this week'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'DashboardScreen does not render quick actions card',
+      (WidgetTester tester) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: DashboardScreen(repository: _UnavailableQuestRepository()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(QuickActionsGridWidget), findsNothing);
+        expect(find.text('Quick actions'), findsNothing);
       },
     );
 
@@ -589,7 +650,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(platform: TargetPlatform.iOS),
-            home: const DashboardScreen(),
+            home: DashboardScreen(repository: _UnavailableQuestRepository()),
           ),
         );
         await tester.pumpAndSettle();
@@ -605,7 +666,7 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             theme: ThemeData(platform: TargetPlatform.android),
-            home: const DashboardScreen(),
+            home: DashboardScreen(repository: _UnavailableQuestRepository()),
           ),
         );
         await tester.pumpAndSettle();
@@ -614,12 +675,12 @@ void main() {
         expect(find.byType(IOS26LiquidGlassNavigationBar), findsNothing);
         expect(find.text('Home'), findsOneWidget);
         expect(find.text('Practice'), findsOneWidget);
-        expect(find.text('Vocabulary'), findsOneWidget);
+        expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vocabulary')), findsOneWidget);
         expect(find.text('Text Lab'), findsOneWidget);
         expect(find.text('Profile'), findsOneWidget);
 
         // Tap Vocabulary tab next to Practice
-        await tester.tap(find.text('Vocabulary'));
+        await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vocabulary')));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
         expect(find.byType(VocabularyScreen), findsOneWidget);

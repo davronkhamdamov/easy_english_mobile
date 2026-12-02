@@ -52,6 +52,7 @@ class FakeVocabularyRepository implements WordBankRepository {
   Future<FlashcardItem> submitReview({
     required String id,
     required ReviewRating rating,
+    int timeSpentSeconds = 0,
   }) async {
     return items.firstWhere((e) => e.id == id);
   }

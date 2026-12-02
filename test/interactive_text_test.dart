@@ -560,5 +560,5 @@ class _MockWordBankRepo implements WordBankRepository {
   Future<List<FlashcardItem>> getDueFlashcards() async => items;
 
   @override
-  Future<FlashcardItem> submitReview({required String id, required ReviewRating rating}) async => items.first;
+  Future<FlashcardItem> submitReview({required String id, required ReviewRating rating, int timeSpentSeconds = 0}) async => items.first;
 }

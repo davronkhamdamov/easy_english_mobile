@@ -58,12 +58,15 @@ class SpeakingState {
     bool clearError = false,
     bool clearAudio = false,
     bool clearEvaluation = false,
+    bool clearCurrentPrompt = false,
   }) {
     return SpeakingState(
       isLoading: isLoading ?? this.isLoading,
       selectedPart: selectedPart ?? this.selectedPart,
       prompts: prompts ?? this.prompts,
-      currentPrompt: currentPrompt ?? this.currentPrompt,
+      currentPrompt: clearCurrentPrompt
+          ? null
+          : (currentPrompt ?? this.currentPrompt),
       practiceState: practiceState ?? this.practiceState,
       recordingDuration: recordingDuration ?? this.recordingDuration,
       prepDuration: prepDuration ?? this.prepDuration,

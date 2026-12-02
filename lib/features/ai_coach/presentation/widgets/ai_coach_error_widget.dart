@@ -27,7 +27,9 @@ class AiCoachErrorWidget extends StatelessWidget {
                 color: theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
+                  color: theme.colorScheme.outline.withValues(
+                    alpha: isDark ? 0.2 : 0.15,
+                  ),
                 ),
               ),
               child: Icon(
@@ -49,7 +51,7 @@ class AiCoachErrorWidget extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               errorMessage.isEmpty
-                  ? 'The backend server is currently unreachable. Please check your connection and try again.'
+                  ? 'Could not load your recommendations. Check your connection and try again.'
                   : errorMessage,
               textAlign: TextAlign.center,
               style: TextStyle(

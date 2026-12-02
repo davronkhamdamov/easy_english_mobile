@@ -17,9 +17,13 @@ class AdMobService {
     try {
       await MobileAds.instance.initialize();
       _isInitialized = true;
-      debugPrint('AdMobService: Google Mobile Ads SDK initialized successfully.');
+      debugPrint(
+        'AdMobService: Google Mobile Ads SDK initialized successfully.',
+      );
     } catch (e) {
-      debugPrint('AdMobService init warning (expected on web/desktop/unsupported platforms): $e');
+      debugPrint(
+        'AdMobService init warning (expected on web/desktop/unsupported platforms): $e',
+      );
     }
   }
 
@@ -45,7 +49,9 @@ class AdMobService {
     if (Platform.isAndroid) {
       return useTestAds ? testAndroidBannerId : productionAndroidBannerId;
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/2934735716';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/2934735716'
+          : const String.fromEnvironment('ADMOB_IOS_BANNER_ID');
     }
     return '';
   }
@@ -54,9 +60,13 @@ class AdMobService {
   static String get interstitialAdUnitId {
     if (kIsWeb) return '';
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/1033173712';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/1033173712'
+          : const String.fromEnvironment('ADMOB_ANDROID_INTERSTITIAL_ID');
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/4411468910';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/4411468910'
+          : const String.fromEnvironment('ADMOB_IOS_INTERSTITIAL_ID');
     }
     return '';
   }
@@ -65,9 +75,13 @@ class AdMobService {
   static String get rewardedAdUnitId {
     if (kIsWeb) return '';
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/5224354917';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/5224354917'
+          : const String.fromEnvironment('ADMOB_ANDROID_REWARDED_ID');
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/1712485313';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/1712485313'
+          : const String.fromEnvironment('ADMOB_IOS_REWARDED_ID');
     }
     return '';
   }
@@ -76,9 +90,13 @@ class AdMobService {
   static String get appOpenAdUnitId {
     if (kIsWeb) return '';
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/9257395921';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/9257395921'
+          : const String.fromEnvironment('ADMOB_ANDROID_APP_OPEN_ID');
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/5575463023';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/5575463023'
+          : const String.fromEnvironment('ADMOB_IOS_APP_OPEN_ID');
     }
     return '';
   }
@@ -87,9 +105,15 @@ class AdMobService {
   static String get rewardedInterstitialAdUnitId {
     if (kIsWeb) return '';
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/5354046379';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/5354046379'
+          : const String.fromEnvironment(
+              'ADMOB_ANDROID_REWARDED_INTERSTITIAL_ID',
+            );
     } else if (Platform.isIOS) {
-      return 'ca-app-pub-3940256099942544/6978759866';
+      return useTestAds
+          ? 'ca-app-pub-3940256099942544/6978759866'
+          : const String.fromEnvironment('ADMOB_IOS_REWARDED_INTERSTITIAL_ID');
     }
     return '';
   }
@@ -103,6 +127,7 @@ class AdMobService {
 
   /// Preloads an interstitial ad to be shown later without delay.
   static void loadInterstitialAd() {
+    if (interstitialAdUnitId.isEmpty) return;
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_interstitialAd != null || _isInterstitialLoading) return;
 
@@ -176,6 +201,7 @@ class AdMobService {
 
   /// Preloads a rewarded video ad.
   static void loadRewardedAd() {
+    if (rewardedAdUnitId.isEmpty) return;
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_rewardedAd != null || _isRewardedLoading) return;
 
@@ -232,7 +258,9 @@ class AdMobService {
 
     _rewardedAd!.show(
       onUserEarnedReward: (ad, reward) {
-        debugPrint('AdMobService: User earned reward: ${reward.amount} ${reward.type}');
+        debugPrint(
+          'AdMobService: User earned reward: ${reward.amount} ${reward.type}',
+        );
         onUserEarnedReward(reward);
       },
     );
@@ -247,16 +275,18 @@ class AdMobService {
 
   /// Preloads a rewarded interstitial ad.
   static void loadRewardedInterstitialAd() {
+    if (rewardedInterstitialAdUnitId.isEmpty) return;
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
-    if (_rewardedInterstitialAd != null || _isRewardedInterstitialLoading) return;
+    if (_rewardedInterstitialAd != null || _isRewardedInterstitialLoading) {
+      return;
+    }
 
     _isRewardedInterstitialLoading = true;
     try {
       RewardedInterstitialAd.load(
         adUnitId: rewardedInterstitialAdUnitId,
         request: const AdRequest(),
-        rewardedInterstitialAdLoadCallback:
-            RewardedInterstitialAdLoadCallback(
+        rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
           onAdLoaded: (ad) {
             _rewardedInterstitialAd = ad;
             _isRewardedInterstitialLoading = false;
@@ -265,7 +295,9 @@ class AdMobService {
           onAdFailedToLoad: (error) {
             _rewardedInterstitialAd = null;
             _isRewardedInterstitialLoading = false;
-            debugPrint('AdMobService: Rewarded Interstitial Ad failed to load: $error');
+            debugPrint(
+              'AdMobService: Rewarded Interstitial Ad failed to load: $error',
+            );
           },
         ),
       );
@@ -290,27 +322,29 @@ class AdMobService {
     try {
       _rewardedInterstitialAd!.fullScreenContentCallback =
           FullScreenContentCallback(
-        onAdDismissedFullScreenContent: (ad) {
-          try {
-            ad.dispose();
-          } catch (_) {}
-          _rewardedInterstitialAd = null;
-          loadRewardedInterstitialAd();
-          onAdClosed?.call();
-        },
-        onAdFailedToShowFullScreenContent: (ad, error) {
-          try {
-            ad.dispose();
-          } catch (_) {}
-          _rewardedInterstitialAd = null;
-          loadRewardedInterstitialAd();
-          onAdClosed?.call();
-        },
-      );
+            onAdDismissedFullScreenContent: (ad) {
+              try {
+                ad.dispose();
+              } catch (_) {}
+              _rewardedInterstitialAd = null;
+              loadRewardedInterstitialAd();
+              onAdClosed?.call();
+            },
+            onAdFailedToShowFullScreenContent: (ad, error) {
+              try {
+                ad.dispose();
+              } catch (_) {}
+              _rewardedInterstitialAd = null;
+              loadRewardedInterstitialAd();
+              onAdClosed?.call();
+            },
+          );
 
       _rewardedInterstitialAd!.show(
         onUserEarnedReward: (ad, reward) {
-          debugPrint('AdMobService: User earned reward: ${reward.amount} ${reward.type}');
+          debugPrint(
+            'AdMobService: User earned reward: ${reward.amount} ${reward.type}',
+          );
           onUserEarnedReward(reward);
         },
       );
@@ -330,6 +364,7 @@ class AdMobService {
 
   /// Preloads an App Open ad.
   static void loadAppOpenAd() {
+    if (appOpenAdUnitId.isEmpty) return;
     if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_appOpenAd != null || _isAppOpenLoading) return;
 
@@ -466,7 +501,9 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
       );
 
       _bannerAd?.load().catchError((e) {
-        debugPrint('AdMobBannerWidget load error (needs full app restart for new native plugin): $e');
+        debugPrint(
+          'AdMobBannerWidget load error (needs full app restart for new native plugin): $e',
+        );
         if (mounted) {
           setState(() {
             _isAdLoaded = false;
@@ -495,8 +532,8 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isAdFailed && widget.fallbackWidget != null) {
-      return widget.fallbackWidget!;
+    if (_isAdFailed || !_isAdLoaded) {
+      return widget.fallbackWidget ?? const SizedBox.shrink();
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -522,21 +559,13 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
                   ),
                 ),
                 child: const Text(
-                  'AD • GOOGLE ADMOB',
+                  'Advertisement',
                   style: TextStyle(
                     fontSize: 9,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.5,
                     color: AppColors.warning,
                   ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                'Monetized Placement',
-                style: TextStyle(
-                  fontSize: 10,
-                  color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted,
                 ),
               ),
             ],
@@ -595,7 +624,7 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Loading Google Ad...',
+                      'Loading advertisement…',
                       style: TextStyle(
                         fontSize: 11,
                         color: isDark

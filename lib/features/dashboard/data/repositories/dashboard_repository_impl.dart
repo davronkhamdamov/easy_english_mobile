@@ -1,5 +1,6 @@
 import '../../domain/entities/achievement_motivation.dart';
 import '../../domain/entities/daily_quest.dart';
+import '../../domain/entities/dashboard_stats.dart';
 import '../../domain/entities/learning_path.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 import '../datasources/dashboard_remote_datasource.dart';
@@ -9,6 +10,10 @@ class DashboardRepositoryImpl implements DashboardRepository {
 
   DashboardRepositoryImpl({DashboardRemoteDataSource? remoteDataSource})
     : _remoteDataSource = remoteDataSource ?? DashboardRemoteDataSourceImpl();
+
+  @override
+  Future<DashboardStats> fetchDashboardStats() =>
+      _remoteDataSource.fetchDashboardStats();
 
   @override
   Future<LearningPathResponse> getLearningPathToday() async {

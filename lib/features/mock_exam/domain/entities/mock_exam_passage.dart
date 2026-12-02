@@ -19,8 +19,18 @@ class MockExamPassage {
   factory MockExamPassage.fromJson(Map<String, dynamic> json) {
     return MockExamPassage(
       id: json['id'] as String? ?? 'passage_1',
-      title: json['title'] as String? ?? 'Passage Title',
-      content: json['content'] as String? ?? '',
+      title:
+          json['title'] as String? ??
+          json['passage_title'] as String? ??
+          json['name'] as String? ??
+          'Passage Title',
+      content:
+          json['content'] as String? ??
+          json['passage_text'] as String? ??
+          json['passageText'] as String? ??
+          json['text'] as String? ??
+          json['body'] as String? ??
+          '',
       sectionNumber:
           (json['section_number'] ?? json['sectionNumber'] ?? 1) as int,
       questions:

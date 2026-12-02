@@ -2,6 +2,7 @@ import '../../../../core/network/api_client.dart';
 import '../../domain/entities/exam_enums.dart';
 import '../../domain/entities/mock_exam_paper.dart';
 import '../../domain/entities/mock_exam_result.dart';
+import '../../domain/entities/mock_exam_section.dart';
 import '../../domain/repositories/mock_exam_repository.dart';
 import '../datasources/mock_exam_remote_datasource.dart';
 
@@ -26,6 +27,20 @@ class MockExamRepositoryImpl implements MockExamRepository {
   Future<MockExamPaper> getExamPaperById(String paperId) async {
     final remoteModel = await remoteDatasource.getExamPaperById(paperId);
     return remoteModel.toEntity();
+  }
+
+  @override
+  Future<MockExamSection> getExamSkillSection({
+    required String paperId,
+    required String skill,
+    required ExamType examType,
+  }) async {
+    final model = await remoteDatasource.getExamSkillSection(
+      paperId: paperId,
+      skill: skill,
+      examType: examType,
+    );
+    return model.toEntity();
   }
 
   @override

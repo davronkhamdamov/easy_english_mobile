@@ -224,11 +224,7 @@ class _DailyQuestsStreakCardState extends State<DailyQuestsStreakCard> {
 
               // Weekly Streak Bubbles (Mon - Sun)
               _buildWeeklyStreakTracker(theme, isDark),
-              const SizedBox(height: 18),
-
-              // Quest Progress Bar & Header
-              _buildQuestsProgressHeader(theme, textPrimaryColor, textSecondaryColor),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
 
               // Single Dedicated Quest Tile for Today (Either Reading OR Listening)
               _buildQuestTile(context, quest, theme, isDark, textPrimaryColor, textSecondaryColor),
@@ -448,55 +444,6 @@ class _DailyQuestsStreakCardState extends State<DailyQuestsStreakCard> {
                 : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
             fontSize: 10,
             fontWeight: isToday ? FontWeight.bold : FontWeight.w500,
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// Progress header showing "Today's Quest" • "0 of 1 completed" / "1 of 1 completed"
-  Widget _buildQuestsProgressHeader(
-    ThemeData theme,
-    Color textPrimaryColor,
-    Color textSecondaryColor,
-  ) {
-    final completedCount = widget.isCompleted ? 1 : 0;
-    final progress = widget.isCompleted ? 1.0 : 0.0;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Today\'s Goal',
-              style: TextStyle(
-                color: textPrimaryColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            Text(
-              '$completedCount of 1 completed',
-              style: TextStyle(
-                color: textSecondaryColor,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: progress,
-            minHeight: 6,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            valueColor: AlwaysStoppedAnimation<Color>(
-              widget.isCompleted ? AppColors.accentGreen : AppColors.accentOrange,
-            ),
           ),
         ),
       ],

@@ -4,6 +4,19 @@ import '../../../grammar/domain/usecases/evaluate_grammar.dart';
 
 /// State management provider for Sentence Builder feature.
 class SentenceBuilderProvider extends ChangeNotifier {
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
   final EvaluateGrammar _evaluateGrammar;
   final String targetWord;
   final String promptInstructions;
@@ -29,7 +42,7 @@ class SentenceBuilderProvider extends ChangeNotifier {
   /// Submits sentence for AI grammar and vocabulary evaluation.
   Future<GrammarEvaluation?> submitSentence(String sentence) async {
     final text = sentence.trim();
-    if (text.isEmpty) return null;
+    if (_disposed || _isEvaluating || text.isEmpty) return null;
 
     _isEvaluating = true;
     _errorMessage = null;
@@ -42,13 +55,15 @@ class SentenceBuilderProvider extends ChangeNotifier {
         targetWord: targetWord,
       );
 
+      if (_disposed) return null;
       _isEvaluating = false;
       _evaluation = result;
       notifyListeners();
       return result;
     } catch (e) {
+      if (_disposed) return null;
       _isEvaluating = false;
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = 'Unable to check your sentence. Please try again.';
       notifyListeners();
       return null;
     }

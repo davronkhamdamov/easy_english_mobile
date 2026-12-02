@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'package:flutter/services.dart' show rootBundle;
+import 'dart:math';
 import '../../../../core/network/api_client.dart';
+import 'word_bank_local_datasource.dart';
 import '../models/flashcard_item_model.dart';
 
 abstract class WordBankRemoteDataSource {
@@ -16,75 +17,108 @@ abstract class WordBankRemoteDataSource {
 
 class WordBankRemoteDataSourceImpl implements WordBankRemoteDataSource {
   final ApiClient _apiClient;
+  final WordBankLocalDataSource? _localDataSource;
+  final Map<String, String> _reviewKeys = {};
+  final WordBankLocalDataSource Function(String) _cacheFactory;
 
-  WordBankRemoteDataSourceImpl({ApiClient? apiClient})
-      : _apiClient = apiClient ?? ApiClient();
+  WordBankRemoteDataSourceImpl({
+    ApiClient? apiClient,
+    WordBankLocalDataSource? localDataSource,
+    WordBankLocalDataSource Function(String)? cacheFactory,
+  }) : _apiClient = apiClient ?? ApiClient(),
+       _localDataSource = localDataSource,
+       _cacheFactory =
+           cacheFactory ?? ((id) => WordBankLocalDataSource(accountId: id));
+
+  Future<WordBankLocalDataSource?> _cache() async {
+    if (_localDataSource != null) return _localDataSource;
+    try {
+      final userId = await _apiClient.getUserId();
+      if (userId != null && userId.isNotEmpty) {
+        return _cacheFactory('${ApiClient.baseUrl}:$userId');
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<List<FlashcardItemModel>> _fetchPages(String path) async {
+    final items = <FlashcardItemModel>[];
+    final visited = <String>{};
+    String? next = path;
+    while (next != null) {
+      if (!visited.add(next)) throw Exception('Invalid word bank pagination');
+      final response = await _apiClient.get(next);
+      if (response.statusCode != 200) {
+        throw Exception('Could not load word bank (${response.statusCode})');
+      }
+      final decoded = jsonDecode(response.body);
+      final rows = _extractList(decoded, const [
+        'results',
+        'due_cards',
+        'data',
+        'items',
+        'wordbank',
+        'flashcards',
+        'words',
+      ]);
+      items.addAll(
+        rows.whereType<Map>().map(
+          (row) => FlashcardItemModel.fromJson(Map<String, dynamic>.from(row)),
+        ),
+      );
+      final link = decoded is Map ? decoded['next'] : null;
+      if (link is String && link.isNotEmpty) {
+        final uri = Uri.parse(link);
+        // Pagination may point to the internal Django host behind the gateway.
+        next = '${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}';
+        if (!next.startsWith('/api/v1/wordbank/')) {
+          throw Exception('Invalid word bank pagination path');
+        }
+      } else {
+        next = null;
+      }
+    }
+    return items;
+  }
 
   @override
   Future<List<FlashcardItemModel>> fetchWordBankItems() async {
+    final cache = await _cache();
     try {
-      final response = await _apiClient.get('/api/v1/wordbank/');
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        final List<dynamic> jsonList = _extractList(
-          decoded,
-          const ['results', 'data', 'items', 'wordbank', 'flashcards', 'words'],
-        );
-        if (jsonList.isNotEmpty) {
-          return jsonList
-              .whereType<Map>()
-              .map((json) => FlashcardItemModel.fromJson(Map<String, dynamic>.from(json)))
-              .toList();
-        }
-      }
+      final items = await _fetchPages('/api/v1/wordbank/');
+      try {
+        await cache?.replaceItems(items);
+      } catch (_) {}
+      return items;
     } catch (_) {
-      // Remote API call failed, fallback below
+      // Only personal cached data is eligible for offline fallback.
+      if (cache != null) {
+        try {
+          final cached = await cache.getItems();
+          if (cached.isNotEmpty ||
+              await cache.isFresh(maxAge: const Duration(days: 36500))) {
+            return cached;
+          }
+        } catch (_) {}
+      }
+      rethrow;
     }
-
-    final bundled = await _loadBundledVocabulary();
-    if (bundled.isNotEmpty) {
-      return bundled;
-    }
-    throw Exception('Failed to fetch word bank items');
   }
 
   @override
   Future<List<FlashcardItemModel>> fetchDueFlashcards() async {
     try {
-      final response = await _apiClient.get('/api/v1/wordbank/due/');
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(response.body);
-        final List<dynamic> jsonList = _extractList(
-          decoded,
-          const ['due_cards', 'results', 'data', 'items', 'flashcards', 'words'],
-        );
-        if (jsonList.isNotEmpty) {
-          return jsonList
-              .whereType<Map>()
-              .map((json) => FlashcardItemModel.fromJson(Map<String, dynamic>.from(json)))
-              .toList();
-        }
-      }
+      return await _fetchPages('/api/v1/wordbank/due/');
     } catch (_) {
-      // Remote API call failed, fallback below
+      final items = await fetchWordBankItems();
+      final now = DateTime.now();
+      return items
+          .where(
+            (item) =>
+                item.nextReviewAt != null && !item.nextReviewAt!.isAfter(now),
+          )
+          .toList();
     }
-
-    final all = await fetchWordBankItems();
-    return all.take(5).toList();
-  }
-
-  Future<List<FlashcardItemModel>> _loadBundledVocabulary() async {
-    try {
-      final raw = await rootBundle.loadString('assets/data/vocabulary_bank.json');
-      final decoded = jsonDecode(raw);
-      if (decoded is Map && decoded['words'] is List) {
-        return (decoded['words'] as List)
-            .whereType<Map>()
-            .map((json) => FlashcardItemModel.fromJson(Map<String, dynamic>.from(json)))
-            .toList();
-      }
-    } catch (_) {}
-    return const [];
   }
 
   @override
@@ -92,14 +126,34 @@ class WordBankRemoteDataSourceImpl implements WordBankRemoteDataSource {
     String id,
     Map<String, dynamic> reviewData,
   ) async {
+    final cache = await _cache();
+    final fingerprint = '$id:${jsonEncode(reviewData)}';
+    final key = _reviewKeys.putIfAbsent(
+      fingerprint,
+      () => List.generate(
+        32,
+        (_) => Random.secure().nextInt(16).toRadixString(16),
+      ).join(),
+    );
     final response = await _apiClient.post(
       '/api/v1/wordbank/$id/review/',
       reviewData,
+      idempotencyKey: key,
     );
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(response.body);
-      final map = _extractMap(decoded, const ['data', 'result', 'item', 'flashcard']);
-      return FlashcardItemModel.fromJson(map);
+      final map = _extractMap(decoded, const [
+        'data',
+        'result',
+        'item',
+        'flashcard',
+      ]);
+      final item = FlashcardItemModel.fromJson(map);
+      try {
+        await cache?.upsertItem(item);
+      } catch (_) {}
+      _reviewKeys.remove(fingerprint);
+      return item;
     }
     throw Exception(
       'Failed to submit review rating (Status: ${response.statusCode})',
@@ -108,22 +162,33 @@ class WordBankRemoteDataSourceImpl implements WordBankRemoteDataSource {
 
   @override
   Future<FlashcardItemModel> addWord(FlashcardItemModel model) async {
-    final response = await _apiClient.post(
-      '/api/v1/wordbank/',
-      model.toJson(),
-    );
+    final cache = await _cache();
+    final response = await _apiClient.post('/api/v1/wordbank/', model.toJson());
     if (response.statusCode == 201 || response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
-      final map = _extractMap(decoded, const ['data', 'result', 'item', 'flashcard']);
-      return FlashcardItemModel.fromJson(map);
+      final map = _extractMap(decoded, const [
+        'data',
+        'result',
+        'item',
+        'flashcard',
+      ]);
+      final item = FlashcardItemModel.fromJson(map);
+      try {
+        await cache?.upsertItem(item);
+      } catch (_) {}
+      return item;
     }
     throw Exception('Failed to add word (Status: ${response.statusCode})');
   }
 
   @override
   Future<bool> deleteWord(String id) async {
+    final cache = await _cache();
     final response = await _apiClient.delete('/api/v1/wordbank/$id/');
     if (response.statusCode == 200 || response.statusCode == 204) {
+      try {
+        await cache?.deleteItem(id);
+      } catch (_) {}
       return true;
     }
     throw Exception('Failed to delete word (Status: ${response.statusCode})');
@@ -148,7 +213,10 @@ class WordBankRemoteDataSourceImpl implements WordBankRemoteDataSource {
     return const [];
   }
 
-  Map<String, dynamic> _extractMap(dynamic decoded, List<String> preferredKeys) {
+  Map<String, dynamic> _extractMap(
+    dynamic decoded,
+    List<String> preferredKeys,
+  ) {
     if (decoded is Map) {
       for (final key in preferredKeys) {
         if (decoded[key] is Map) {

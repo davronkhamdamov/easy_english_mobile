@@ -7,14 +7,18 @@ import 'package:easy_english/features/dashboard/presentation/widgets/quick_actio
 
 void main() {
   group('AppColorPalette Unit Tests', () {
-    test('Obsidian OLED is the dedicated minimal & monochromatic palette', () {
-      expect(AppColorPalette.allPalettes.length, 1);
+    test('Obsidian OLED remains the default with two colorful alternatives', () {
+      expect(AppColorPalette.allPalettes.length, 3);
       expect(AppColorPalette.allPalettes.first.id, 'obsidian');
       expect(AppColorPalette.defaultPalette.id, 'obsidian');
+      expect(AppColorPalette.ocean.name, 'Ocean Blue');
+      expect(AppColorPalette.sunset.name, 'Sunset Coral');
     });
 
     test('AppColorPalette.fromId resolves correctly and falls back to obsidian', () {
       expect(AppColorPalette.fromId('obsidian').id, 'obsidian');
+      expect(AppColorPalette.fromId('ocean').id, 'ocean');
+      expect(AppColorPalette.fromId('sunset').id, 'sunset');
       expect(AppColorPalette.fromId('unknown_id').id, 'obsidian');
       expect(AppColorPalette.fromId(null).id, 'obsidian');
       expect(AppColorPalette.fromId('').id, 'obsidian');
@@ -68,7 +72,7 @@ void main() {
   });
 
   group('ColorPaletteSelectorSheet Widget Tests', () {
-    testWidgets('Renders Obsidian OLED palette option and header', (WidgetTester tester) async {
+    testWidgets('Renders all palette options and header', (WidgetTester tester) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
@@ -97,6 +101,8 @@ void main() {
       // Check Obsidian OLED palette tile
       expect(find.text('Obsidian OLED'), findsOneWidget);
       expect(find.text('OLED Black'), findsOneWidget);
+      expect(find.text('Ocean Blue'), findsOneWidget);
+      expect(find.text('Sunset Coral'), findsOneWidget);
     });
 
     testWidgets('Tapping Obsidian OLED palette keeps it selected', (WidgetTester tester) async {

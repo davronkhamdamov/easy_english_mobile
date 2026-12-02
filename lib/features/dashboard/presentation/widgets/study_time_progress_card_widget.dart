@@ -76,7 +76,7 @@ class _StudyTimeProgressCardWidgetState
   }
 
   List<LearningTimeSegment> _getEffectiveSegments() {
-    if (widget.segments != null && widget.segments!.isNotEmpty) {
+    if (widget.segments != null) {
       return widget.segments!;
     }
     final effectiveListening = widget.listeningTime ?? widget.practiceTime;

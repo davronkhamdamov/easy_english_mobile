@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -44,19 +45,26 @@ class ApiClient {
   /// Current Mac local IP: 172.20.10.4
   /// Supports dynamic injection via: flutter run --dart-define=API_URL=http://$(ipconfig getifaddr en0):8080
   static const String defaultLocalUrl = 'http://172.20.10.4:8080';
-  static const String defaultProdUrl = 'https://easy-english.uz';
+  static const String defaultProdUrl = 'https://api.easy-english.uz';
 
   static String baseUrl = const String.fromEnvironment(
     'API_URL',
-    defaultValue: defaultLocalUrl,
+    defaultValue: defaultProdUrl,
   );
 
   static void setBaseUrl(String newUrl) {
     baseUrl = newUrl;
   }
 
+  String _buildUrl(String targetBaseUrl, String path) {
+    final normalizedBase = targetBaseUrl.replaceFirst(RegExp(r'/+$'), '');
+    final normalizedPath = path.replaceFirst(RegExp(r'^/+'), '');
+    return '$normalizedBase/$normalizedPath';
+  }
+
   /// Global navigator key for contextual navigation and showing alert snackbars
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   /// Global callback invoked whenever an auth failure (401 or auth 403) occurs and session cannot be refreshed
   static void Function({String message})? onAuthExpiredCallback;
@@ -115,7 +123,9 @@ class ApiClient {
   }
 
   Future<void> clearTokens() async {
-    await _storage.deleteAll();
+    for (final key in ['access_token', 'refresh_token', 'user_id']) {
+      await _storage.delete(key: key);
+    }
   }
 
   Future<Map<String, String>> _headers(String path) async {
@@ -134,41 +144,63 @@ class ApiClient {
     return headers;
   }
 
-  Future<http.Response> get(String path) async {
-    final fullUrl = '$baseUrl$path';
-    final headers = await _headers(path);
-    final response = await http.get(Uri.parse(fullUrl), headers: headers);
-    return _handleResponse(response, () => get(path));
+  static const requestTimeout = Duration(seconds: 30);
+  static const uploadTimeout = Duration(minutes: 2);
+  static Future<bool>? _refreshInFlight;
+
+  Future<http.Response> get(String path) => _request('GET', path);
+
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) => _request(
+    'POST',
+    path,
+    body: body,
+    idempotencyKey: idempotencyKey ?? _newIdempotencyKey(),
+  );
+
+  Future<http.Response> _request(
+    String method,
+    String path, {
+    Map<String, dynamic>? body,
+    String? idempotencyKey,
+  }) async {
+    Future<http.Response> send() async {
+      final request = http.Request(method, Uri.parse(_buildUrl(baseUrl, path)));
+      request.headers.addAll(await _headers(path));
+      if (idempotencyKey != null) {
+        request.headers['Idempotency-Key'] = idempotencyKey;
+      }
+      if (body != null) request.body = jsonEncode(body);
+      final client = http.Client();
+      try {
+        return await (() async {
+          final response = await client.send(request);
+          return http.Response.fromStream(response);
+        })().timeout(requestTimeout);
+      } finally {
+        client.close();
+      }
+    }
+
+    return _handleResponse(await send(), send);
   }
 
-  Future<http.Response> post(String path, Map<String, dynamic> body) async {
-    final fullUrl = '$baseUrl$path';
-    final headers = await _headers(path);
-    final response = await http.post(
-      Uri.parse(fullUrl),
-      headers: headers,
-      body: jsonEncode(body),
-    );
-    return _handleResponse(response, () => post(path, body));
+  String _newIdempotencyKey() {
+    final random = Random.secure();
+    const digits = '0123456789abcdef';
+    return List.generate(
+      32,
+      (_) => digits[random.nextInt(digits.length)],
+    ).join();
   }
 
-  Future<http.Response> put(String path, Map<String, dynamic> body) async {
-    final fullUrl = '$baseUrl$path';
-    final headers = await _headers(path);
-    final response = await http.put(
-      Uri.parse(fullUrl),
-      headers: headers,
-      body: jsonEncode(body),
-    );
-    return _handleResponse(response, () => put(path, body));
-  }
+  Future<http.Response> put(String path, Map<String, dynamic> body) =>
+      _request('PUT', path, body: body);
 
-  Future<http.Response> delete(String path) async {
-    final fullUrl = '$baseUrl$path';
-    final headers = await _headers(path);
-    final response = await http.delete(Uri.parse(fullUrl), headers: headers);
-    return _handleResponse(response, () => delete(path));
-  }
+  Future<http.Response> delete(String path) => _request('DELETE', path);
 
   Future<http.Response> postMultipart(
     String path, {
@@ -192,48 +224,47 @@ class ApiClient {
     String? filePath,
     String fileField = 'file',
   }) async {
-    final fullUrl = '$targetBaseUrl$path';
-    final token = await getAccessToken();
-    final request = http.MultipartRequest('POST', Uri.parse(fullUrl));
-
-    if (token != null && token.isNotEmpty) {
-      request.headers['Authorization'] = 'Bearer $token';
+    final requestKey = _newIdempotencyKey();
+    Future<http.Response> send() async {
+      final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(_buildUrl(targetBaseUrl, path)),
+      );
+      request.headers.addAll(await _headers(path));
+      request.headers.remove('Content-Type');
+      request.headers['Idempotency-Key'] = requestKey;
+      if (fields != null) request.fields.addAll(fields);
+      if (filePath != null && filePath.isNotEmpty) {
+        request.files.add(
+          await http.MultipartFile.fromPath(fileField, filePath),
+        );
+      }
+      final client = http.Client();
+      try {
+        return await (() async {
+          final response = await client.send(request);
+          return http.Response.fromStream(response);
+        })().timeout(uploadTimeout);
+      } finally {
+        client.close();
+      }
     }
 
-    if (fields != null) {
-      request.fields.addAll(fields);
-    }
-
-    if (filePath != null && filePath.isNotEmpty) {
-      request.files.add(await http.MultipartFile.fromPath(fileField, filePath));
-    }
-
-    final streamedResponse = await request.send();
-    final response = await http.Response.fromStream(streamedResponse);
-
-    return _handleResponse(
-      response,
-      () => postMultipartWithBaseUrl(
-        targetBaseUrl,
-        path,
-        fields: fields,
-        filePath: filePath,
-        fileField: fileField,
-      ),
-    );
+    return _handleResponse(await send(), send);
   }
 
   Future<http.Response> _handleResponse(
     http.Response response,
-    Future<http.Response> Function() retry,
-  ) async {
+    Future<http.Response> Function() retry, {
+    bool allowRefresh = true,
+  }) async {
     if (response.statusCode == 401) {
       for (final middleware in middlewares) {
         middleware.onUnauthorized(response);
       }
-      final refreshed = await refreshToken();
+      final refreshed = allowRefresh && await refreshToken();
       if (refreshed) {
-        return await retry();
+        return _handleResponse(await retry(), retry, allowRefresh: false);
       } else {
         _notifyAuthExpired('Your session has expired. Please sign in again.');
       }
@@ -273,7 +304,9 @@ class ApiClient {
 
   void _handleForbidden(http.Response response) {
     if (kDebugMode) {
-      debugPrint('[ApiClient] 403 Forbidden: ${response.request?.url ?? response.statusCode}');
+      debugPrint(
+        '[ApiClient] 403 Forbidden: ${response.request?.url ?? response.statusCode}',
+      );
     }
 
     if (_forbiddenStreamController.hasListener) {
@@ -293,19 +326,29 @@ class ApiClient {
   }
 
   Future<bool> refreshToken() async {
+    final pending = _refreshInFlight;
+    if (pending != null) return pending;
+    final operation = _performRefresh();
+    _refreshInFlight = operation;
+    try {
+      return await operation;
+    } finally {
+      if (identical(_refreshInFlight, operation)) _refreshInFlight = null;
+    }
+  }
+
+  Future<bool> _performRefresh() async {
     final refresh = await getRefreshToken();
     if (refresh == null || refresh.isEmpty) return false;
 
-    final fullUrl = '$baseUrl/api/v1/auth/refresh';
+    final fullUrl = _buildUrl(baseUrl, '/api/v1/auth/refresh');
     final headers = {'Content-Type': 'application/json'};
     final body = {'refresh_token': refresh};
 
     try {
-      final res = await http.post(
-        Uri.parse(fullUrl),
-        headers: headers,
-        body: jsonEncode(body),
-      );
+      final res = await http
+          .post(Uri.parse(fullUrl), headers: headers, body: jsonEncode(body))
+          .timeout(requestTimeout);
 
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;

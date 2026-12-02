@@ -1,29 +1,24 @@
+import '../widgets/learning_progress_model.dart';
+import '../../../../design_system/components/loading/test_loading_skeleton.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
-import '../../../ai_coach/presentation/screens/ai_coach_screen.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
-import '../../../mock_exam/presentation/screens/listening_practice_screen.dart';
-import '../../../mock_exam/presentation/screens/mock_exam_selection_screen.dart';
-import '../../../mock_exam/presentation/screens/reading_practice_screen.dart';
-import '../../../placement_test/presentation/screens/placement_test_screen.dart';
+import 'daily_quest_screen.dart';
 import '../../../practice/presentation/screens/practice_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
-import '../../../sentence_builder/presentation/screens/sentence_builder_screen.dart';
-import '../../../speaking/presentation/screens/speaking_screen.dart';
 import '../../../word_bank/presentation/screens/vocabulary_screen.dart';
 import '../../../word_bank/presentation/screens/word_bank_screen.dart';
-import '../../../writing/presentation/screens/writing_screen.dart';
+import '../../../youtube_listening/presentation/screens/youtube_listening_screen.dart';
 import '../../data/repositories/dashboard_repository_impl.dart';
 import '../../domain/entities/daily_quest.dart';
+import '../../domain/entities/dashboard_stats.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 import '../screens/yearly_activity_screen.dart';
 import '../widgets/daily_quests_streak_card.dart';
 import '../widgets/dashboard_stat_cards_widget.dart';
 import '../widgets/new_dashboard_header_widget.dart';
-import '../widgets/quick_actions_grid_widget.dart';
 import '../widgets/skill_activity_progress_card_widget.dart';
-import '../widgets/study_time_progress_card_widget.dart';
 
 /// Easy IELTS Student Dashboard featuring platform-native bottom navigation.
 ///
@@ -43,6 +38,9 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late final DashboardRepository _repository;
   DailyQuestData? _dailyQuestData;
+  bool _questLoading = true;
+  bool _questLoadFailed = false;
+  DashboardStats? _dashboardStats;
   late int _currentIndex;
 
   /// Scroll controller for the active screen — forwarded to native for
@@ -79,6 +77,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       label: 'Text Lab',
     ),
     IOS26NavigationItem(
+      id: 'youlisten',
+      sfSymbolName: 'headphones',
+      selectedSfSymbolName: 'headphones',
+      label: 'YouListen',
+    ),
+    IOS26NavigationItem(
       id: 'profile',
       sfSymbolName: 'person',
       selectedSfSymbolName: 'person.fill',
@@ -109,6 +113,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       label: 'Text Lab',
     ),
     FloatingNavItem(
+      icon: Icons.headphones_outlined,
+      activeIcon: Icons.headphones_rounded,
+      label: 'YouListen',
+    ),
+    FloatingNavItem(
       icon: Icons.person_outline_rounded,
       activeIcon: Icons.person_rounded,
       label: 'Profile',
@@ -123,6 +132,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         widget.initialIndex < _ios26NavItems.length ? widget.initialIndex : 0;
 
     _loadDailyQuest();
+    _loadDashboardStats();
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
       _setupNativeTabBarListener();
@@ -130,6 +140,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _loadDailyQuest() async {
+    if (mounted) setState(() { _questLoading = true; _questLoadFailed = false; });
     try {
       final data = await _repository.fetchDailyQuestToday();
       if (mounted) {
@@ -137,7 +148,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
           _dailyQuestData = data;
         });
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) setState(() => _questLoadFailed = true);
+    } finally {
+      if (mounted) setState(() => _questLoading = false);
+    }
+  }
+
+  Future<void> _openDailyQuest() async {
+    final quest = _dailyQuestData;
+    if (quest == null || quest.paperId.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Daily quest is unavailable. Please refresh and try again.')),
+      );
+      return;
+    }
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => DailyQuestScreen(quest: quest),
+    ));
+    if (mounted) await Future.wait([_loadDailyQuest(), _loadDashboardStats()]);
+  }
+
+  Future<void> _loadDashboardStats() async {
+    try {
+      final stats = await _repository.fetchDashboardStats();
+      if (mounted) setState(() => _dashboardStats = stats);
+    } catch (_) {
+      // Keep placeholders instead of presenting fabricated progress values.
+    }
   }
 
   void _setupNativeTabBarListener() {
@@ -161,46 +199,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  void _navigateTo(BuildContext context, Widget page) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
-  }
-
-  void _handleModuleTap(BuildContext context, String moduleKey) {
-    switch (moduleKey) {
-      case 'grammar':
-        _navigateTo(context, const GrammarRoadmapScreen());
-        break;
-      case 'writing':
-        _navigateTo(context, const WritingScreen());
-        break;
-      case 'speaking':
-        _navigateTo(context, const SpeakingScreen());
-        break;
-      case 'word_bank':
-        _navigateTo(context, const WordBankScreen());
-        break;
-      case 'placement':
-      case 'placement_test':
-        _navigateTo(context, const PlacementTestScreen());
-        break;
-      case 'sentence':
-      case 'sentence_builder':
-        _navigateTo(context, const SentenceBuilderScreen());
-        break;
-      case 'text_lab':
-      case 'interactive_text':
-        _navigateTo(context, const InteractiveTextPlaygroundScreen());
-        break;
-      case 'mock_exam':
-        _navigateTo(context, const MockExamSelectionScreen());
-        break;
-      case 'ai_coach':
-      default:
-        _navigateTo(context, const AICoachScreen());
-        break;
-    }
-  }
-
   Widget _buildBody({required bool isIOS}) {
     switch (_currentIndex) {
       case 0:
@@ -212,6 +210,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case 3:
         return const InteractiveTextPlaygroundScreen();
       case 4:
+        return Padding(
+          padding: EdgeInsets.only(bottom: isIOS ? _nativeTabBarInset : 0),
+          child: const YoutubeListeningScreen(showBackButton: false),
+        );
+      case 5:
         return _buildProfileContent();
       default:
         return _buildDashboardCanvasContent(isIOS: isIOS);
@@ -229,7 +232,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         color: theme.colorScheme.primary,
         backgroundColor: theme.colorScheme.surface,
         onRefresh: () async {
-          await _loadDailyQuest();
+          await Future.wait([_loadDailyQuest(), _loadDashboardStats()]);
           if (mounted) setState(() {});
         },
         child: SingleChildScrollView(
@@ -243,16 +246,60 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const NewDashboardHeaderWidget(),
             const SizedBox(height: 16),
 
-            // Top Stats: Learned Grammar & Learned Vocabularies cards
+            if (kDebugMode) ...[
+              LearningProgressModel(stats: _dashboardStats),
+              const SizedBox(height: 14),
+            ],
+
+            // Dedicated Daily Quests & Daily Streak Card
+            if (_questLoading)
+              const TestLoadingSkeleton(compact: true)
+            else if (_questLoadFailed || _dailyQuestData == null)
+              Card(child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(children: [
+                  const Text('Could not load daily quest.'),
+                  TextButton(onPressed: _loadDailyQuest, child: const Text('Retry')),
+                ]),
+              ))
+            else DailyQuestsStreakCard(
+              streakCount: _dailyQuestData?.streakInfo.streakCount ?? 0,
+              isStreakActiveToday: _dailyQuestData?.streakInfo.isActiveToday ?? false,
+              streakFreezeCount: _dailyQuestData?.streakInfo.streakFreezeCount ?? 0,
+              weeklyDays: _dailyQuestData?.streakInfo.weeklyBreakdown,
+              isCompleted: _dailyQuestData?.isCompleted ?? false,
+              questTitle: _dailyQuestData?.title,
+              questSubtitle: _dailyQuestData?.subtitle,
+              testType: _dailyQuestData != null
+                  ? (_dailyQuestData!.questType == 'listening'
+                      ? DailyTestQuestType.listening
+                      : DailyTestQuestType.reading)
+                  : null,
+              onReadingTap: _openDailyQuest,
+              onListeningTap: _openDailyQuest,
+              onStreakTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => YearlyActivityScreen(
+                      year: '${_dashboardStats?.activityYear ?? DateTime.now().year}',
+                      dailyActivity: _dashboardStats?.dailyActivity ?? const [],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+
+            // Compact mastery totals below the daily quest.
             DashboardStatCardsWidget(
-              grammarCount: '14',
+              grammarCount: _dashboardStats?.learnedGrammarCount.toString() ?? '—',
               grammarUnit: 'topics',
               grammarTitle: 'Learned Grammar',
-              grammarSubtitle: 'Updated today',
-              vocabCount: '190',
+              grammarSubtitle: 'Mastered topics',
+              vocabCount: _dashboardStats?.learnedVocabularyCount.toString() ?? '—',
               vocabUnit: 'words',
               vocabTitle: 'Learned Vocabularies',
-              vocabSubtitle: '31 min ago',
+              vocabSubtitle: 'Mastered words',
               onGrammarTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -267,87 +314,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
             const SizedBox(height: 14),
 
-            // Dedicated Daily Quests & Daily Streak Card
-            DailyQuestsStreakCard(
-              streakCount: _dailyQuestData?.streakInfo.streakCount ?? 0,
-              isStreakActiveToday: _dailyQuestData?.streakInfo.isActiveToday ?? false,
-              streakFreezeCount: _dailyQuestData?.streakInfo.streakFreezeCount ?? 0,
-              weeklyDays: _dailyQuestData?.streakInfo.weeklyBreakdown,
-              isCompleted: _dailyQuestData?.isCompleted ?? false,
-              questTitle: _dailyQuestData?.title,
-              questSubtitle: _dailyQuestData?.subtitle,
-              testType: _dailyQuestData != null
-                  ? (_dailyQuestData!.questType == 'listening'
-                      ? DailyTestQuestType.listening
-                      : DailyTestQuestType.reading)
-                  : null,
-              onReadingTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ReadingPracticeScreen(
-                      onExamSubmitted: (_) async {
-                        try {
-                          final updated = await _repository.completeDailyQuest();
-                          if (mounted) setState(() => _dailyQuestData = updated);
-                        } catch (_) {}
-                      },
-                    ),
-                  ),
-                );
-                if (mounted) await _loadDailyQuest();
-              },
-              onListeningTap: () async {
-                await Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => ListeningPracticeScreen(
-                      onExamSubmitted: (_) async {
-                        try {
-                          final updated = await _repository.completeDailyQuest();
-                          if (mounted) setState(() => _dailyQuestData = updated);
-                        } catch (_) {}
-                      },
-                    ),
-                  ),
-                );
-                if (mounted) await _loadDailyQuest();
-              },
-              onStreakTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const YearlyActivityScreen(),
-                  ),
-                );
-              },
-            ),
-            const SizedBox(height: 14),
-
-            // Card 1: Study Time Progress Card
-            const StudyTimeProgressCardWidget(
-              title: 'Learning time',
-              totalTime: '01:47:19',
-              grammarTime: '57m',
-              vocabTime: '24m',
-              practiceTime: '26m',
-              listeningTime: '26m',
-            ),
-            const SizedBox(height: 14),
-
             // Card 2: Activity Matrix Progress Card
             SkillActivityProgressCardWidget(
               title: 'Learning activity',
+              dailyActivity: _dashboardStats?.dailyActivity ?? const [],
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
-                      builder: (_) => const YearlyActivityScreen()),
+                    builder: (_) => YearlyActivityScreen(
+                      year:
+                          '${_dashboardStats?.activityYear ?? DateTime.now().year}',
+                      dailyActivity:
+                          _dashboardStats?.dailyActivity ?? const [],
+                    ),
+                  ),
                 );
               },
-            ),
-            const SizedBox(height: 14),
-
-            // Card 3: Quick Actions Grid
-            QuickActionsGridWidget(
-              title: 'Quick actions',
-              onModuleTap: (key) => _handleModuleTap(context, key),
             ),
           ],
         ),

@@ -4,7 +4,9 @@ import '../../data/repositories/youtube_listening_repository.dart';
 import '../widgets/youtube_search_tab.dart';
 
 class YoutubeListeningScreen extends StatefulWidget {
-  const YoutubeListeningScreen({super.key});
+  final bool showBackButton;
+
+  const YoutubeListeningScreen({super.key, this.showBackButton = true});
 
   @override
   State<YoutubeListeningScreen> createState() => _YoutubeListeningScreenState();
@@ -35,14 +37,15 @@ class _YoutubeListeningScreenState extends State<YoutubeListeningScreen> {
         backgroundColor: backgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
+        automaticallyImplyLeading: false,
+        leading: widget.showBackButton ? IconButton(
           icon: Icon(
             Icons.arrow_back_ios_new_rounded,
             color: theme.colorScheme.onSurface,
             size: 19,
           ),
           onPressed: () => Navigator.of(context).pop(),
-        ),
+        ) : null,
         title: Row(
           children: [
             Container(

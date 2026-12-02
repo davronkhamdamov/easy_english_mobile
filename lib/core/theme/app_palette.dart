@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 /// Defines a color palette theme token specification.
-/// Tailored for the Obsidian OLED minimal and monochromatic color scheme.
 class AppColorPalette {
   final String id;
   final String name;
@@ -119,12 +118,94 @@ class AppColorPalette {
     darkPrimaryLight: Color(0xFF1C1C1F),
   );
 
+  /// Ocean Blue - a calm blue palette with teal accents.
+  static const AppColorPalette ocean = AppColorPalette(
+    id: 'ocean',
+    name: 'Ocean Blue',
+    description: 'Calm ocean blues with fresh teal accents',
+    badge: 'Cool & Calm',
+    previewColors: [
+      Color(0xFF2563EB),
+      Color(0xFF0F766E),
+      Color(0xFFEAF2FB),
+      Color(0xFF101D30),
+    ],
+    lightBackground: Color(0xFFF6FAFF),
+    lightSurface: Color(0xFFFFFFFF),
+    lightSurfaceVariant: Color(0xFFEAF2FB),
+    lightBorder: Color(0xFFD5E2F0),
+    lightTextPrimary: Color(0xFF10233F),
+    lightTextSecondary: Color(0xFF49617F),
+    lightTextMuted: Color(0xFF7489A3),
+    lightGlassBackground: Color(0xCCFFFFFF),
+    lightGlassBorder: Color(0x60D5E2F0),
+    darkBackground: Color(0xFF08111F),
+    darkSurface: Color(0xFF101D30),
+    darkSurfaceVariant: Color(0xFF172941),
+    darkBorder: Color(0xFF263A55),
+    darkTextPrimary: Color(0xFFF4F8FF),
+    darkTextSecondary: Color(0xFFA9BCD4),
+    darkTextMuted: Color(0xFF7186A3),
+    darkGlassBackground: Color(0x33172941),
+    darkGlassBorder: Color(0x207186A3),
+    primary: Color(0xFF2563EB),
+    primaryHover: Color(0xFF1D4ED8),
+    primaryLight: Color(0xFFDCEBFF),
+    secondary: Color(0xFF0F766E),
+    secondaryLight: Color(0xFFD9F2EE),
+    darkPrimary: Color(0xFF7DB3FF),
+    darkPrimaryHover: Color(0xFFA3CBFF),
+    darkPrimaryLight: Color(0xFF19345A),
+  );
+
+  /// Sunset Coral - warm coral and amber accents on soft neutral surfaces.
+  static const AppColorPalette sunset = AppColorPalette(
+    id: 'sunset',
+    name: 'Sunset Coral',
+    description: 'Warm coral and amber for an upbeat feel',
+    badge: 'Warm & Bright',
+    previewColors: [
+      Color(0xFFC64F3D),
+      Color(0xFFD28A32),
+      Color(0xFFFFF3EC),
+      Color(0xFF241816),
+    ],
+    lightBackground: Color(0xFFFFFAF7),
+    lightSurface: Color(0xFFFFFFFF),
+    lightSurfaceVariant: Color(0xFFFFF0E8),
+    lightBorder: Color(0xFFF0D8CC),
+    lightTextPrimary: Color(0xFF321C18),
+    lightTextSecondary: Color(0xFF76544C),
+    lightTextMuted: Color(0xFFA4877E),
+    lightGlassBackground: Color(0xCCFFFFFF),
+    lightGlassBorder: Color(0x60F0D8CC),
+    darkBackground: Color(0xFF17100F),
+    darkSurface: Color(0xFF241816),
+    darkSurfaceVariant: Color(0xFF33211D),
+    darkBorder: Color(0xFF4A302A),
+    darkTextPrimary: Color(0xFFFFF5F0),
+    darkTextSecondary: Color(0xFFD0B3A8),
+    darkTextMuted: Color(0xFF9E7D72),
+    darkGlassBackground: Color(0x3333211D),
+    darkGlassBorder: Color(0x209E7D72),
+    primary: Color(0xFFC64F3D),
+    primaryHover: Color(0xFFAA3F31),
+    primaryLight: Color(0xFFFFE2D7),
+    secondary: Color(0xFFB66B18),
+    secondaryLight: Color(0xFFFFEED2),
+    darkPrimary: Color(0xFFFF9A82),
+    darkPrimaryHover: Color(0xFFFFB19E),
+    darkPrimaryLight: Color(0xFF4A2621),
+  );
+
   /// Default active palette
   static const AppColorPalette defaultPalette = obsidian;
 
-  /// Active palettes list containing the selected Obsidian OLED palette
+  /// Palettes available in the theme selector.
   static const List<AppColorPalette> allPalettes = [
     obsidian,
+    ocean,
+    sunset,
   ];
 
   /// Find palette by its unique string ID. Defaults to [obsidian].

@@ -26,21 +26,29 @@ import '../../domain/entities/ielts_test_models.dart';
 class IeltsArticleTestScreen extends StatefulWidget {
   final IeltsArticleTestData? initialTest;
   final VoidCallback? onBack;
+  final Future<void> Function(Map<String, String> answers)? onSubmit;
+  final Widget? media;
+  final bool allowTestSwitch;
+  final String screenTitle;
 
   const IeltsArticleTestScreen({
     super.key,
     this.initialTest,
     this.onBack,
+    this.onSubmit,
+    this.media,
+    this.allowTestSwitch = true,
+    this.screenTitle = 'IELTS Reading Test Lab',
   });
 
   @override
   State<IeltsArticleTestScreen> createState() => _IeltsArticleTestScreenState();
 }
 
-class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
-    with SingleTickerProviderStateMixin {
+class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
   late IeltsArticleTestData _currentTest;
-  late TabController _tabController;
+  late PageController _pageController;
+  int _currentPage = 0;
 
   // Passage styling state
   double _fontSize = 15.0;
@@ -64,6 +72,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
 
   // Test completion state
   bool _isSubmitted = false;
+  bool _isSubmitting = false;
   int _score = 0;
   int _totalPossiblePoints = 0;
   double _estimatedBandScore = 0.0;
@@ -72,10 +81,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   void initState() {
     super.initState();
     _currentTest = widget.initialTest ?? IeltsArticleTestPresets.urbanCanopyTest;
-    _tabController = TabController(length: 2, vsync: this);
-    _tabController.addListener(() {
-      if (mounted) setState(() {});
-    });
+    _pageController = PageController();
     _initTestState();
   }
 
@@ -103,6 +109,10 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
     _score = 0;
     _totalPossiblePoints = 0;
     _estimatedBandScore = 0.0;
+    _currentPage = 0;
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(0);
+    }
 
     _remainingSeconds = _currentTest.recommendedMinutes * 60;
     _startTimer();
@@ -137,20 +147,12 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
 
   @override
   void dispose() {
+    _pageController.dispose();
     _examTimer?.cancel();
-    _tabController.dispose();
     for (final controller in _textControllers.values) {
       controller.dispose();
     }
     super.dispose();
-  }
-
-  void _switchTest(IeltsArticleTestData newTest) {
-    setState(() {
-      _currentTest = newTest;
-      _initTestState();
-      _tabController.index = 0;
-    });
   }
 
   // Answer recording helpers
@@ -215,7 +217,36 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // SCORING & BAND CONVERSION
   // ==========================================
 
-  void _submitTest() {
+  Future<void> _submitTest() async {
+    if (_isSubmitting) return;
+    if (widget.onSubmit != null) {
+      final answers = <String, String>{};
+      for (final question in _currentTest.questions) {
+        final value = _textControllers[question.id]?.text ?? _userAnswers[question.id];
+        answers[question.id] = value?.toString().trim() ?? '';
+      }
+      if (answers.isEmpty || answers.values.any((answer) => answer.isEmpty)) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Answer every question to complete the daily quest.'),
+        ));
+        return;
+      }
+      setState(() => _isSubmitting = true);
+      try {
+        await widget.onSubmit!(answers);
+        _examTimer?.cancel();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Could not save your answers. Please try again.'),
+          ));
+        }
+      } finally {
+        if (mounted) setState(() => _isSubmitting = false);
+      }
+      return;
+    }
+
     int points = 0;
     int total = 0;
 
@@ -327,7 +358,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
           ],
         ),
         content: const Text(
-          'The recommended examination time has finished. Your answers are now submitted automatically for scoring.',
+          'The recommended time has finished. Select View Results to submit your answers for scoring.',
         ),
         actions: [
           ElevatedButton(
@@ -369,7 +400,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Submit IELTS Reading Test?'),
+        title: Text(widget.media == null ? 'Submit IELTS Reading Test?' : 'Submit IELTS Listening Test?'),
         content: Text(
           unanswered > 0
               ? 'You have answered $answeredCount out of $total questions ($unanswered remaining).\n\nDo you want to proceed and finalize your score?'
@@ -386,8 +417,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               _submitTest();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.pureWhite,
+              backgroundColor: Theme.of(ctx).colorScheme.primary,
+              foregroundColor: Theme.of(ctx).colorScheme.onPrimary,
             ),
             child: const Text('Submit & Score'),
           ),
@@ -473,7 +504,6 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                     variant: DSButtonVariant.primary,
                     onPressed: () {
                       Navigator.of(ctx).pop();
-                      _tabController.animateTo(1); // switch to questions tab to review
                     },
                   ),
                 ),
@@ -497,84 +527,6 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
     );
   }
 
-  // Floating quick-peek sheet for reading passage while answering questions
-  void _openPassageQuickPeek() {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final markdownTheme = isDark
-        ? DSRichMarkdownThemeData.dark(baseFontSize: _fontSize)
-        : DSRichMarkdownThemeData.light(baseFontSize: _fontSize);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: AppColors.transparent,
-      builder: (ctx) => DraggableScrollableSheet(
-        initialChildSize: 0.85,
-        minChildSize: 0.5,
-        maxChildSize: 0.95,
-        builder: (_, scrollController) => Container(
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 12),
-              Container(
-                width: 40,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: (isDark ? AppColors.pureWhite : AppColors.pitchBlack).withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                  children: [
-                    const Icon(Icons.article_rounded, color: AppColors.primary, size: 20),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'Passage Quick-Peek',
-                        style: AppTypography.h3.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.lightTextPrimary,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.of(ctx).pop(),
-                    ),
-                  ],
-                ),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  padding: const EdgeInsets.all(16),
-                  child: DSRichMarkdown(
-                    _currentTest.markdownContent,
-                    themeData: markdownTheme,
-                    enableInteractiveWordLookup: _enableWordLookup,
-                    onTapLink: (text, href, title) {},
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   // ==========================================
   // BUILD METHOD & SCAFFOLD
   // ==========================================
@@ -583,6 +535,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final primaryColor = theme.colorScheme.primary;
 
     final minutes = _remainingSeconds ~/ 60;
     final seconds = _remainingSeconds % 60;
@@ -597,51 +550,6 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             isDark ? AppColors.darkSurface : AppColors.lightSurface,
         elevation: 0,
         scrolledUnderElevation: 1,
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(
-                Icons.assignment_turned_in_rounded,
-                color: AppColors.primary,
-                size: 18,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'IELTS Reading Test Lab',
-                    style: AppTypography.h3.copyWith(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: isDark
-                          ? AppColors.darkTextPrimary
-                          : AppColors.lightTextPrimary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  Text(
-                    _currentTest.title,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
         leading: widget.onBack != null
             ? IconButton(
                 icon: const Icon(Icons.arrow_back_rounded),
@@ -652,38 +560,16 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                 onPressed: () => Navigator.of(context).maybePop(),
               ),
         actions: [
-          // Select Test Dropdown
-          PopupMenuButton<IeltsArticleTestData>(
-            icon: const Icon(Icons.library_books_rounded),
-            tooltip: 'Select IELTS Passage',
-            onSelected: _switchTest,
-            itemBuilder: (ctx) => IeltsArticleTestPresets.allTests
-                .map(
-                  (test) => PopupMenuItem(
-                    value: test,
-                    child: Text(
-                      test.title,
-                      style: TextStyle(
-                        fontWeight: test.id == _currentTest.id
-                            ? FontWeight.bold
-                            : FontWeight.normal,
-                      ),
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-
           // Adjust Text Size
           PopupMenuButton<double>(
             icon: const Icon(Icons.format_size_rounded),
             tooltip: 'Passage font size',
             onSelected: (size) => setState(() => _fontSize = size),
             itemBuilder: (ctx) => [
-              const PopupMenuItem(value: 13.5, child: Text('Small (13.5px)')),
-              const PopupMenuItem(value: 15.0, child: Text('Standard (15px)')),
-              const PopupMenuItem(value: 17.0, child: Text('Large (17px)')),
-              const PopupMenuItem(value: 19.0, child: Text('Extra Large (19px)')),
+              const PopupMenuItem(value: 13.5, child: Text('Small')),
+              const PopupMenuItem(value: 15.0, child: Text('Standard')),
+              const PopupMenuItem(value: 17.0, child: Text('Large')),
+              const PopupMenuItem(value: 19.0, child: Text('Extra Large')),
             ],
           ),
 
@@ -696,12 +582,12 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               decoration: BoxDecoration(
                 color: _remainingSeconds < 180
                     ? AppColors.danger.withValues(alpha: 0.15)
-                    : AppColors.primary.withValues(alpha: 0.12),
+                    : primaryColor.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: _remainingSeconds < 180
                       ? AppColors.danger.withValues(alpha: 0.4)
-                      : AppColors.primary.withValues(alpha: 0.25),
+                      : primaryColor.withValues(alpha: 0.25),
                 ),
               ),
               child: Row(
@@ -714,7 +600,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                     size: 14,
                     color: _remainingSeconds < 180
                         ? AppColors.danger
-                        : AppColors.primary,
+                        : primaryColor,
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -724,7 +610,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                       fontWeight: FontWeight.bold,
                       color: _remainingSeconds < 180
                           ? AppColors.danger
-                          : AppColors.primary,
+                          : primaryColor,
                     ),
                   ),
                 ],
@@ -732,108 +618,46 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             ),
           ),
         ],
-        bottom: TabBar(
-          controller: _tabController,
-          labelColor: AppColors.primary,
-          unselectedLabelColor: isDark
-              ? AppColors.darkTextSecondary
-              : AppColors.lightTextSecondary,
-          indicatorColor: AppColors.primary,
-          indicatorWeight: 3,
-          tabs: [
-            const Tab(
-              icon: Icon(Icons.menu_book_rounded, size: 18),
-              text: 'Reading Passage',
-            ),
-            Tab(
-              icon: const Icon(Icons.quiz_rounded, size: 18),
-              text: 'Questions (${_currentTest.questions.length})',
-            ),
-          ],
-        ),
       ),
-      body: TabBarView(
-        controller: _tabController,
+      body: Column(
         children: [
-          // TAB 1: ARTICLE PASSAGE
-          _buildArticlePassageTab(isDark),
-
-          // TAB 2: QUESTIONS
-          _buildQuestionsTab(isDark),
+          if (widget.media != null) widget.media!,
+          Expanded(
+            child: PageView(
+              key: const ValueKey('ielts_exam_page_view'),
+              controller: _pageController,
+              onPageChanged: (page) => setState(() => _currentPage = page),
+              physics: const BouncingScrollPhysics(),
+              children: [
+                _buildPassagePage(isDark),
+                _buildQuestionsPage(isDark),
+              ],
+            ),
+          ),
         ],
       ),
       bottomNavigationBar: _buildBottomActionBar(isDark),
-      floatingActionButton: _tabController.index == 1
-          ? FloatingActionButton.extended(
-              onPressed: _openPassageQuickPeek,
-              backgroundColor: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
-              foregroundColor: AppColors.primary,
-              elevation: 4,
-              icon: const Icon(Icons.remove_red_eye_rounded, size: 18),
-              label: const Text(
-                'Quick-Peek Passage',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-              ),
-            )
-          : null,
     );
   }
 
   // ==========================================
-  // TAB 1: ARTICLE PASSAGE VIEW
+  // PASSAGE & QUESTIONS PAGES (PAGED NAVIGATION)
   // ==========================================
 
-  Widget _buildArticlePassageTab(bool isDark) {
+  Widget _buildPassagePage(bool isDark) {
     final markdownTheme = isDark
         ? DSRichMarkdownThemeData.dark(baseFontSize: _fontSize)
         : DSRichMarkdownThemeData.light(baseFontSize: _fontSize);
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+      key: const ValueKey('ielts_passage_scroll_view'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Article Header Card (similar to GrammarArticleScreen)
+          // Article Header Card
           _buildArticleHeaderCard(isDark),
-          const SizedBox(height: 16),
-
-          // Quick Action Pill to jump to questions
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
-              ),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.touch_app_rounded,
-                  size: 16,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Tap any word in the passage to inspect dictionary definitions and phonetic audio.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: isDark
-                          ? AppColors.darkTextSecondary
-                          : AppColors.lightTextSecondary,
-                    ),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () => _tabController.animateTo(1),
-                  child: const Text('Go to Questions →', style: TextStyle(fontWeight: FontWeight.bold)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
 
           // Render Rich Markdown Passage
           DSRichMarkdown(
@@ -858,21 +682,37 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               );
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
+        ],
+      ),
+    );
+  }
 
-          // Switch to Questions Button
-          DSButton(
-            text: 'Proceed to IELTS Questions (${_currentTest.questions.length}) →',
-            fullWidth: true,
-            size: DSButtonSize.lg,
-            onPressed: () => _tabController.animateTo(1),
-          ),
+  Widget _buildQuestionsPage(bool isDark) {
+    return SingleChildScrollView(
+      key: const ValueKey('ielts_questions_scroll_view'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Question summary banner
+          _buildQuestionsHeaderSummary(isDark),
+          const SizedBox(height: 20),
+
+          // Render each question by its specific IELTS format
+          ...List.generate(_currentTest.questions.length, (index) {
+            final q = _currentTest.questions[index];
+            return _buildQuestionCard(q, index + 1, isDark);
+          }),
         ],
       ),
     );
   }
 
   Widget _buildArticleHeaderCard(bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -886,7 +726,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         ),
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
+          color: primaryColor.withValues(alpha: 0.25),
         ),
       ),
       child: Column(
@@ -894,11 +734,6 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
         children: [
           Row(
             children: [
-              DSBadge(
-                label: _currentTest.cefrLevel,
-                variant: DSBadgeVariant.primary,
-              ),
-              const SizedBox(width: 8),
               DSBadge(
                 label: _currentTest.category,
                 variant: DSBadgeVariant.neutral,
@@ -946,30 +781,6 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                   : AppColors.lightTextSecondary,
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  // ==========================================
-  // TAB 2: QUESTIONS VIEW
-  // ==========================================
-
-  Widget _buildQuestionsTab(bool isDark) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Question summary banner
-          _buildQuestionsHeaderSummary(isDark),
-          const SizedBox(height: 16),
-
-          // Render each question by its specific IELTS format
-          ...List.generate(_currentTest.questions.length, (index) {
-            final q = _currentTest.questions[index];
-            return _buildQuestionCard(q, index + 1, isDark);
-          }),
         ],
       ),
     );
@@ -1051,6 +862,9 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   }
 
   Widget _buildQuestionCard(IeltsTestQuestion q, int orderIndex, bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
+
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
       padding: const EdgeInsets.all(16),
@@ -1072,15 +886,15 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withValues(alpha: 0.15),
+                  color: primaryColor.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
                   'Question ${q.questionNumber}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    color: primaryColor,
                   ),
                 ),
               ),
@@ -1164,6 +978,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // ==========================================
 
   Widget _buildMcqSingleWidget(IeltsTestQuestion q, bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
     final selectedOptionLetter = _userAnswers[q.id] as String?;
 
     return Column(
@@ -1184,8 +1000,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             bgCol = AppColors.danger.withValues(alpha: 0.12);
           }
         } else if (isSelected) {
-          borderCol = AppColors.primary;
-          bgCol = AppColors.primary.withValues(alpha: 0.08);
+          borderCol = primaryColor;
+          bgCol = primaryColor.withValues(alpha: 0.12);
         }
 
         return Container(
@@ -1210,7 +1026,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       color: isSelected
-                          ? AppColors.primary
+                          ? primaryColor
                           : (isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.05)),
                     ),
                     child: Text(
@@ -1219,7 +1035,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
                         color: isSelected
-                            ? AppColors.pureWhite
+                            ? (isDark ? AppColors.pitchBlack : AppColors.pureWhite)
                             : (isDark
                                 ? AppColors.darkTextPrimary
                                 : AppColors.lightTextPrimary),
@@ -1259,6 +1075,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // ==========================================
 
   Widget _buildMcqMultiWidget(IeltsTestQuestion q, bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
     final selectedSet = (_userAnswers[q.id] as Set<String>?) ?? {};
     final expectedSet = Set<String>.from(q.correctAnswer as List);
     final maxPicks = expectedSet.length;
@@ -1275,7 +1093,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               fontWeight: FontWeight.bold,
               color: selectedSet.length == maxPicks
                   ? AppColors.success
-                  : AppColors.primary,
+                  : primaryColor,
             ),
           ),
         ),
@@ -1299,8 +1117,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
               bgCol = AppColors.danger.withValues(alpha: 0.12);
             }
           } else if (isSelected) {
-            borderCol = AppColors.primary;
-            bgCol = AppColors.primary.withValues(alpha: 0.08);
+            borderCol = primaryColor;
+            bgCol = primaryColor.withValues(alpha: 0.12);
           }
 
           return Container(
@@ -1324,7 +1142,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                       isSelected
                           ? Icons.check_box_rounded
                           : Icons.check_box_outline_blank_rounded,
-                      color: isSelected ? AppColors.primary : AppColors.mutedGrey,
+                      color: isSelected ? primaryColor : AppColors.mutedGrey,
                       size: 20,
                     ),
                     const SizedBox(width: 10),
@@ -1355,6 +1173,8 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // ==========================================
 
   Widget _buildTfngWidget(IeltsTestQuestion q, bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
     final selectedOption = _userAnswers[q.id] as String?;
     final isYesNo = q.type == IeltsQuestionType.yesNoNotGiven;
     final options = isYesNo
@@ -1381,9 +1201,9 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             textCol = AppColors.danger;
           }
         } else if (isSelected) {
-          borderCol = AppColors.primary;
-          bgCol = AppColors.primary.withValues(alpha: 0.12);
-          textCol = AppColors.primary;
+          borderCol = primaryColor;
+          bgCol = primaryColor.withValues(alpha: 0.12);
+          textCol = primaryColor;
         }
 
         return Expanded(
@@ -1469,7 +1289,10 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 1.5,
+              ),
             ),
             suffixIcon: _isSubmitted
                 ? Icon(
@@ -1569,7 +1392,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                 color: _isSubmitted
                     ? (isCorrect ? AppColors.success : AppColors.danger)
                     : (selectedHeading != null
-                        ? AppColors.primary
+                        ? Theme.of(context).colorScheme.primary
                         : (isDark ? AppColors.darkBorder : AppColors.lightBorder)),
               ),
             ),
@@ -1694,13 +1517,16 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
                   children: catalog.keys.map((key) {
                     final isChoiceSelected = selectedOption == key;
 
+                    final theme = Theme.of(context);
+                    final primaryColor = theme.colorScheme.primary;
+
                     return ChoiceChip(
                       label: Text('$key: ${catalog[key]}'),
                       selected: isChoiceSelected,
-                      selectedColor: AppColors.primary,
+                      selectedColor: primaryColor,
                       labelStyle: TextStyle(
                         color: isChoiceSelected
-                            ? AppColors.pureWhite
+                            ? (isDark ? AppColors.pitchBlack : AppColors.pureWhite)
                             : (isDark
                                 ? AppColors.darkTextPrimary
                                 : AppColors.lightTextPrimary),
@@ -1730,29 +1556,32 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // ==========================================
 
   Widget _buildExplanationBox(IeltsTestQuestion q, bool isDark) {
+    final theme = Theme.of(context);
+    final primaryColor = theme.colorScheme.primary;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.primary.withValues(alpha: 0.08),
+        color: primaryColor.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.25),
+          color: primaryColor.withValues(alpha: 0.25),
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.lightbulb_outline_rounded, color: AppColors.primary, size: 16),
-              SizedBox(width: 6),
+              Icon(Icons.lightbulb_outline_rounded, color: primaryColor, size: 16),
+              const SizedBox(width: 6),
               Text(
                 'Official Examiner Explanation & Citation',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
-                  color: AppColors.primary,
+                  color: primaryColor,
                 ),
               ),
             ],
@@ -1788,6 +1617,37 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
   // ==========================================
 
   Widget _buildBottomActionBar(bool isDark) {
+    if (_currentPage == 0) {
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurface : AppColors.lightSurface,
+          border: Border(
+            top: BorderSide(
+              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            ),
+          ),
+        ),
+        child: DSButton(
+          text: 'Answer Questions (${_currentTest.questions.length})',
+          variant: DSButtonVariant.primary,
+          fullWidth: true,
+          size: DSButtonSize.lg,
+          rightIcon: const Icon(
+            Icons.arrow_forward_rounded,
+            size: 18,
+          ),
+          onPressed: () {
+            _pageController.animateToPage(
+              1,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          },
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       decoration: BoxDecoration(
@@ -1800,34 +1660,27 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen>
       ),
       child: Row(
         children: [
-          // Switch between Passage and Questions
-          Expanded(
-            child: DSButton(
-              text: _tabController.index == 0
-                  ? 'Open Questions (${_currentTest.questions.length})'
-                  : 'View Article Passage',
-              variant: DSButtonVariant.outline,
-              leftIcon: Icon(
-                _tabController.index == 0
-                    ? Icons.quiz_rounded
-                    : Icons.menu_book_rounded,
-                size: 16,
-              ),
-              onPressed: () {
-                _tabController.animateTo(_tabController.index == 0 ? 1 : 0);
-              },
-            ),
+          IconButton.filledTonal(
+            icon: const Icon(Icons.menu_book_rounded),
+            tooltip: 'Back to Passage',
+            onPressed: () {
+              _pageController.animateToPage(
+                0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              );
+            },
           ),
           const SizedBox(width: 12),
-
-          // Submit or Review Button
           Expanded(
             child: DSButton(
               text: _isSubmitted ? 'View Band Results' : 'Submit IELTS Test',
+              isLoading: _isSubmitting,
               variant: DSButtonVariant.primary,
+              size: DSButtonSize.lg,
               leftIcon: Icon(
                 _isSubmitted ? Icons.stars_rounded : Icons.check_circle_outline_rounded,
-                size: 16,
+                size: 18,
               ),
               onPressed: _isSubmitted
                   ? _showResultSummaryModal

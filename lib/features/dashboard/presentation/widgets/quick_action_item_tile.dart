@@ -1,49 +1,37 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_colors.dart';
-import '../../../../core/theme/app_theme.dart';
 
 /// Single item tile for the Quick Actions grid.
-/// Displays a circular icon container styled dynamically using the active color palette,
-/// with a clean text label underneath.
+/// Displays a circular, neutral icon container with theme-colored interaction feedback.
 class QuickActionItemTile extends StatelessWidget {
   final String label;
   final IconData icon;
   final VoidCallback onTap;
-  final Color? iconColor;
-  final Color? backgroundColor;
-  final Color? borderColor;
 
   const QuickActionItemTile({
     super.key,
     required this.label,
     required this.icon,
     required this.onTap,
-    this.iconColor,
-    this.backgroundColor,
-    this.borderColor,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final palette = ThemeScope.maybeOf(context)?.palette ?? AppColors.currentPalette;
-
-    final primaryAccent = isDark ? palette.darkPrimary : palette.primary;
-
-    final effectiveIconColor = iconColor ?? primaryAccent;
-    final effectiveBgColor = backgroundColor ??
-        primaryAccent.withValues(alpha: isDark ? 0.16 : 0.08);
-    final effectiveBorderColor = borderColor ??
-        primaryAccent.withValues(alpha: isDark ? 0.28 : 0.18);
+    final iconColor = theme.colorScheme.onSurface;
+    final backgroundColor = theme.colorScheme.surfaceContainerHighest
+        .withValues(alpha: isDark ? 0.55 : 0.65);
+    final borderColor = theme.colorScheme.outline
+        .withValues(alpha: isDark ? 0.22 : 0.3);
+    final primaryColor = theme.colorScheme.primary;
 
     return Material(
-      color: AppColors.transparent,
+      color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
-        splashColor: primaryAccent.withValues(alpha: 0.12),
-        highlightColor: primaryAccent.withValues(alpha: 0.06),
+        splashColor: primaryColor.withValues(alpha: 0.12),
+        highlightColor: primaryColor.withValues(alpha: 0.06),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
           child: Column(
@@ -54,15 +42,15 @@ class QuickActionItemTile extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: effectiveBgColor,
+                  color: backgroundColor,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: effectiveBorderColor,
+                    color: borderColor,
                     width: 1.2,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: (isDark ? AppColors.pitchBlack : primaryAccent).withValues(
+                      color: theme.colorScheme.shadow.withValues(
                         alpha: isDark ? 0.25 : 0.06,
                       ),
                       blurRadius: 6,
@@ -73,7 +61,7 @@ class QuickActionItemTile extends StatelessWidget {
                 child: Icon(
                   icon,
                   size: 24,
-                  color: effectiveIconColor,
+                  color: iconColor,
                 ),
               ),
               const SizedBox(height: 8),

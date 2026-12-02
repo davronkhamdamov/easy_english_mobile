@@ -12,7 +12,7 @@ void main() {
       // Verify that LoginScreen header and social buttons exist
       expect(find.text('Better sound. Better focus.'), findsOneWidget);
       expect(find.text('Continue with Google'), findsOneWidget);
-      expect(find.text('Continue with Apple'), findsOneWidget);
+      expect(find.text('Continue with Apple'), findsNothing);
     },
   );
 }

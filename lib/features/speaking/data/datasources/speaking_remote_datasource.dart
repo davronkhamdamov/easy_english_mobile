@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/speaking_evaluation_model.dart';
 import '../models/speaking_prompt_model.dart';
@@ -27,7 +26,6 @@ class SpeakingRemoteDatasource {
 
   /// Transcribes an uploaded audio file using Whisper (POST /api/v1/ai/transcribe-speaking)
   Future<String> transcribeSpeakingAudio(String audioFilePath) async {
-    debugPrint('Transcribing audio file via Whisper: $audioFilePath');
     final response = await _client.postMultipart(
       '/api/v1/ai/transcribe-speaking',
       filePath: audioFilePath,
@@ -37,7 +35,6 @@ class SpeakingRemoteDatasource {
     if (response.statusCode == 200 || response.statusCode == 201) {
       final json = jsonDecode(response.body) as Map<String, dynamic>;
       final text = (json['transcript'] ?? json['transcription'] ?? '').toString();
-      debugPrint('Whisper transcription success: $text');
       return text;
     } else {
       throw Exception(

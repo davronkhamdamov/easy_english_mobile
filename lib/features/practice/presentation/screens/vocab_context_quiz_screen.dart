@@ -34,6 +34,7 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
   int _currentIndex = 0;
   final Map<String, int> _userAnswers = {};
   final Set<String> _savedWordIds = {};
+  final Set<String> _savingWordIds = {};
 
   bool _isSubmitted = false;
   bool _isFinished = false;
@@ -96,7 +97,7 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
   }
 
   Future<void> _addWordToBank(PolysemyVocabItem item) async {
-    if (_savedWordIds.contains(item.id)) return;
+    if (_savedWordIds.contains(item.id) || !_savingWordIds.add(item.id)) return;
 
     final targetSense = item.senses[currentQuestion.targetSenseIndex];
     final flashcard = FlashcardItem(
@@ -128,17 +129,22 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to save "${item.word}": $e'),
+            content: Text('Unable to save "${item.word}". Please try again.'),
             duration: const Duration(seconds: 2),
           ),
         );
       }
+    } finally {
+      _savingWordIds.remove(item.id);
     }
   }
 
   /// Builds the context sentence with the target word highlighted
   Widget _buildContextSentence(
-      String fullSentence, String highlightedSubstring, bool isDark) {
+    String fullSentence,
+    String highlightedSubstring,
+    bool isDark,
+  ) {
     final lowerSentence = fullSentence.toLowerCase();
     final lowerTarget = highlightedSubstring.toLowerCase();
     final matchIndex = lowerSentence.indexOf(lowerTarget);
@@ -149,22 +155,30 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
         style: TextStyle(
           fontSize: 15.5,
           height: 1.5,
-          color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          color: isDark
+              ? AppColors.darkTextPrimary
+              : AppColors.lightTextPrimary,
         ),
       );
     }
 
     final before = fullSentence.substring(0, matchIndex);
-    final matchedText =
-        fullSentence.substring(matchIndex, matchIndex + highlightedSubstring.length);
-    final after = fullSentence.substring(matchIndex + highlightedSubstring.length);
+    final matchedText = fullSentence.substring(
+      matchIndex,
+      matchIndex + highlightedSubstring.length,
+    );
+    final after = fullSentence.substring(
+      matchIndex + highlightedSubstring.length,
+    );
 
     return RichText(
       text: TextSpan(
         style: TextStyle(
           fontSize: 15.5,
           height: 1.55,
-          color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+          color: isDark
+              ? AppColors.darkTextPrimary
+              : AppColors.lightTextPrimary,
         ),
         children: [
           TextSpan(text: before),
@@ -203,6 +217,18 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
+    if (widget.items.isEmpty ||
+        widget.items.any((item) => item.questions.isEmpty)) {
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: const Center(
+          child: Text(
+            'No questions available. Please choose another practice.',
+          ),
+        ),
+      );
+    }
+
     final progress = widget.items.isNotEmpty
         ? (_currentIndex + 1) / widget.items.length
         : 0.0;
@@ -223,8 +249,9 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
           preferredSize: const Size.fromHeight(4),
           child: LinearProgressIndicator(
             value: progress,
-            backgroundColor:
-                isDark ? AppColors.pureWhite.withValues(alpha: 0.1) : AppColors.pitchBlack.withValues(alpha: 0.05),
+            backgroundColor: isDark
+                ? AppColors.pureWhite.withValues(alpha: 0.1)
+                : AppColors.pitchBlack.withValues(alpha: 0.05),
             valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
             minHeight: 3,
           ),
@@ -256,7 +283,8 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                         ),
                         const SizedBox(width: 8),
                         DSBadge(
-                          label: currentQuestion.sourceContextType ??
+                          label:
+                              currentQuestion.sourceContextType ??
                               'IELTS Academic',
                           variant: DSBadgeVariant.neutral,
                           isOutlined: true,
@@ -279,7 +307,9 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                         color: isDark
                             ? AppColors.darkSurfaceVariant
                             : AppColors.lightSurface,
-                        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+                        borderRadius: BorderRadius.circular(
+                          AppSpacing.radiusMd,
+                        ),
                         border: Border.all(
                           color: isDark
                               ? AppColors.darkBorder.withValues(alpha: 0.8)
@@ -312,9 +342,17 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                               const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
-                                  color: isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.12),
+                                  color: isDark
+                                      ? AppColors.pureWhite.withValues(
+                                          alpha: 0.12,
+                                        )
+                                      : AppColors.pitchBlack.withValues(
+                                          alpha: 0.12,
+                                        ),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -377,12 +415,14 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                       VocabSenseExplanationCard(
                         item: currentItem,
                         question: currentQuestion,
-                        isCorrect: _userAnswers[currentQuestion.id] ==
+                        isCorrect:
+                            _userAnswers[currentQuestion.id] ==
                             currentQuestion.correctOptionIndex,
                         onPlayAudio: () => _playTts(currentItem.word),
                         onAddToWordBank: () => _addWordToBank(currentItem),
-                        isAddedToWordBank:
-                            _savedWordIds.contains(currentItem.id),
+                        isAddedToWordBank: _savedWordIds.contains(
+                          currentItem.id,
+                        ),
                       ),
                       const SizedBox(height: 24),
 

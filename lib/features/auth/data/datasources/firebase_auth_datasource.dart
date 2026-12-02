@@ -9,18 +9,30 @@ abstract class FirebaseAuthDataSource {
 
 class FirebaseAuthDataSourceImpl implements FirebaseAuthDataSource {
   FirebaseAuth get _auth => FirebaseAuth.instance;
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email', 'profile']);
+  static final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  static Future<void>? _googleSignInInitialization;
+
+  static Future<void> _initializeGoogleSignIn() =>
+      _googleSignInInitialization ??= _googleSignIn.initialize();
 
   @override
   Future<UserCredential?> signInWithGoogle() async {
-    final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
-    if (googleUser == null) return null;
+    await _initializeGoogleSignIn();
 
-    final GoogleSignInAuthentication googleAuth =
-        await googleUser.authentication;
+    late final GoogleSignInAccount googleUser;
+    try {
+      googleUser = await _googleSignIn.authenticate();
+    } on GoogleSignInException catch (error) {
+      if (error.code == GoogleSignInExceptionCode.canceled ||
+          error.code == GoogleSignInExceptionCode.interrupted ||
+          error.code == GoogleSignInExceptionCode.uiUnavailable) {
+        return null;
+      }
+      rethrow;
+    }
+
     final AuthCredential credential = GoogleAuthProvider.credential(
-      accessToken: googleAuth.accessToken,
-      idToken: googleAuth.idToken,
+      idToken: googleUser.authentication.idToken,
     );
 
     return await _auth.signInWithCredential(credential);
@@ -28,8 +40,13 @@ class FirebaseAuthDataSourceImpl implements FirebaseAuthDataSource {
 
   @override
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
-    await _auth.signOut();
+    try {
+      await _initializeGoogleSignIn();
+      await _googleSignIn.signOut();
+    } finally {
+      // A provider failure must not leave the Firebase session active.
+      await _auth.signOut();
+    }
   }
 
   @override

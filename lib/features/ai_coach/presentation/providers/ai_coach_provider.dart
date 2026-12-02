@@ -14,16 +14,27 @@ class AiCoachProvider extends ChangeNotifier {
   final GetFiveTierRecommendations? _getFiveTierRecommendations;
 
   AiCoachState _state = const AiCoachState();
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   AiCoachProvider({
     FetchAiRecommendationsUseCase? fetchAiRecommendationsUseCase,
     FetchFiveTierPlanUseCase? fetchFiveTierPlanUseCase,
     GetAiCoachRecommendations? getAiCoachRecommendations,
     GetFiveTierRecommendations? getFiveTierRecommendations,
-  })  : _fetchAiRecommendationsUseCase = fetchAiRecommendationsUseCase,
-        _fetchFiveTierPlanUseCase = fetchFiveTierPlanUseCase,
-        _getAiCoachRecommendations = getAiCoachRecommendations,
-        _getFiveTierRecommendations = getFiveTierRecommendations;
+  }) : _fetchAiRecommendationsUseCase = fetchAiRecommendationsUseCase,
+       _fetchFiveTierPlanUseCase = fetchFiveTierPlanUseCase,
+       _getAiCoachRecommendations = getAiCoachRecommendations,
+       _getFiveTierRecommendations = getFiveTierRecommendations;
 
   AiCoachState get state => _state;
   bool get isLoading => _state.isLoading;
@@ -37,13 +48,14 @@ class AiCoachProvider extends ChangeNotifier {
   void selectTier(int index) {
     if (index >= 0 && index < 5) {
       _state = _state.copyWith(selectedTierIndex: index);
-      notifyListeners();
+      _notify();
     }
   }
 
   Future<void> fetchRecommendations() async {
+    if (_disposed || isLoading) return;
     _state = _state.copyWith(isLoading: true, clearError: true);
-    notifyListeners();
+    _notify();
 
     try {
       final rec = _fetchAiRecommendationsUseCase != null
@@ -69,10 +81,11 @@ class AiCoachProvider extends ChangeNotifier {
     } catch (e) {
       _state = _state.copyWith(
         isLoading: false,
-        errorMessage: e.toString().replaceAll('Exception: ', ''),
+        errorMessage:
+            'Could not load your study recommendations. Check your connection and try again.',
       );
     } finally {
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -81,18 +94,20 @@ class AiCoachProvider extends ChangeNotifier {
   }
 
   Future<void> loadFiveTierRecommendations() async {
-    if (_fetchFiveTierPlanUseCase != null || _getFiveTierRecommendations != null) {
+    if (_fetchFiveTierPlanUseCase != null ||
+        _getFiveTierRecommendations != null) {
       try {
         final plan = _fetchFiveTierPlanUseCase != null
             ? await _fetchFiveTierPlanUseCase()
             : await _getFiveTierRecommendations!();
         _state = _state.copyWith(fiveTierPlan: plan);
-        notifyListeners();
+        _notify();
       } catch (e) {
         _state = _state.copyWith(
-          errorMessage: e.toString().replaceAll('Exception: ', ''),
+          errorMessage:
+              'Could not load your study recommendations. Check your connection and try again.',
         );
-        notifyListeners();
+        _notify();
       }
     }
   }

@@ -18,6 +18,7 @@ class AnswerAnalysisCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isCorrect = analysis.isCorrect;
+    final hasAnswerKey = analysis.correctAnswer.trim().isNotEmpty;
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -32,17 +33,21 @@ class AnswerAnalysisCard extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 14,
-                  backgroundColor: isCorrect ? AppColors.successLight : AppColors.dangerLight,
+                  backgroundColor: !hasAnswerKey
+                      ? theme.colorScheme.surfaceContainerHighest
+                      : isCorrect ? AppColors.successLight : AppColors.dangerLight,
                   child: Icon(
-                    isCorrect ? Icons.check_rounded : Icons.close_rounded,
+                    !hasAnswerKey ? Icons.help_outline_rounded
+                        : isCorrect ? Icons.check_rounded : Icons.close_rounded,
                     size: 16,
-                    color: isCorrect ? AppColors.success : AppColors.danger,
+                    color: !hasAnswerKey ? theme.colorScheme.onSurfaceVariant
+                        : isCorrect ? AppColors.success : AppColors.danger,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Question #${index + 1} (${analysis.questionId})',
+                    'Question #${index + 1}',
                     style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -67,7 +72,8 @@ class AnswerAnalysisCard extends StatelessWidget {
                           analysis.userAnswer.isEmpty ? '(No answer)' : analysis.userAnswer,
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: isCorrect ? AppColors.success : AppColors.danger,
+                            color: !hasAnswerKey ? theme.colorScheme.onSurface
+                                : isCorrect ? AppColors.success : AppColors.danger,
                           ),
                         ),
                       ],
@@ -88,7 +94,7 @@ class AnswerAnalysisCard extends StatelessWidget {
                         Text('Correct Answer', style: theme.textTheme.labelSmall),
                         const SizedBox(height: 2),
                         Text(
-                          analysis.correctAnswer,
+                          hasAnswerKey ? analysis.correctAnswer : 'Answer key unavailable',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: AppColors.success,

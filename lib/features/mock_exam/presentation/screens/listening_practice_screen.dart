@@ -48,6 +48,7 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderChange);
+    if (widget.provider == null) _provider.dispose();
     super.dispose();
   }
 
@@ -72,9 +73,14 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
   }
 
   void _submit() async {
-    final paperId = widget.paper?.id ?? widget.section?.id ?? _provider.currentPaper?.id ?? 'exam_001';
+    final paperId = widget.paper?.id ?? widget.section?.id ?? _provider.currentPaper?.id ?? '';
     final result = await _provider.submitExam(paperId: paperId);
     if (!mounted) return;
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save your answers. Please try again.')),
+      );
+    }
     if (result != null) {
       widget.onExamSubmitted?.call(result);
       Navigator.pushReplacement(
@@ -117,8 +123,8 @@ class _ListeningPracticeScreenState extends State<ListeningPracticeScreen> {
                       children: [
                         Text('Q${q.questionNumber}. ${q.questionText}', style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
                         const SizedBox(height: 8),
-                        if (q.options.isNotEmpty)
-                          ...q.options.map((opt) => RadioListTile<String>(
+                        if (q.answerOptions.isNotEmpty)
+                          ...q.answerOptions.map((opt) => RadioListTile<String>(
                                 title: Text(opt),
                                 value: opt,
                                 groupValue: selected,

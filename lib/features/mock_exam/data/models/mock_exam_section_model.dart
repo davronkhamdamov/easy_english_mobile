@@ -9,6 +9,7 @@ class MockExamSectionModel extends MockExamSection {
     required super.skill,
     required super.title,
     required super.timeLimitMinutes,
+    super.questionCount = 0,
     super.passages = const [],
     super.questions = const [],
     super.audioUrl,
@@ -22,6 +23,7 @@ class MockExamSectionModel extends MockExamSection {
       title: json['title'] as String? ?? 'Section Title',
       timeLimitMinutes:
           (json['time_limit_minutes'] ?? json['timeLimitMinutes'] ?? 60) as int,
+      questionCount: (json['question_count'] ?? json['questionCount'] ?? 0) as int,
       passages:
           (json['passages'] as List<dynamic>?)
               ?.map(
@@ -47,6 +49,7 @@ class MockExamSectionModel extends MockExamSection {
       skill: entity.skill,
       title: entity.title,
       timeLimitMinutes: entity.timeLimitMinutes,
+      questionCount: entity.questionCount,
       passages: entity.passages
           .map((p) => MockExamPassageModel.fromEntity(p))
           .toList(),

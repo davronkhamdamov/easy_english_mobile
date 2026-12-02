@@ -37,15 +37,22 @@ class RecommendedTopicsList extends StatelessWidget {
             itemBuilder: (context, index) {
               final topic = topics[index];
               return InkWell(
-                onTap: () => onTopicTap?.call(topic),
+                onTap: onTopicTap == null ? null : () => onTopicTap!(topic),
                 borderRadius: BorderRadius.circular(22),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
                   decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.5,
+                    ),
                     borderRadius: BorderRadius.circular(22),
                     border: Border.all(
-                      color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
+                      color: theme.colorScheme.outline.withValues(
+                        alpha: isDark ? 0.2 : 0.15,
+                      ),
                     ),
                   ),
                   child: Row(

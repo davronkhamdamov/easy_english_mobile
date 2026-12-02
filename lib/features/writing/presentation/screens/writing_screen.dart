@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../providers/writing_provider.dart';
+import '../../domain/entities/writing_prompt.dart';
 import '../widgets/writing_editor.dart';
 import '../widgets/writing_error_widget.dart';
 import '../widgets/writing_evaluation_widget.dart';
@@ -11,11 +12,13 @@ import '../widgets/writing_task_selector.dart';
 class WritingScreen extends StatefulWidget {
   final WritingProvider? provider;
   final String? initialTaskType;
+  final WritingPrompt? initialPrompt;
 
   const WritingScreen({
     super.key,
     this.provider,
     this.initialTaskType,
+    this.initialPrompt,
   });
 
   @override
@@ -29,20 +32,23 @@ class _WritingScreenState extends State<WritingScreen> {
   @override
   void initState() {
     super.initState();
-    _provider = widget.provider ??
-        WritingProvider(
-          initialTaskType: widget.initialTaskType ?? 'task2',
-        );
+    _provider =
+        widget.provider ??
+        WritingProvider(initialTaskType: widget.initialTaskType ?? 'task2');
     if (widget.initialTaskType != null && widget.provider != null) {
       _provider.selectTaskType(widget.initialTaskType!);
     }
     _provider.addListener(_onProviderStateChanged);
-    _provider.loadPrompts();
+    _provider.loadPrompts().then((_) {
+      final prompt = widget.initialPrompt;
+      if (mounted && prompt != null) _provider.useExamPrompt(prompt);
+    });
   }
 
   @override
   void dispose() {
     _provider.removeListener(_onProviderStateChanged);
+    if (widget.provider == null) _provider.dispose();
     _essayController.dispose();
     super.dispose();
   }
@@ -62,7 +68,7 @@ class _WritingScreenState extends State<WritingScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Evaluation failed: ${e.toString().replaceAll('Exception: ', '')}',
+              'Could not evaluate your essay. Please try again.',
             ),
             backgroundColor: theme.colorScheme.error,
           ),
@@ -74,12 +80,12 @@ class _WritingScreenState extends State<WritingScreen> {
   @override
   Widget build(BuildContext context) {
     final selectedPrompt = _provider.selectedPrompt;
-    final minWords = selectedPrompt?.minWordCount ?? (_provider.selectedTask == 1 ? 150 : 250);
+    final minWords =
+        selectedPrompt?.minWordCount ??
+        (_provider.selectedTask == 1 ? 150 : 250);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('IELTS Writing Practice'),
-      ),
+      appBar: AppBar(title: const Text('IELTS Writing Practice')),
       body: GestureDetector(
         onTap: () => FocusScope.of(context).unfocus(),
         behavior: HitTestBehavior.opaque,

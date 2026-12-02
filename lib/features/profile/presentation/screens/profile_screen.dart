@@ -14,8 +14,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
-
-  String _selectedLanguage = 'English';
+  bool _deletingAccount = false;
 
   String _getThemeLabel(ThemeMode mode) {
     switch (mode) {
@@ -144,7 +143,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: const EdgeInsets.all(8),
         decoration: BoxDecoration(
           color: isSelected
-              ? theme.colorScheme.onSurface.withValues(alpha: isDark ? 0.15 : 0.1)
+              ? theme.colorScheme.onSurface.withValues(
+                  alpha: isDark ? 0.15 : 0.1,
+                )
               : theme.colorScheme.surfaceContainerHighest,
           shape: BoxShape.circle,
         ),
@@ -178,7 +179,51 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _handleDeleteAccount() async {
+    if (_deletingAccount) return;
+    setState(() => _deletingAccount = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete account?'),
+          content: const Text(
+            'This permanently deletes your Easy English account and signs you '
+            'out. This action cannot be undone. Your Google account is not deleted.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+              child: const Text('Delete account'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+      await _authService.deleteAccount();
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    } catch (_) {
+      if (mounted) {
+        DSSnackbar.show(
+          context,
+          message: 'Unable to delete account. Please try again.',
+          variant: DSSnackbarVariant.danger,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _deletingAccount = false);
+    }
+  }
+
   Future<void> _handleSignOut() async {
+    if (_deletingAccount) return;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -210,7 +255,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showSecurityModal() {
-    final googleUser = _authService.currentUser;
     final theme = Theme.of(context);
     final textColor = theme.colorScheme.onSurface;
     final subtextColor = theme.colorScheme.onSurfaceVariant;
@@ -238,95 +282,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             AppSpacing.gapVerticalMd,
             ListTile(
               leading: Icon(Icons.lock_outline, color: textColor),
-              title: Text('Change Password', style: TextStyle(color: textColor)),
+              title: Text('Google Account', style: TextStyle(color: textColor)),
               subtitle: Text(
-                'Password reset email via Google Authentication',
+                'Manage your password and two-step verification in your Google Account settings.',
                 style: TextStyle(fontSize: 12, color: subtextColor),
-              ),
-              trailing: Icon(Icons.chevron_right, color: subtextColor),
-              onTap: () {
-                Navigator.pop(ctx);
-                DSSnackbar.show(
-                  context,
-                  message:
-                      'Password reset link sent to ${googleUser?.email ?? 'your email'}',
-                  variant: DSSnackbarVariant.info,
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.verified_user_outlined,
-                color: textColor,
-              ),
-              title: Text(
-                'Two-Factor Authentication',
-                style: TextStyle(color: textColor),
-              ),
-              subtitle: Text(
-                'Protected by Google Account Security',
-                style: TextStyle(fontSize: 12, color: subtextColor),
-              ),
-              trailing: Icon(Icons.check_circle, color: textColor),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showLanguageModal() {
-    final languages = [
-      'English',
-      'Spanish',
-      'Uzbek',
-      'Russian',
-      'French',
-      'German',
-    ];
-    final theme = Theme.of(context);
-    final textColor = theme.colorScheme.onSurface;
-    final activeColor = theme.colorScheme.onSurface;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Select Language',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-            AppSpacing.gapVerticalMd,
-            ...languages.map(
-              (lang) => ListTile(
-                title: Text(
-                  lang,
-                  style: TextStyle(
-                    color: _selectedLanguage == lang ? activeColor : textColor,
-                    fontWeight: _selectedLanguage == lang
-                        ? FontWeight.bold
-                        : FontWeight.normal,
-                  ),
-                ),
-                trailing: _selectedLanguage == lang
-                    ? Icon(Icons.check, color: activeColor)
-                    : null,
-                onTap: () {
-                  setState(() => _selectedLanguage = lang);
-                  Navigator.pop(ctx);
-                },
               ),
             ),
           ],
@@ -344,10 +303,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       applicationVersion: 'v1.0.0',
       applicationIcon: CircleAvatar(
         backgroundColor: theme.colorScheme.surfaceContainerHighest,
-        child: Icon(
-          Icons.school,
-          color: theme.colorScheme.onSurface,
-        ),
+        child: Icon(Icons.school, color: theme.colorScheme.onSurface),
       ),
       children: const [
         Text(
@@ -385,7 +341,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             AppSpacing.gapVerticalMd,
             ListTile(
               leading: Icon(Icons.email_outlined, color: textColor),
-              title: Text('Contact Support', style: TextStyle(color: textColor)),
+              title: Text(
+                'Contact Support',
+                style: TextStyle(color: textColor),
+              ),
               subtitle: Text(
                 'support@easy-english.uz',
                 style: TextStyle(fontSize: 12, color: subtextColor),
@@ -396,12 +355,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.question_answer_outlined,
                 color: subtextColor,
               ),
-              title: Text(
-                'Frequently Asked Questions',
-                style: TextStyle(color: textColor),
-              ),
+              title: Text('Study tips', style: TextStyle(color: textColor)),
               subtitle: Text(
-                'Browse FAQs and study guides',
+                'Practice a little every day, review saved words, and use feedback to guide your next session.',
                 style: TextStyle(fontSize: 12, color: subtextColor),
               ),
             ),
@@ -414,8 +370,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final googleUser = _authService.currentUser;
-    final displayName = googleUser?.displayName ?? 'Ronald Richards';
-    final email = googleUser?.email ?? 'ronaldrichards@gmail.com';
+    final displayName = googleUser?.displayName.trim().isNotEmpty == true
+        ? googleUser!.displayName
+        : 'Your profile';
+    final email = googleUser?.email ?? '';
     final photoUrl = googleUser?.photoURL;
 
     final theme = Theme.of(context);
@@ -453,7 +411,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.2 : 0.04),
+                    color: AppColors.pitchBlack.withValues(
+                      alpha: isDark ? 0.2 : 0.04,
+                    ),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -470,11 +430,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? NetworkImage(photoUrl)
                         : null,
                     child: photoUrl == null || photoUrl.isEmpty
-                        ? Icon(
-                            Icons.person,
-                            size: 38,
-                            color: textColor,
-                          )
+                        ? Icon(Icons.person, size: 38, color: textColor)
                         : null,
                   ),
                   const SizedBox(width: 16),
@@ -519,6 +475,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 children: [
                   _buildProfileTile(
+                    icon: Icons.delete_forever_outlined,
+                    title: _deletingAccount
+                        ? 'Deleting account…'
+                        : 'Delete account',
+                    onTap: _handleDeleteAccount,
+                    titleColor: AppColors.danger,
+                    iconColor: AppColors.danger,
+                    showArrow: false,
+                    theme: theme,
+                  ),
+                  _buildDivider(theme),
+                  _buildProfileTile(
                     icon: Icons.lock_outline_rounded,
                     title: 'Security',
                     onTap: _showSecurityModal,
@@ -536,14 +504,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       );
                     },
-                    theme: theme,
-                  ),
-                  _buildDivider(theme),
-                  _buildProfileTile(
-                    icon: Icons.translate_rounded,
-                    title: 'Language',
-                    trailingText: _selectedLanguage,
-                    onTap: _showLanguageModal,
                     theme: theme,
                   ),
                 ],
@@ -575,7 +535,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.brightness_6_outlined,
                     title: 'Theme',
                     trailingText: _getThemeLabel(
-                      ThemeController.maybeOf(context)?.value ?? ThemeMode.system,
+                      ThemeController.maybeOf(context)?.value ??
+                          ThemeMode.system,
                     ),
                     onTap: _showThemeSelectorModal,
                     theme: theme,
@@ -588,15 +549,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildPalettePreviewDots(
-                          ThemeController.maybeOf(context)?.palette ?? AppColors.currentPalette,
+                          ThemeController.maybeOf(context)?.palette ??
+                              AppColors.currentPalette,
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          (ThemeController.maybeOf(context)?.palette ?? AppColors.currentPalette).name,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: subtextColor,
-                          ),
+                          (ThemeController.maybeOf(context)?.palette ??
+                                  AppColors.currentPalette)
+                              .name,
+                          style: TextStyle(fontSize: 14, color: subtextColor),
                         ),
                         const SizedBox(width: 8),
                         Icon(
@@ -694,20 +655,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
         child: Row(
           children: [
-            Icon(
-              icon,
-              size: 22,
-              color: iconColor ?? subtextColor,
-            ),
+            Icon(icon, size: 22, color: iconColor ?? subtextColor),
             const SizedBox(width: 14),
             Expanded(child: Text(title, style: titleStyle)),
             if (trailingText != null) ...[
               Text(
                 trailingText,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: subtextColor,
-                ),
+                style: TextStyle(fontSize: 14, color: subtextColor),
               ),
               const SizedBox(width: 8),
             ],

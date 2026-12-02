@@ -56,15 +56,17 @@ class _WordBankScreenState extends State<WordBankScreen> {
     }
   }
 
-  void _startFlashcardReview() {
+  Future<void> _startFlashcardReview() async {
     final state = _provider.state;
     final reviewItems =
-        state.dueFlashcards.isNotEmpty ? state.dueFlashcards : state.wordItems;
-    Navigator.of(context).push(
+        state.dueFlashcards;
+    if (reviewItems.isEmpty) return;
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => FlashcardReviewScreen(initialItems: reviewItems),
+        builder: (_) => FlashcardReviewScreen(initialItems: reviewItems, repository: widget.repository),
       ),
     );
+    if (mounted) await _provider.loadWordBank();
   }
 
   @override
@@ -100,7 +102,7 @@ class _WordBankScreenState extends State<WordBankScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'word_bank_review_flashcards_fab',
-        onPressed: hasItems ? _startFlashcardReview : null,
+        onPressed: state.dueTodayCount > 0 ? _startFlashcardReview : null,
         icon: Icon(
           Icons.style_outlined,
           color: fabFgColor,

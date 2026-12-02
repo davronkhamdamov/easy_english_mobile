@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_evaluation.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_mistake_record.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_topic.dart';
+import 'package:easy_english/features/grammar/domain/entities/grammar_lesson_category.dart';
 import 'package:easy_english/features/grammar/domain/repositories/grammar_repository.dart';
 import 'package:easy_english/features/grammar/domain/usecases/evaluate_grammar.dart';
 import 'package:easy_english/features/sentence_builder/presentation/providers/sentence_builder_provider.dart';
@@ -35,6 +36,20 @@ class FakeGrammarRepository implements GrammarRepository {
 
   @override
   Future<List<GrammarTopic>> getGrammarRoadmap() async => [];
+
+  @override
+  Future<List<GrammarTopic>> getTopicsByType(String type) async => [];
+
+  @override
+  Future<List<GrammarLessonCategory>> getLessonCategories() async => [];
+
+  @override
+  Future<GrammarTopic> getGrammarTopic(String id) async => const GrammarTopic(
+        id: 'test_topic',
+        title: 'Test topic',
+        description: '',
+        cefrLevel: 'A1',
+      );
 
   @override
   Future<List<GrammarMistakeRecord>> getGrammarMistakes() async => [];
@@ -109,7 +124,7 @@ void main() {
       expect(result, null);
       expect(provider.evaluation, null);
       expect(provider.isEvaluating, false);
-      expect(provider.errorMessage, 'Network timeout during evaluation');
+      expect(provider.errorMessage, 'Unable to check your sentence. Please try again.');
 
       provider.clearError();
       expect(provider.errorMessage, null);

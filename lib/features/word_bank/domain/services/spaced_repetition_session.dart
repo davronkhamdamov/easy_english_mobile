@@ -18,8 +18,8 @@ class SpacedRepetitionSession {
   SpacedRepetitionSession({
     required this.id,
     required List<FlashcardItem> items,
-  })  : originalItems = List.unmodifiable(items),
-        _queue = List.from(items);
+  }) : originalItems = List.unmodifiable(items),
+       _queue = List.from(items);
 
   int get currentIndex => _currentIndex;
   int get totalCards => originalItems.length;
@@ -37,7 +37,11 @@ class SpacedRepetitionSession {
   double get progressRatio =>
       _queue.isEmpty ? 1.0 : (_currentIndex / _queue.length).clamp(0.0, 1.0);
 
-  SM2CalculationResult? submitRating(ReviewRating rating, {DateTime? now}) {
+  SM2CalculationResult? submitRating(
+    ReviewRating rating, {
+    DateTime? now,
+    FlashcardItem? savedCard,
+  }) {
     if (isCompleted) return null;
 
     final card = _queue[_currentIndex];
@@ -45,6 +49,7 @@ class SpacedRepetitionSession {
       currentEF: card.easinessFactor,
       currentRepetition: card.repetitionCount,
       currentInterval: card.intervalDays,
+      currentMastery: card.masteryLevel,
       rating: rating,
       referenceTime: now,
     );
@@ -73,13 +78,17 @@ class SpacedRepetitionSession {
       nextReviewAt: calcResult.nextReviewAt,
     );
 
-    _updatedItems.add(updatedCard);
+    _updatedItems.add(savedCard ?? updatedCard);
     _currentIndex++;
 
     return calcResult;
   }
 
   void reset() {
+    for (final item in _updatedItems) {
+      final index = _queue.indexWhere((card) => card.id == item.id);
+      if (index >= 0) _queue[index] = item;
+    }
     _currentIndex = 0;
     _againCount = 0;
     _hardCount = 0;

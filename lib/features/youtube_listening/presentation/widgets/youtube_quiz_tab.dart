@@ -27,6 +27,7 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
 
   QuizQuestion? _currentQuiz;
   bool _isLoading = false;
+  String? _errorMessage;
   int _score = 0;
   int _streak = 0;
   bool _isAnswerChecked = false;
@@ -50,6 +51,9 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
   }
 
   Future<void> _loadNextQuestion() async {
+    if (_isLoading) return;
+    _quizLoopTimer?.cancel();
+    _errorMessage = null;
     setState(() {
       _isLoading = true;
       _isAnswerChecked = false;
@@ -71,6 +75,7 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _errorMessage = 'Could not load a listening question. Please try again.';
         _isLoading = false;
       });
     }
@@ -122,7 +127,7 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
   }
 
   void _checkAnswer() {
-    if (_currentQuiz == null) return;
+    if (_currentQuiz == null || _isAnswerChecked || _isRevealed || _isLoading) return;
     final input = _answerController.text.trim();
     if (input.isEmpty) return;
 
@@ -160,6 +165,13 @@ class _YoutubeQuizTabState extends State<YoutubeQuizTab> {
           child: CircularProgressIndicator(),
         ),
       );
+    }
+
+    if (_errorMessage != null) {
+      return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text(_errorMessage!),
+        TextButton(onPressed: _loadNextQuestion, child: const Text('Try again')),
+      ]));
     }
 
     return SingleChildScrollView(

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../domain/entities/dashboard_stats.dart';
 
 /// Activity Progress Card ("Card 5" / Last progress card from image).
 /// Features top title and a full-width monochrome activity matrix of squares.
 class SkillActivityProgressCardWidget extends StatelessWidget {
   final String title;
   final VoidCallback? onTap;
+  final List<DailyLearningActivity> dailyActivity;
 
   const SkillActivityProgressCardWidget({
     super.key,
     this.title = 'Learning activity',
     this.onTap,
+    this.dailyActivity = const [],
   });
 
   @override
@@ -75,51 +78,52 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
   }
 
   Widget _buildActivityGrid(ThemeData theme, bool isDark) {
-    // 5 rows x 17 columns activity matrix
-    final List<List<int>> matrixData = [
-      [0, 1, 0, 2, 0, 1, 3, 0, 1, 0, 2, 1, 0, 3, 0, 1, 2],
-      [1, 0, 3, 0, 2, 0, 0, 2, 0, 3, 0, 0, 1, 0, 2, 0, 3],
-      [0, 2, 0, 1, 0, 3, 1, 0, 2, 0, 1, 3, 0, 2, 0, 1, 0],
-      [3, 0, 1, 0, 2, 0, 3, 1, 0, 2, 0, 0, 3, 1, 3, 0, 2],
-      [0, 1, 0, 0, 3, 3, 0, 2, 1, 0, 3, 1, 0, 0, 2, 3, 1],
-    ];
-
-    Color getTileColor(int level) {
-      if (level == 0) {
-        return isDark
-            ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
-            : theme.colorScheme.outline.withValues(alpha: 0.15);
-      } else if (level == 1) {
-        return theme.colorScheme.onSurface.withValues(alpha: 0.25);
-      } else if (level == 2) {
-        return theme.colorScheme.onSurface.withValues(alpha: 0.55);
-      } else if (level == 3) {
-        return theme.colorScheme.onSurface.withValues(alpha: 0.85);
-      } else {
-        return theme.colorScheme.onSurface;
-      }
-    }
-
+    final today = DateTime.now();
+    final lastMonday = DateTime(
+      today.year,
+      today.month,
+      today.day,
+    ).subtract(Duration(days: today.weekday - 1));
+    final start = lastMonday.subtract(const Duration(days: 16 * 7));
+    final levels = {
+      for (final entry in dailyActivity)
+        '${entry.date.year}-${entry.date.month}-${entry.date.day}':
+            entry.intensityLevel,
+    };
+    final inactive = isDark
+        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
+        : theme.colorScheme.outline.withValues(alpha: 0.15);
+    final rows = List.generate(7, (weekday) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: List.generate(17, (week) {
+          final date = start.add(Duration(days: week * 7 + weekday));
+          final level = levels['${date.year}-${date.month}-${date.day}'] ?? 0;
+          final color = level == 0
+              ? inactive
+              : theme.colorScheme.primary.withValues(
+                  alpha: const [0.0, 0.25, 0.45, 0.7, 1.0][level],
+                );
+          return Container(
+            width: 14,
+            height: 14,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          );
+        }),
+      );
+    });
     return Column(
-      children: matrixData.map((row) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 2.5),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: row.map((level) {
-              final color = getTileColor(level);
-              return Container(
-                width: 14,
-                height: 14,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              );
-            }).toList(),
-          ),
-        );
-      }).toList(),
+      children: rows
+          .map(
+            (row) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2.5),
+              child: row,
+            ),
+          )
+          .toList(),
     );
   }
 }

@@ -49,13 +49,15 @@ class GrammarQuizQuestion {
 class GrammarArticleScreen extends StatefulWidget {
   final String? initialArticleId;
   final GrammarTopic? topic;
-  final List<GrammarTopic>? allTopics;
+  final Future<GrammarTopic> Function(String id)? onLoadTopic;
+  final String? customTitle;
 
   const GrammarArticleScreen({
     super.key,
     this.initialArticleId,
     this.topic,
-    this.allTopics,
+    this.onLoadTopic,
+    this.customTitle,
   });
 
   @override
@@ -392,6 +394,8 @@ When presenting opinions, theories, or general consensus without attributing to 
   late GrammarArticleData _selectedArticle;
   double _fontSize = 15.0;
   bool _isBookmarked = false;
+  bool _isLoadingTopic = false;
+  String? _topicLoadError;
   final bool _enableWordLookup = true;
   final Map<int, int?> _selectedAnswers = {};
   final Map<int, bool> _answeredQuestions = {};
@@ -400,19 +404,6 @@ When presenting opinions, theories, or general consensus without attributing to 
   void initState() {
     super.initState();
     _articles = List.from(_defaultArticles);
-
-    // Merge any topics provided via allTopics
-    if (widget.allTopics != null && widget.allTopics!.isNotEmpty) {
-      for (final t in widget.allTopics!) {
-        final art = _topicToArticle(t);
-        final existingIdx = _articles.indexWhere((a) => a.id == art.id);
-        if (existingIdx >= 0) {
-          _articles[existingIdx] = art;
-        } else {
-          _articles.add(art);
-        }
-      }
-    }
 
     if (widget.topic != null) {
       final topicArticle = _topicToArticle(widget.topic!);
@@ -430,6 +421,33 @@ When presenting opinions, theories, or general consensus without attributing to 
       );
     } else {
       _selectedArticle = _articles.first;
+    }
+
+    if (widget.topic != null &&
+        widget.topic!.markdownContent.isEmpty &&
+        widget.onLoadTopic != null) {
+      _loadTopicDetails(widget.topic!.id);
+    }
+  }
+
+  Future<void> _loadTopicDetails(String id) async {
+    setState(() {
+      _isLoadingTopic = true;
+      _topicLoadError = null;
+    });
+    try {
+      final topic = await widget.onLoadTopic!(id);
+      if (!mounted) return;
+      setState(() {
+        _selectedArticle = _topicToArticle(topic);
+        _isLoadingTopic = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _topicLoadError = 'Unable to load this lesson. Please try again.';
+        _isLoadingTopic = false;
+      });
     }
   }
 
@@ -554,7 +572,10 @@ When presenting opinions, theories, or general consensus without attributing to 
       backgroundColor: isDark ? AppColors.darkBackground : AppColors.lightBackground,
       appBar: AppBar(
         title: Text(
-          'Grammar Masterclass',
+          widget.customTitle ??
+              (widget.topic?.type == 'vocabulary'
+                  ? 'Vocabulary Masterclass'
+                  : 'Grammar Masterclass'),
           style: AppTypography.h3.copyWith(
             fontWeight: FontWeight.bold,
             color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
@@ -586,7 +607,26 @@ When presenting opinions, theories, or general consensus without attributing to 
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: _isLoadingTopic
+          ? const Center(child: CircularProgressIndicator())
+          : _topicLoadError != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_topicLoadError!, textAlign: TextAlign.center),
+                        const SizedBox(height: 12),
+                        FilledButton(
+                          onPressed: () => _loadTopicDetails(widget.topic!.id),
+                          child: const Text('Try again'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -919,7 +959,9 @@ When presenting opinions, theories, or general consensus without attributing to 
       children: [
         Expanded(
           child: DSButton(
-            text: 'Practice Exercises →',
+            text: widget.topic?.type == 'vocabulary'
+                ? 'Practice Words →'
+                : 'Practice Exercises →',
             variant: DSButtonVariant.primary,
             size: DSButtonSize.lg,
             customBackgroundColor:

@@ -10,7 +10,7 @@ import 'firebase_options.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   final initialMode = await ThemeController.loadThemeMode();
   final initialPalette = await ThemeController.loadPalette();
   final themeController = ThemeController(initialMode, initialPalette);
@@ -25,9 +25,11 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
     // Initialize push notifications asynchronously so UI mounts immediately
-    PushNotificationService().initialize().catchError((e) {
-      debugPrint('PushNotificationService init error: $e');
-    });
+    PushNotificationService()
+        .initialize(userId: AuthService().currentUser?.id)
+        .catchError((e) {
+          debugPrint('PushNotificationService init error: $e');
+        });
   } catch (e) {
     debugPrint('Firebase.initializeApp warning: $e');
   }
@@ -49,7 +51,8 @@ class _EasyIeltsAppState extends State<EasyIeltsApp> {
   @override
   void initState() {
     super.initState();
-    _themeController = widget.themeController ?? ThemeController(ThemeMode.dark);
+    _themeController =
+        widget.themeController ?? ThemeController(ThemeMode.dark);
   }
 
   @override

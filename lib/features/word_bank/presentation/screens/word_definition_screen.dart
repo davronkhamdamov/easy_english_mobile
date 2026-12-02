@@ -78,8 +78,15 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
     });
 
     try {
+      try {
+        final savedWords = await _repository.getWordBankItems();
+        if (!mounted) return;
+        WordLookupDictionaryService().replaceSavedWords(savedWords);
+      } catch (_) {
+        // Definition lookup still works when the saved-word service is offline.
+      }
       final entry = await _service.getDefinition(widget.word);
-      final isSaved = WordLookupDictionaryService().isWordSaved(entry.word) || entry.isSaved;
+      final isSaved = WordLookupDictionaryService().isWordSaved(entry.word);
       if (mounted) {
         setState(() {
           _entry = entry.copyWith(isSaved: isSaved);
@@ -140,6 +147,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
         );
 
         final savedItem = await _repository.addWord(item);
+        if (!mounted) return;
         final assignedId = savedItem.id.isNotEmpty ? savedItem.id : item.id;
         WordLookupDictionaryService().registerSavedWord(_entry!.word, id: assignedId);
 

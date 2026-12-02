@@ -8,7 +8,7 @@ class WordBankRepositoryImpl implements WordBankRepository {
   final WordBankRemoteDataSource _remoteDataSource;
 
   WordBankRepositoryImpl({WordBankRemoteDataSource? remoteDataSource})
-      : _remoteDataSource = remoteDataSource ?? WordBankRemoteDataSourceImpl();
+    : _remoteDataSource = remoteDataSource ?? WordBankRemoteDataSourceImpl();
 
   @override
   Future<List<FlashcardItem>> getWordBankItems() async {
@@ -26,10 +26,11 @@ class WordBankRepositoryImpl implements WordBankRepository {
   Future<FlashcardItem> submitReview({
     required String id,
     required ReviewRating rating,
+    int timeSpentSeconds = 0,
   }) async {
     final reviewData = {
       'rating': rating.label,
-      'review_duration_ms': 3000,
+      'time_spent_seconds': timeSpentSeconds,
     };
     final updatedModel = await _remoteDataSource.submitReviewRating(
       id,

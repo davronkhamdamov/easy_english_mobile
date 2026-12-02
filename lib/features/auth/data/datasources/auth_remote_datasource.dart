@@ -6,6 +6,7 @@ import '../models/auth_session_model.dart';
 
 abstract class AuthRemoteDataSource {
   Future<AuthSessionModel> exchangeGoogleToken(String idToken);
+  Future<void> deleteAccount();
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -13,6 +14,14 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
 
   AuthRemoteDataSourceImpl({ApiClient? apiClient})
     : _apiClient = apiClient ?? ApiClient();
+
+  @override
+  Future<void> deleteAccount() async {
+    final response = await _apiClient.delete('/api/v1/user/account');
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      throw Exception('Unable to delete account. Please try again.');
+    }
+  }
 
   @override
   Future<AuthSessionModel> exchangeGoogleToken(String idToken) async {

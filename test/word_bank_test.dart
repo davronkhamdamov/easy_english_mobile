@@ -357,7 +357,11 @@ class _MockWordBankApiClient extends ApiClient {
   }
 
   @override
-  Future<http.Response> post(String path, Map<String, dynamic> body) async {
+  Future<http.Response> post(
+    String path,
+    Map<String, dynamic> body, {
+    String? idempotencyKey,
+  }) async {
     return http.Response('{}', 200);
   }
 }

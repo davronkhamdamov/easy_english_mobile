@@ -1,17 +1,15 @@
 import 'dart:convert';
+import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 import '../../../../design_system/components/snackbar/ds_snackbar.dart';
 import '../domain/entities/auth_session.dart';
 import '../domain/entities/user_entity.dart';
 import '../domain/repositories/auth_repository.dart';
 import 'repositories/auth_repository_impl.dart';
 
-enum AuthStatus {
-  initial,
-  authenticated,
-  unauthenticated,
-}
+enum AuthStatus { initial, authenticated, unauthenticated }
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -25,19 +23,23 @@ class AuthService {
 
   AuthService._internal() : _repository = AuthRepositoryImpl() {
     // Connect ApiClient auth expiration hook to our reactive session lifecycle
-    ApiClient.onAuthExpiredCallback = ({String message = 'Session expired. Please sign in again.'}) {
-      handleSessionExpired(message: message);
-    };
+    ApiClient.onAuthExpiredCallback =
+        ({String message = 'Session expired. Please sign in again.'}) {
+          handleSessionExpired(message: message);
+        };
   }
 
   static AuthService get instance => _instance;
 
   AuthRepository _repository;
+  UserEntity? _currentUser;
+  bool _expiring = false;
   final ApiClient _apiClient = ApiClient();
 
   /// Reactive authentication state notifier observed by root AuthWrapper
-  final ValueNotifier<AuthStatus> authStatus =
-      ValueNotifier<AuthStatus>(AuthStatus.initial);
+  final ValueNotifier<AuthStatus> authStatus = ValueNotifier<AuthStatus>(
+    AuthStatus.initial,
+  );
 
   /// Inspects standard JWT exp claim to determine token expiration without extra packages.
   static bool isTokenExpired(String? token) {
@@ -52,7 +54,9 @@ class AuthService {
         final exp = map['exp'] as num;
         final expiry = DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000);
         // Include 30s buffer for potential clock skew
-        return DateTime.now().isAfter(expiry.subtract(const Duration(seconds: 30)));
+        return DateTime.now().isAfter(
+          expiry.subtract(const Duration(seconds: 30)),
+        );
       }
       return false;
     } catch (_) {
@@ -65,12 +69,14 @@ class AuthService {
     try {
       final user = _repository.getCurrentUser();
       if (user == null) {
+        await _clearSessionData();
         authStatus.value = AuthStatus.unauthenticated;
         return false;
       }
 
       final token = await _apiClient.getAccessToken();
       if (token == null || token.isEmpty) {
+        await _clearSessionData();
         authStatus.value = AuthStatus.unauthenticated;
         return false;
       }
@@ -79,12 +85,27 @@ class AuthService {
       if (isTokenExpired(token)) {
         final refreshed = await _apiClient.refreshToken();
         if (!refreshed) {
-          _clearSessionData();
+          await _clearSessionData();
           authStatus.value = AuthStatus.unauthenticated;
           return false;
         }
       }
 
+      final accountId = await _apiClient.getUserId();
+      if (accountId == null || accountId.isEmpty) {
+        await _clearSessionData();
+        authStatus.value = AuthStatus.unauthenticated;
+        return false;
+      }
+      _currentUser = UserEntity(
+        id: accountId,
+        email: user.email,
+        fullName: user.fullName,
+        bio: user.bio,
+        avatarUrl: user.avatarUrl,
+        role: user.role,
+      );
+      await PushNotificationService().setAccount(accountId);
       authStatus.value = AuthStatus.authenticated;
       return true;
     } catch (e) {
@@ -97,6 +118,11 @@ class AuthService {
   }
 
   Future<void> _clearSessionData() async {
+    _currentUser = null;
+    WordLookupDictionaryService().clearAccountState();
+    try {
+      await PushNotificationService().setAccount(null);
+    } catch (_) {}
     try {
       await _repository.signOut();
     } catch (_) {}
@@ -110,6 +136,9 @@ class AuthService {
     try {
       final session = await _repository.signInWithGoogle();
       if (session != null) {
+        _currentUser = session.user;
+        WordLookupDictionaryService().clearAccountState();
+        await PushNotificationService().setAccount(session.user.id);
         authStatus.value = AuthStatus.authenticated;
       }
       return session;
@@ -121,6 +150,12 @@ class AuthService {
     }
   }
 
+  /// Clear the session only after the backend confirms deletion.
+  Future<void> deleteAccount() async {
+    await _repository.deleteAccount();
+    await signOut();
+  }
+
   /// Signs out from Google, Firebase, clears storage tokens, and updates state.
   Future<void> signOut() async {
     await _clearSessionData();
@@ -128,11 +163,17 @@ class AuthService {
   }
 
   /// Called whenever an API call returns 401 or 403 due to session invalidation.
-  void handleSessionExpired({String message = 'Session expired. Please sign in again.'}) async {
-    if (authStatus.value == AuthStatus.unauthenticated) return;
-
-    await _clearSessionData();
-    authStatus.value = AuthStatus.unauthenticated;
+  void handleSessionExpired({
+    String message = 'Session expired. Please sign in again.',
+  }) async {
+    if (_expiring || authStatus.value == AuthStatus.unauthenticated) return;
+    _expiring = true;
+    try {
+      await _clearSessionData();
+      authStatus.value = AuthStatus.unauthenticated;
+    } finally {
+      _expiring = false;
+    }
 
     // Pop any open sub-screens back to root
     ApiClient.navigatorKey.currentState?.popUntil((route) => route.isFirst);
@@ -148,5 +189,5 @@ class AuthService {
   }
 
   /// Returns the current signed in user entity, if any.
-  UserEntity? get currentUser => _repository.getCurrentUser();
+  UserEntity? get currentUser => _currentUser;
 }

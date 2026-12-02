@@ -35,11 +35,15 @@ class GrammarErrorWidget extends StatelessWidget {
             const SizedBox(height: 16),
             Text(
               'Grammar Service Error',
-              style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
-              errorMessage.isEmpty ? 'Failed to connect to grammar backend API.' : errorMessage,
+              errorMessage.isEmpty
+                  ? 'Unable to load grammar lessons. Please try again.'
+                  : errorMessage,
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -51,7 +55,10 @@ class GrammarErrorWidget extends StatelessWidget {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),

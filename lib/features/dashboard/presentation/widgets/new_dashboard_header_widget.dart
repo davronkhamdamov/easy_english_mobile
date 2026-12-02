@@ -1,12 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../auth/data/auth_service.dart';
 import '../../../auth/domain/entities/user_entity.dart';
 import '../../../notification/presentation/notifications_screen.dart';
+import '../../../../core/notifications/push_notification_service.dart';
 
 /// Top header widget for the New Dashboard canvas.
 /// Automatically pulls user name and avatar picture from the active Profile session.
-class NewDashboardHeaderWidget extends StatelessWidget {
+class NewDashboardHeaderWidget extends StatefulWidget {
   final String? userName;
   final String? avatarUrl;
   final VoidCallback? onNotificationTap;
@@ -20,12 +22,56 @@ class NewDashboardHeaderWidget extends StatelessWidget {
     this.hasUnreadNotifications = false,
   });
 
-  void _openNotifications(BuildContext context) {
-    if (onNotificationTap != null) {
-      onNotificationTap!();
+  @override
+  State<NewDashboardHeaderWidget> createState() =>
+      _NewDashboardHeaderWidgetState();
+}
+
+class _NewDashboardHeaderWidgetState extends State<NewDashboardHeaderWidget> {
+  final PushNotificationService _pushService = PushNotificationService();
+  late bool _hasUnreadNotifications;
+  StreamSubscription<PushNotificationPayload>? _notificationSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasUnreadNotifications =
+        widget.hasUnreadNotifications ||
+        _pushService.receivedNotifications.any((item) => !item.isRead);
+    _notificationSubscription = _pushService.onNotificationReceived.listen((_) {
+      if (mounted) setState(() => _hasUnreadNotifications = true);
+    });
+    final userId = AuthService().currentUser?.id;
+    if (userId != null) {
+      _pushService.fetchNotificationHistory(userId).then((items) {
+        if (mounted) {
+          setState(
+            () => _hasUnreadNotifications = items.any((item) => !item.isRead),
+          );
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _notificationSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _openNotifications(BuildContext context) async {
+    if (widget.onNotificationTap != null) {
+      widget.onNotificationTap!();
     } else {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const NotificationsScreen()),
+      await Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+    }
+    if (mounted) {
+      setState(
+        () => _hasUnreadNotifications = _pushService.receivedNotifications.any(
+          (item) => !item.isRead,
+        ),
       );
     }
   }
@@ -42,15 +88,17 @@ class NewDashboardHeaderWidget extends StatelessWidget {
       user = null;
     }
 
-    final effectiveName = (userName != null && userName!.isNotEmpty)
-        ? userName!
+    final effectiveName =
+        (widget.userName != null && widget.userName!.isNotEmpty)
+        ? widget.userName!
         : (user?.displayName != null && user!.displayName.isNotEmpty)
-            ? user.displayName
-            : (user?.fullName != null && user!.fullName.isNotEmpty)
-                ? user.fullName
-                : 'Student';
+        ? user.displayName
+        : (user?.fullName != null && user!.fullName.isNotEmpty)
+        ? user.fullName
+        : 'Student';
 
-    final effectiveAvatarUrl = avatarUrl ?? user?.photoURL ?? user?.avatarUrl;
+    final effectiveAvatarUrl =
+        widget.avatarUrl ?? user?.photoURL ?? user?.avatarUrl;
 
     Widget avatarWidget;
     if (effectiveAvatarUrl != null && effectiveAvatarUrl.isNotEmpty) {
@@ -58,7 +106,9 @@ class NewDashboardHeaderWidget extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
+            color: theme.colorScheme.outline.withValues(
+              alpha: isDark ? 0.2 : 0.15,
+            ),
             width: 1.5,
           ),
         ),
@@ -87,7 +137,9 @@ class NewDashboardHeaderWidget extends StatelessWidget {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           border: Border.all(
-            color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
+            color: theme.colorScheme.outline.withValues(
+              alpha: isDark ? 0.2 : 0.15,
+            ),
             width: 1.5,
           ),
         ),
@@ -133,41 +185,53 @@ class NewDashboardHeaderWidget extends StatelessWidget {
             child: InkWell(
               onTap: () => _openNotifications(context),
               customBorder: const CircleBorder(),
-              child: Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(
-                    alpha: 0.4,
-                  ),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
-                    width: 1,
-                  ),
-                ),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
-                      size: 22,
-                      color: theme.colorScheme.onSurface,
+              child: Semantics(
+                button: true,
+                label: _hasUnreadNotifications
+                    ? 'Notifications, unread items available'
+                    : 'Notifications',
+                child: Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(
+                      alpha: 0.4,
                     ),
-                    if (hasUnreadNotifications)
-                      Positioned(
-                        top: 11,
-                        right: 12,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.onSurface,
-                            shape: BoxShape.circle,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: theme.colorScheme.outline.withValues(
+                        alpha: isDark ? 0.2 : 0.15,
+                      ),
+                      width: 1,
+                    ),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Icon(
+                        Icons.notifications_none_rounded,
+                        size: 22,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                      if (_hasUnreadNotifications)
+                        Positioned(
+                          top: 9,
+                          right: 9,
+                          child: Container(
+                            width: 9,
+                            height: 9,
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.error,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: theme.colorScheme.surface,
+                                width: 1.5,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

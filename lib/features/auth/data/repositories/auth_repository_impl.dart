@@ -38,9 +38,15 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() => _authRemoteDataSource.deleteAccount();
+
+  @override
   Future<void> signOut() async {
-    await _firebaseAuthDataSource.signOut();
-    await _apiClient.clearTokens();
+    try {
+      await _firebaseAuthDataSource.signOut();
+    } finally {
+      await _apiClient.clearTokens();
+    }
   }
 
   @override

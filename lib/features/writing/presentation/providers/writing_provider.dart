@@ -18,6 +18,19 @@ class WritingProvider extends ChangeNotifier {
   WritingEvaluation? _evaluationResult;
   String? _errorMessage;
   String? _validationError;
+  bool _disposed = false;
+  int _draftGeneration = 0;
+
+  @override
+  void notifyListeners() {
+    if (!_disposed) super.notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 
   static const List<WritingPrompt> fallbackPrompts = [
     WritingPrompt(
@@ -26,7 +39,7 @@ class WritingProvider extends ChangeNotifier {
       topic: 'Charts & Trends',
       title: 'Renewable Electricity Generation (2010–2025)',
       promptText:
-          'The bar chart illustrates the percentage of electricity generated from renewable sources in four European countries between 2010 and 2025.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.',
+          'The following figures show the percentage of electricity generated from renewable sources in four countries in 2010 and 2025: Norway 64% and 88%; Germany 17% and 52%; Spain 33% and 48%; the United Kingdom 7% and 41%.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.',
       minWordCount: 150,
       difficulty: 'Academic',
     ),
@@ -36,7 +49,7 @@ class WritingProvider extends ChangeNotifier {
       topic: 'Process Diagram',
       title: 'Seawater Desalination Plant',
       promptText:
-          'The diagram below illustrates the stages involved in purifying and desalinating seawater for municipal consumption.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.',
+          'Seawater passes through an intake filter to remove debris, then through a high-pressure pump and a reverse-osmosis membrane. Fresh water is collected and treated with minerals before storage and distribution. The remaining concentrated salt water is discharged separately.\n\nSummarise the information by selecting and reporting the main features, and make comparisons where relevant. Write at least 150 words.',
       minWordCount: 150,
       difficulty: 'Academic',
     ),
@@ -56,9 +69,9 @@ class WritingProvider extends ChangeNotifier {
     GetWritingPromptsUseCase? getWritingPrompts,
     EvaluateEssayUseCase? evaluateEssay,
     String initialTaskType = 'task2',
-  })  : _getWritingPrompts = getWritingPrompts ?? GetWritingPromptsUseCase(),
-        _evaluateEssay = evaluateEssay ?? EvaluateEssayUseCase(),
-        _selectedTaskType = initialTaskType;
+  }) : _getWritingPrompts = getWritingPrompts ?? GetWritingPromptsUseCase(),
+       _evaluateEssay = evaluateEssay ?? EvaluateEssayUseCase(),
+       _selectedTaskType = initialTaskType;
 
   bool get isLoadingPrompts => _isLoadingPrompts;
   bool get isEvaluating => _isEvaluating;
@@ -67,7 +80,9 @@ class WritingProvider extends ChangeNotifier {
 
   List<WritingPrompt> get filteredPrompts {
     return _allPrompts
-        .where((p) => p.taskType.toLowerCase() == _selectedTaskType.toLowerCase())
+        .where(
+          (p) => p.taskType.toLowerCase() == _selectedTaskType.toLowerCase(),
+        )
         .toList();
   }
 
@@ -83,6 +98,7 @@ class WritingProvider extends ChangeNotifier {
 
   void selectTaskType(String taskType) {
     if (_selectedTaskType != taskType) {
+      _draftGeneration++;
       _selectedTaskType = taskType;
       _evaluationResult = null;
       _validationError = null;
@@ -96,6 +112,20 @@ class WritingProvider extends ChangeNotifier {
   }
 
   void selectPrompt(WritingPrompt prompt) {
+    _draftGeneration++;
+    _selectedPrompt = prompt;
+    _evaluationResult = null;
+    _validationError = null;
+    notifyListeners();
+  }
+
+  void useExamPrompt(WritingPrompt prompt) {
+    _draftGeneration++;
+    _selectedTaskType = prompt.taskType;
+    _allPrompts = [
+      prompt,
+      ..._allPrompts.where((item) => item.id != prompt.id),
+    ];
     _selectedPrompt = prompt;
     _evaluationResult = null;
     _validationError = null;
@@ -103,6 +133,8 @@ class WritingProvider extends ChangeNotifier {
   }
 
   void updateEssayText(String text) {
+    _draftGeneration++;
+    _evaluationResult = null;
     _essayText = text;
     final trimmed = text.trim();
     _wordCount = trimmed.isEmpty
@@ -129,7 +161,7 @@ class WritingProvider extends ChangeNotifier {
       }
       _updateSelectedPromptForCurrentTask();
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = 'Could not complete this request. Please try again.';
       if (_allPrompts.isEmpty) {
         _allPrompts = fallbackPrompts;
         _updateSelectedPromptForCurrentTask();
@@ -153,6 +185,8 @@ class WritingProvider extends ChangeNotifier {
     String? essayText,
     String? prompt,
   }) async {
+    if (_disposed || _isEvaluating) return null;
+    final generation = _draftGeneration;
     final textToSubmit = (essayText ?? _essayText).trim();
     final promptToSubmit = prompt ?? _selectedPrompt?.promptText ?? '';
 
@@ -178,10 +212,11 @@ class WritingProvider extends ChangeNotifier {
         prompt: promptToSubmit,
         taskType: _selectedTaskType,
       );
+      if (_disposed || generation != _draftGeneration) return null;
       _evaluationResult = result;
       return result;
     } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      _errorMessage = 'Could not complete this request. Please try again.';
       rethrow;
     } finally {
       _isEvaluating = false;

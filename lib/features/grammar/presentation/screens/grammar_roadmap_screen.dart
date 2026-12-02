@@ -23,7 +23,7 @@ class _GrammarRoadmapScreenState extends State<GrammarRoadmapScreen> {
     _provider = widget.provider ?? GrammarProvider();
     _provider.addListener(_onProviderChange);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _provider.loadRoadmap();
+      if (mounted) _provider.loadRoadmap();
     });
   }
 
@@ -34,6 +34,7 @@ class _GrammarRoadmapScreenState extends State<GrammarRoadmapScreen> {
   @override
   void dispose() {
     _provider.removeListener(_onProviderChange);
+    if (widget.provider == null) _provider.dispose();
     super.dispose();
   }
 
@@ -43,7 +44,7 @@ class _GrammarRoadmapScreenState extends State<GrammarRoadmapScreen> {
       MaterialPageRoute(
         builder: (_) => GrammarArticleScreen(
           topic: topic,
-          allTopics: _provider.topics,
+          onLoadTopic: _provider.loadTopicDetails,
         ),
       ),
     );
@@ -57,51 +58,62 @@ class _GrammarRoadmapScreenState extends State<GrammarRoadmapScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Grammar Roadmap', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Grammar Roadmap',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
       ),
       body: state.isLoading && topics.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : state.errorMessage != null && topics.isEmpty
-              ? GrammarErrorWidget(
-                  errorMessage: state.errorMessage!,
-                  onRetry: () => _provider.loadRoadmap(),
-                )
-              : RefreshIndicator(
-                  color: theme.colorScheme.primary,
-                  backgroundColor: theme.colorScheme.surface,
-                  onRefresh: () => _provider.loadRoadmap(),
-                  child: topics.isEmpty
-                      ? Center(
-                          child: SingleChildScrollView(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(Icons.auto_stories_rounded, size: 48, color: theme.colorScheme.outline),
-                                const SizedBox(height: 12),
-                                Text('No grammar topics available.', style: theme.textTheme.bodyLarge),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () => _provider.loadRoadmap(),
-                                  child: const Text('Refresh Topics'),
-                                ),
-                              ],
+          ? GrammarErrorWidget(
+              errorMessage: state.errorMessage!,
+              onRetry: () => _provider.loadRoadmap(force: true),
+            )
+          : RefreshIndicator(
+              color: theme.colorScheme.primary,
+              backgroundColor: theme.colorScheme.surface,
+              onRefresh: () => _provider.loadRoadmap(force: true),
+              child: topics.isEmpty
+                  ? Center(
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.auto_stories_rounded,
+                              size: 48,
+                              color: theme.colorScheme.outline,
                             ),
-                          ),
-                        )
-                      : ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.only(top: 8, bottom: 24),
-                          itemCount: topics.length,
-                          itemBuilder: (context, index) {
-                            final topic = topics[index];
-                            return GrammarTopicCard(
-                              topic: topic,
-                              onTap: () => _openTopicArticle(topic),
-                            );
-                          },
+                            const SizedBox(height: 12),
+                            Text(
+                              'No grammar topics available.',
+                              style: theme.textTheme.bodyLarge,
+                            ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: () =>
+                                  _provider.loadRoadmap(force: true),
+                              child: const Text('Refresh Topics'),
+                            ),
+                          ],
                         ),
-                ),
+                      ),
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(top: 8, bottom: 24),
+                      itemCount: topics.length,
+                      itemBuilder: (context, index) {
+                        final topic = topics[index];
+                        return GrammarTopicCard(
+                          topic: topic,
+                          onTap: () => _openTopicArticle(topic),
+                        );
+                      },
+                    ),
+            ),
     );
   }
 }
