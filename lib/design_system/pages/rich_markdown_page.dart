@@ -10,6 +10,8 @@ import '../components/rich_markdown/ds_rich_markdown_theme.dart';
 import '../../../core/theme/app_theme.dart';
 import 'component_page_wrapper.dart';
 
+part 'rich_markdown_page_sections.dart';
+
 /// Design System dedicated investigation & playground page for [DSRichMarkdown].
 class RichMarkdownPage extends StatefulWidget {
   final ThemeController? themeController;
@@ -215,7 +217,11 @@ DSRichMarkdown(
     super.dispose();
   }
 
-  void _insertMarkdown(String prefix, String suffix, {String fallback = 'text'}) {
+  void _insertMarkdown(
+    String prefix,
+    String suffix, {
+    String fallback = 'text',
+  }) {
     final text = _controller.text;
     final selection = _controller.selection;
 
@@ -349,7 +355,9 @@ DSRichMarkdown(
               style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
+                color: isDark
+                    ? AppColors.darkTextSecondary
+                    : AppColors.lightTextSecondary,
               ),
             ),
             Expanded(
@@ -371,16 +379,65 @@ DSRichMarkdown(
           scrollDirection: Axis.horizontal,
           child: Row(
             children: [
-              _buildToolbarBtn('H1', () => _insertMarkdown('# ', '', fallback: 'Heading 1')),
-              _buildToolbarBtn('H2', () => _insertMarkdown('## ', '', fallback: 'Heading 2')),
-              _buildToolbarBtn('Bold', () => _insertMarkdown('**', '**', fallback: 'bold text')),
-              _buildToolbarBtn('Italic', () => _insertMarkdown('*', '*', fallback: 'italic text')),
-              _buildToolbarBtn('Mark', () => _insertMarkdown('==', '==', fallback: 'highlighted')),
-              _buildToolbarBtn('Note', () => _insertMarkdown('> [!NOTE]\n> ', '', fallback: 'Note content')),
-              _buildToolbarBtn('Tip', () => _insertMarkdown('> [!TIP]\n> ', '', fallback: 'Tip content')),
-              _buildToolbarBtn('Code', () => _insertMarkdown('```dart\n', '\n```', fallback: 'void main() {}')),
-              _buildToolbarBtn('Table', () => _insertMarkdown('| Header 1 | Header 2 |\n| :--- | :--- |\n| Cell 1 | Cell 2 |', '')),
-              _buildToolbarBtn('Badge', () => _insertMarkdown('[badge:success:', ']', fallback: 'Verified')),
+              _buildToolbarBtn(
+                'H1',
+                () => _insertMarkdown('# ', '', fallback: 'Heading 1'),
+              ),
+              _buildToolbarBtn(
+                'H2',
+                () => _insertMarkdown('## ', '', fallback: 'Heading 2'),
+              ),
+              _buildToolbarBtn(
+                'Bold',
+                () => _insertMarkdown('**', '**', fallback: 'bold text'),
+              ),
+              _buildToolbarBtn(
+                'Italic',
+                () => _insertMarkdown('*', '*', fallback: 'italic text'),
+              ),
+              _buildToolbarBtn(
+                'Mark',
+                () => _insertMarkdown('==', '==', fallback: 'highlighted'),
+              ),
+              _buildToolbarBtn(
+                'Note',
+                () => _insertMarkdown(
+                  '> [!NOTE]\n> ',
+                  '',
+                  fallback: 'Note content',
+                ),
+              ),
+              _buildToolbarBtn(
+                'Tip',
+                () => _insertMarkdown(
+                  '> [!TIP]\n> ',
+                  '',
+                  fallback: 'Tip content',
+                ),
+              ),
+              _buildToolbarBtn(
+                'Code',
+                () => _insertMarkdown(
+                  '```dart\n',
+                  '\n```',
+                  fallback: 'void main() {}',
+                ),
+              ),
+              _buildToolbarBtn(
+                'Table',
+                () => _insertMarkdown(
+                  '| Header 1 | Header 2 |\n| :--- | :--- |\n| Cell 1 | Cell 2 |',
+                  '',
+                ),
+              ),
+              _buildToolbarBtn(
+                'Badge',
+                () => _insertMarkdown(
+                  '[badge:success:',
+                  ']',
+                  fallback: 'Verified',
+                ),
+              ),
             ],
           ),
         ),
@@ -394,18 +451,27 @@ DSRichMarkdown(
             children: [
               Row(
                 children: [
-                  Icon(Icons.remove_red_eye_rounded, size: 18, color: AppColors.primary),
+                  Icon(
+                    Icons.remove_red_eye_rounded,
+                    size: 18,
+                    color: AppColors.primary,
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     'Live Render Output',
                     style: AppTypography.label.copyWith(
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                 ],
               ),
-              const DSBadge(label: 'REALTIME RENDER', variant: DSBadgeVariant.success),
+              const DSBadge(
+                label: 'REALTIME RENDER',
+                variant: DSBadgeVariant.success,
+              ),
             ],
           ),
           child: Container(
@@ -451,7 +517,9 @@ DSRichMarkdown(
                   Text(
                     'Markdown Source Editor',
                     style: AppTypography.label.copyWith(
-                      color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+                      color: isDark
+                          ? AppColors.darkTextPrimary
+                          : AppColors.lightTextPrimary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -481,12 +549,16 @@ DSRichMarkdown(
               fontFamily: 'Courier',
               fontSize: 13,
               height: 1.4,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
+              color: isDark
+                  ? AppColors.darkTextPrimary
+                  : AppColors.lightTextPrimary,
             ),
             decoration: InputDecoration(
               hintText: 'Type markdown syntax here...',
               filled: true,
-              fillColor: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
+              fillColor: isDark
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.lightSurfaceVariant,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(10),
                 borderSide: BorderSide(
@@ -498,185 +570,6 @@ DSRichMarkdown(
           ),
         ),
       ],
-    );
-  }
-
-  // --- 2. MATRIX ---
-  Widget _buildMatrix(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildMatrixSection(
-          'GitHub Callout Alert Boxes',
-          '''
-> [!NOTE]
-> **Note Box:** Highlights helpful background context.
-
-> [!TIP]
-> **Tip Box:** Advice and pro strategies for high band scores.
-
-> [!IMPORTANT]
-> **Important Box:** Essential examination instructions.
-
-> [!WARNING]
-> **Warning Box:** Critical errors and penalty warnings.
-
-> [!CAUTION]
-> **Caution Box:** High-risk actions to avoid.
-''',
-        ),
-        const SizedBox(height: 16),
-        _buildMatrixSection(
-          'Interactive Code Blocks with Copy Button',
-          '''
-```dart
-// Audio speech recognition stream handler
-void startRecognition(String targetSentence) {
-  _speech.listen(
-    onResult: (result) => evaluatePhoneticMatch(result.recognizedWords, targetSentence),
-    listenFor: const Duration(seconds: 15),
-  );
-}
-```
-''',
-        ),
-        const SizedBox(height: 16),
-        _buildMatrixSection(
-          'GFM Data Tables & Checklists',
-          '''
-| Band Score | CEFR Level | Criteria Met |
-| :--- | :--- | :--- |
-| **8.5 - 9.0** | C2 Native Mastery | [badge:success:Flawless] |
-| **7.0 - 8.0** | C1 Advanced Command | [badge:primary:Target] |
-| **5.5 - 6.5** | B2 Competent | [badge:warning:Review] |
-
-- [x] Master 570 Academic Word List items
-- [x] Practice full-length Listening module
-- [ ] Record 3 Speaking Part 2 cue cards
-''',
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMatrixSection(String title, String markdown) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return DSCard(
-      variant: DSCardVariant.outlined,
-      header: Text(
-        title,
-        style: AppTypography.label.copyWith(
-          color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      child: DSRichMarkdown(
-        markdown,
-        showLineNumbers: true,
-      ),
-    );
-  }
-
-  // --- 3. CODE SNIPPET ---
-  Widget _buildCodeSnippet(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DSRichMarkdown(
-          '''
-### Basic Usage
-```dart
-import 'package:easy_english/design_system/design_system.dart';
-
-// Render rich markdown
-DSRichMarkdown(
-  """
-  # IELTS Academic Reading
-  In modern discourse, **cognitive resilience** is essential.
-
-  > [!TIP] Pro Tip
-  > Skim the headings before reading the detailed passage.
-
-  ```dart
-  void analyzeScore() => print("Band 8.5");
-  ```
-  """,
-  showLineNumbers: true,
-  enableInteractiveWordLookup: true,
-  onWordTap: (word) => print("Tapped: \$word"),
-)
-```
-
-### Full Configuration Props
-| Property | Type | Description |
-| :--- | :--- | :--- |
-| `data` | `String` | Raw Markdown content string |
-| `themeData` | `DSRichMarkdownThemeData?` | Custom theme tokens (defaults to theme mode) |
-| `selectable` | `bool` | Enables text selection & copy |
-| `showLineNumbers` | `bool` | Toggles line numbers in code blocks |
-| `enableInteractiveWordLookup` | `bool` | Enables word click dictionary popovers |
-| `onTapLink` | `Function(text, href, title)?` | Intercepts link clicks |
-| `customBuilders` | `Map<String, MarkdownElementBuilder>?` | Extensible custom HTML/MD builders |
-''',
-          showLineNumbers: true,
-        ),
-      ],
-    );
-  }
-
-  // --- 4. SPECS ---
-  Widget _buildSpecs(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        DSRichMarkdown(
-          '''
-### Specifications & Supported Standards
-- **CommonMark Spec:** Full specification compliance for paragraphs, headings H1..H6, emphasis, strong, blockquotes, lists, images, and links.
-- **GitHub Flavored Markdown (GFM):** Tables (`| col1 | col2 |`), strikethrough (`~~text~~`), autolinks, and task lists (`- [x]`, `- [ ]`).
-- **GitHub Alerts:** `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`, `> [!INFO]`, `> [!SUCCESS]`, `> [!QUESTION]`.
-- **Extended Rich Syntaxes:**
-  - Highlights: `==text==` and `<mark>text</mark>`
-  - Badges: `[badge:variant:label]`
-  - Superscript: `^text^` and Subscript: `~text~`
-  - Code Block Mac Toolbar with language tag and clipboard copy button
-  - Tap-to-zoom interactive image viewer
-  - Live Vocabulary Lookup Integration with CEFR level, phonetic IPA, and audio playback.
-''',
-        ),
-      ],
-    );
-  }
-
-  Widget _buildToolbarBtn(String label, VoidCallback onTap) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsets.only(right: 6),
-      child: InkWell(
-        onTap: () {
-          HapticFeedback.selectionClick();
-          onTap();
-        },
-        borderRadius: BorderRadius.circular(6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurfaceVariant,
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(
-              color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-            ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

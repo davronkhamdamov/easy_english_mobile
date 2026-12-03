@@ -1,16 +1,11 @@
-# Word Bank & Spaced Repetition (SRS) Flashcard Module
+# Word Bank and Vocabulary navigation
 
-## Overview
-This feature implements the vocabulary inventory and SuperMemo SM-2 Spaced Repetition System (SRS) flashcard review module for the Easy IELTS application.
+| Task | Start here | Tests |
+| --- | --- | --- |
+| Autocomplete, exact lookup, or search history | [`VocabularyScreen`](presentation/screens/vocabulary_screen.dart) handles debounce, selection, and navigation. [`VocabularySearchResults`](presentation/widgets/vocabulary_search_results.dart) renders suggestions and history. | [Vocabulary screen](../../../test/vocabulary_screen_test.dart), [suggestion service](../../../test/word_suggestion_test.dart) |
+| Dictionary lookup, parsing, or bundled entries | [`WordDefinitionService.getDefinition`](data/datasources/word_definition_service.dart) resolves cached, curated, and remote entries before falling back. Edit [API response mapping](data/datasources/dictionary_api_entry_parser.dart) or [curated entries](data/datasources/curated_word_definitions.dart) there. | [Word definition](../../../test/word_definition_test.dart) |
+| Definition display, pronunciation, or bookmarks | [`WordDefinitionScreen.open`](presentation/screens/word_definition_screen.dart) is used by saved-word cards, search, and dictionary popovers. The screen owns loading, bookmarks, and the shared audio player. [`WordDefinitionArticle`](presentation/widgets/word_definition_article.dart) renders the sense filter and article. | [Word definition](../../../test/word_definition_test.dart) |
+| Saved words, filters, or offline data | [`WordBankScreen`](presentation/screens/word_bank_screen.dart) and [`WordBankProvider.loadWordBank`](presentation/providers/word_bank_provider.dart). [The remote datasource](data/datasources/word_bank_remote_datasource.dart) loads every API page and falls back to a SQLite cache scoped by API host and account. | [Word Bank](../../../test/word_bank_test.dart), [persistence regressions](../../../test/word_bank_regression_test.dart) |
+| Due queue, rating, or retry | [`FlashcardReviewScreen._handleRating`](presentation/screens/flashcard_review_screen.dart), [`SpacedRepetitionSession`](domain/services/spaced_repetition_session.dart), and [`SM2Algorithm`](domain/services/sm2_algorithm.dart). The screen advances after the server saves the rating. The datasource reuses the idempotency key on retry. | [Word Bank](../../../test/word_bank_test.dart), [review regressions](../../../test/word_bank_regression_test.dart) |
 
-## Architecture
-This module follows Clean Architecture principles (`data`, `domain`, `presentation`, `routes`, `di`).
-
-- `data/`: Remote datasource (`WordBankRemoteDataSourceImpl`), indexed SQLite cache (`WordBankLocalDataSource`), JSON serializable models (`FlashcardItemModel`), repository implementations (`WordBankRepositoryImpl`). Refresh fetches all API pages, including empty results. The SQLite cache is scoped by API host and account and is used only as an offline fallback; bundled vocabulary is never treated as saved words. Review sessions use actual due dates and wait for a successful, idempotent server save before advancing. Failed saves remain on the card with a retry action.
-- `domain/`: Entities (`FlashcardItem`), Repository interfaces (`WordBankRepository`), SM-2 algorithm services (`SM2Algorithm`, `ReviewRating`, `SpacedRepetitionSession`), Use cases (`GetWordBankItemsUseCase`, `GetDueFlashcardsUseCase`, `SubmitFlashcardReviewUseCase`, `AddWordUseCase`, `DeleteWordUseCase`).
-- `presentation/`: State model (`WordBankState`), Controller/Notifier (`WordBankProvider`), Widgets (`WordBankHeaderStats`, `WordBankFilterBar`, `WordBankItemCard`, `Flashcard3DCard`, etc.), Screens (`WordBankScreen`, `FlashcardReviewScreen`).
-- `di/`: Dependency injection declarations (`WordBankDI`).
-- `routes/`: GoRouter/Material route declarations (`WordBankRoutes`).
-
-## File Size Rule
-All files strictly maintain a line count under 200 lines.
+The dashboard opens `VocabularyScreen`. Its review card and `WordBankScreen` both launch the due queue and refresh saved words when review closes. Loading or changing bookmarks also updates the shared [`WordLookupDictionaryService`](../../design_system/components/interactive_text/word_lookup_info.dart) word-to-ID index used by popovers. Definition cache hits read current bookmark status from that index.

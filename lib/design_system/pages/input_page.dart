@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../design_system.dart';
 
+part 'input_page_specs.dart';
+
 class DSInputPage extends StatefulWidget {
   final ThemeController themeController;
   final VoidCallback? onBackToOverview;
@@ -398,7 +400,9 @@ DSInput(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.darkSurfaceVariant,
+            color: isDark
+                ? AppColors.darkSurface
+                : AppColors.darkSurfaceVariant,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
           ),
@@ -410,207 +414,6 @@ DSInput(
               color: AppColors.accentSky,
               height: 1.5,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // --- 4. API SPECS ---
-  Widget _buildSpecs(BuildContext context) {
-    final isDark = widget.themeController.isDarkMode;
-
-    final props = [
-      {
-        'name': 'label',
-        'type': 'String?',
-        'default': 'null',
-        'desc': 'Top label text for the input field.',
-      },
-      {
-        'name': 'placeholder',
-        'type': 'String?',
-        'default': 'null',
-        'desc': 'Hint placeholder text displayed when empty.',
-      },
-      {
-        'name': 'helperText',
-        'type': 'String?',
-        'default': 'null',
-        'desc': 'Subtext instruction below the input field.',
-      },
-      {
-        'name': 'errorText',
-        'type': 'String?',
-        'default': 'null',
-        'desc':
-            'Error message text. When provided, field turns red with focus glow.',
-      },
-      {
-        'name': 'type',
-        'type': 'DSInputType',
-        'default': 'text',
-        'desc': 'Input variant: text, password, email, search.',
-      },
-      {
-        'name': 'disabled',
-        'type': 'bool',
-        'default': 'false',
-        'desc': 'Disables text editing and applies muted surface colors.',
-      },
-      {
-        'name': 'leftIcon',
-        'type': 'Widget?',
-        'default': 'auto',
-        'desc':
-            'Custom icon prefix widget (auto-inferred for email/search/password).',
-      },
-      {
-        'name': 'rightIcon',
-        'type': 'Widget?',
-        'default': 'auto',
-        'desc':
-            'Custom icon suffix widget (auto-inferred for password toggle & search clear).',
-      },
-      {
-        'name': 'controller',
-        'type': 'TextEditingController?',
-        'default': 'null',
-        'desc': 'Optional external TextEditingController.',
-      },
-      {
-        'name': 'onChanged',
-        'type': 'ValueChanged<String>?',
-        'default': 'null',
-        'desc': 'Callback invoked whenever text changes.',
-      },
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'API Reference & Properties',
-          style: AppTypography.h2.copyWith(
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        AppSpacing.gapVerticalMd,
-        DSCard(
-          variant: DSCardVariant.elevated,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                color: isDark
-                    ? AppColors.darkSurfaceVariant
-                    : AppColors.lightSurfaceVariant,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'PROPERTY',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'TYPE',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'DEFAULT',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        'DESCRIPTION',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ...props.map(
-                (p) => Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['name']!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['type']!,
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.secondary
-                                : AppColors.primaryHover,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['default']!,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            color: AppColors.mutedGrey,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Text(
-                          p['desc']!,
-                          style: AppTypography.bodySm.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ],

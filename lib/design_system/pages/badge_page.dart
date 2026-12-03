@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../design_system.dart';
 
+part 'badge_page_specs.dart';
+
 class DSBadgePage extends StatefulWidget {
   final ThemeController themeController;
   final VoidCallback? onBackToOverview;
@@ -449,7 +451,9 @@ DSBadge(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.darkSurfaceVariant,
+            color: isDark
+                ? AppColors.darkSurface
+                : AppColors.darkSurfaceVariant,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
           ),
@@ -461,169 +465,6 @@ DSBadge(
               color: AppColors.accentSky,
               height: 1.5,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // --- 4. API SPECS ---
-  Widget _buildSpecs(BuildContext context) {
-    final isDark = widget.themeController.isDarkMode;
-
-    final props = [
-      {
-        'name': 'label',
-        'type': 'String',
-        'default': 'required',
-        'desc': 'Pill text label display.',
-      },
-      {
-        'name': 'variant',
-        'type': 'DSBadgeVariant',
-        'default': 'primary',
-        'desc':
-            'Color token theme: primary, success, warning, danger, neutral.',
-      },
-      {
-        'name': 'isOutlined',
-        'type': 'bool',
-        'default': 'false',
-        'desc': 'If true, renders with transparent background and thin border.',
-      },
-      {
-        'name': 'icon',
-        'type': 'Widget?',
-        'default': 'null',
-        'desc': 'Optional icon widget leading the text label.',
-      },
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'API Reference & Properties',
-          style: AppTypography.h2.copyWith(
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        AppSpacing.gapVerticalMd,
-        DSCard(
-          variant: DSCardVariant.elevated,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                color: isDark
-                    ? AppColors.darkSurfaceVariant
-                    : AppColors.lightSurfaceVariant,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'PROPERTY',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'TYPE',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'DEFAULT',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        'DESCRIPTION',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ...props.map(
-                (p) => Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['name']!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['type']!,
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.secondary
-                                : AppColors.primaryHover,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['default']!,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            color: AppColors.mutedGrey,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Text(
-                          p['desc']!,
-                          style: AppTypography.bodySm.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ],

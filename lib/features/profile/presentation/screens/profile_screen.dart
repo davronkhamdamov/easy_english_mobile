@@ -254,46 +254,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showSecurityModal() {
-    final theme = Theme.of(context);
-    final textColor = theme.colorScheme.onSurface;
-    final subtextColor = theme.colorScheme.onSurfaceVariant;
-
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Security',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: textColor,
-              ),
-            ),
-            AppSpacing.gapVerticalMd,
-            ListTile(
-              leading: Icon(Icons.lock_outline, color: textColor),
-              title: Text('Google Account', style: TextStyle(color: textColor)),
-              subtitle: Text(
-                'Manage your password and two-step verification in your Google Account settings.',
-                style: TextStyle(fontSize: 12, color: subtextColor),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   void _showAboutUsDialog() {
     final theme = Theme.of(context);
 
@@ -347,17 +307,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               subtitle: Text(
                 'support@easy-english.uz',
-                style: TextStyle(fontSize: 12, color: subtextColor),
-              ),
-            ),
-            ListTile(
-              leading: Icon(
-                Icons.question_answer_outlined,
-                color: subtextColor,
-              ),
-              title: Text('Study tips', style: TextStyle(color: textColor)),
-              subtitle: Text(
-                'Practice a little every day, review saved words, and use feedback to guide your next session.',
                 style: TextStyle(fontSize: 12, color: subtextColor),
               ),
             ),
@@ -461,57 +410,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 24),
 
-            // 2. Account Section
-            _buildSectionHeader('Account', subtextColor),
-            const SizedBox(height: 8),
-            Container(
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Column(
-                children: [
-                  _buildProfileTile(
-                    icon: Icons.delete_forever_outlined,
-                    title: _deletingAccount
-                        ? 'Deleting account…'
-                        : 'Delete account',
-                    onTap: _handleDeleteAccount,
-                    titleColor: AppColors.danger,
-                    iconColor: AppColors.danger,
-                    showArrow: false,
-                    theme: theme,
-                  ),
-                  _buildDivider(theme),
-                  _buildProfileTile(
-                    icon: Icons.lock_outline_rounded,
-                    title: 'Security',
-                    onTap: _showSecurityModal,
-                    theme: theme,
-                  ),
-                  _buildDivider(theme),
-                  _buildProfileTile(
-                    icon: Icons.notifications_none_rounded,
-                    title: 'Notifications',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const NotificationsScreen(),
-                        ),
-                      );
-                    },
-                    theme: theme,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 3. Preferences Section
+            // 2. Preferences Section
             _buildSectionHeader('Preferences', subtextColor),
             const SizedBox(height: 8),
             Container(
@@ -524,13 +423,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               child: Column(
                 children: [
-                  _buildProfileTile(
-                    icon: Icons.info_outline_rounded,
-                    title: 'About Us',
-                    onTap: _showAboutUsDialog,
-                    theme: theme,
-                  ),
-                  _buildDivider(theme),
                   _buildProfileTile(
                     icon: Icons.brightness_6_outlined,
                     title: 'Theme',
@@ -570,12 +462,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: _showColorPaletteSelectorModal,
                     theme: theme,
                   ),
+                  _buildDivider(theme),
+                  _buildProfileTile(
+                    icon: Icons.notifications_none_rounded,
+                    title: 'Notifications',
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationsScreen(),
+                        ),
+                      );
+                    },
+                    theme: theme,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 24),
 
-            // 4. Support Section
+            // 3. Support Section
             _buildSectionHeader('Support', subtextColor),
             const SizedBox(height: 8),
             Container(
@@ -596,11 +502,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   _buildDivider(theme),
                   _buildProfileTile(
+                    icon: Icons.info_outline_rounded,
+                    title: 'About Us',
+                    onTap: _showAboutUsDialog,
+                    theme: theme,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 4. Account Section
+            _buildSectionHeader('Account', subtextColor),
+            const SizedBox(height: 8),
+            Container(
+              decoration: BoxDecoration(
+                color: cardColor,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Column(
+                children: [
+                  _buildProfileTile(
                     icon: Icons.logout_rounded,
                     title: 'Sign Out',
                     titleColor: AppColors.danger,
                     iconColor: AppColors.danger,
                     onTap: _handleSignOut,
+                    showArrow: false,
+                    theme: theme,
+                  ),
+                  _buildDivider(theme),
+                  _buildProfileTile(
+                    icon: Icons.delete_forever_outlined,
+                    title: _deletingAccount
+                        ? 'Deleting account…'
+                        : 'Delete account',
+                    onTap: _handleDeleteAccount,
+                    titleColor: AppColors.danger,
+                    iconColor: AppColors.danger,
                     showArrow: false,
                     theme: theme,
                   ),

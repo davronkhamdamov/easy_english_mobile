@@ -4,7 +4,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../grammar/domain/entities/grammar_topic.dart';
 import '../../../grammar/presentation/screens/grammar_article_screen.dart';
 import '../../../practice/data/datasources/polysemy_vocab_data.dart';
-import '../../../practice/data/datasources/vocabulary_topic_seed_data.dart';
 import '../../../practice/presentation/screens/polysemy_category_screen.dart';
 import '../../../practice/presentation/screens/vocabulary_roadmap_screen.dart';
 import '../../../word_bank/presentation/screens/word_bank_screen.dart';
@@ -35,64 +34,9 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
   final VoidCallback? onSeeAllTap;
   final double horizontalPadding;
 
-  // Curated IELTS vocabulary collections with dedicated polysemy practice (legacy fallback)
-  static const List<VocabularyEssentialItem> mockVocabularies = [
-    VocabularyEssentialItem(
-      id: 'v100',
-      title: 'Top 100 IELTS Words',
-      subtitle: 'Multi-meaning words tested in Reading & Task 2',
-      actionLabel: 'Practice',
-      icon: Icons.menu_book_rounded,
-      categoryId: 'ielts_100',
-    ),
-    VocabularyEssentialItem(
-      id: 'v200',
-      title: 'Top 200 Academic Words',
-      subtitle: 'Band 7.5–9.0 polysemes & contextual usage',
-      actionLabel: 'Practice',
-      icon: Icons.psychology_rounded,
-      categoryId: 'ielts_200',
-    ),
-    VocabularyEssentialItem(
-      id: 'v2',
-      title: 'Topic Collocations: Environment',
-      subtitle: 'Essential phrasal verbs & idiom pairs',
-      actionLabel: 'Open',
-      icon: Icons.auto_stories_rounded,
-    ),
-    VocabularyEssentialItem(
-      id: 'v3',
-      title: 'Speaking Part 2 Descriptors',
-      subtitle: 'Fluency phrases & connector vocabulary',
-      actionLabel: 'Learn',
-      icon: Icons.record_voice_over_outlined,
-    ),
-    VocabularyEssentialItem(
-      id: 'v4',
-      title: 'Writing Task 1 Data Verbs',
-      subtitle: 'Fluctuation, trend & percentage verbs',
-      actionLabel: 'Practice',
-      icon: Icons.show_chart_rounded,
-    ),
-    VocabularyEssentialItem(
-      id: 'v5',
-      title: 'Formal Synonym Replace',
-      subtitle: 'Swap informal words for C1/C2 terms',
-      actionLabel: 'Open',
-      icon: Icons.find_replace_rounded,
-    ),
-    VocabularyEssentialItem(
-      id: 'v6',
-      title: 'Pronunciation & Intonation',
-      subtitle: 'Stress patterns & silent letters',
-      actionLabel: 'Start',
-      icon: Icons.volume_up_outlined,
-    ),
-  ];
-
   const EssentialVocabulariesSectionWidget({
     super.key,
-    this.items = mockVocabularies,
+    this.items = const [],
     this.topics,
     this.onSeeAllTap,
     this.horizontalPadding = 0,
@@ -103,9 +47,7 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
       onSeeAllTap!();
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => const VocabularyRoadmapScreen(),
-        ),
+        MaterialPageRoute(builder: (_) => const VocabularyRoadmapScreen()),
       );
     }
   }
@@ -122,8 +64,8 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
   }
 
   IconData _getTopicIcon(GrammarTopic topic) {
-    final lower =
-        '${topic.iconName} ${topic.title} ${topic.category}'.toLowerCase();
+    final lower = '${topic.iconName} ${topic.title} ${topic.category}'
+        .toLowerCase();
     if (lower.contains('psychology') || lower.contains('academic')) {
       return Icons.psychology_rounded;
     }
@@ -146,7 +88,10 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
     return Icons.auto_stories_rounded;
   }
 
-  void _handleLegacyItemTap(BuildContext context, VocabularyEssentialItem item) {
+  void _handleLegacyItemTap(
+    BuildContext context,
+    VocabularyEssentialItem item,
+  ) {
     if (item.categoryId != null) {
       final category = PolysemyVocabData.getCategoryById(item.categoryId!);
       if (category != null) {
@@ -172,11 +117,8 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
-    // Use topic architecture by default or when topics provided
-    final bool useTopicCards =
-        topics != null || items == mockVocabularies;
-    final List<GrammarTopic> activeTopics =
-        topics ?? VocabularyTopicSeedData.topics;
+    final bool useTopicCards = topics != null;
+    final List<GrammarTopic> activeTopics = topics ?? const [];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -483,10 +425,7 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildLegacyRow(
-    BuildContext context,
-    VocabularyEssentialItem item,
-  ) {
+  Widget _buildLegacyRow(BuildContext context, VocabularyEssentialItem item) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 

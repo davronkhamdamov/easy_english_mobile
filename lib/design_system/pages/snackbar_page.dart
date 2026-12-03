@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../design_system.dart';
+import 'snackbar_page_specs.dart';
 
 class DSSnackbarPage extends StatefulWidget {
   final ThemeController themeController;
@@ -450,7 +451,9 @@ DSSnackbar.show(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.darkSurfaceVariant,
+            color: isDark
+                ? AppColors.darkSurface
+                : AppColors.darkSurfaceVariant,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
           ),
@@ -470,169 +473,6 @@ DSSnackbar.show(
 
   // --- 4. API SPECS ---
   Widget _buildSpecs(BuildContext context) {
-    final isDark = widget.themeController.isDarkMode;
-
-    final props = [
-      {
-        'name': 'context',
-        'type': 'BuildContext',
-        'default': 'required',
-        'desc': 'BuildContext used to locate nearest ScaffoldMessenger.',
-      },
-      {
-        'name': 'message',
-        'type': 'String',
-        'default': 'required',
-        'desc': 'Body message text displayed inside toast.',
-      },
-      {
-        'name': 'title',
-        'type': 'String?',
-        'default': 'null',
-        'desc': 'Optional bold title displayed above message text.',
-      },
-      {
-        'name': 'variant',
-        'type': 'DSSnackbarVariant',
-        'default': 'info',
-        'desc': 'Notification variant: success, warning, danger, info.',
-      },
-      {
-        'name': 'duration',
-        'type': 'Duration',
-        'default': '4 seconds',
-        'desc': 'Display time before toast automatically dismisses.',
-      },
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'API Reference & Properties',
-          style: AppTypography.h2.copyWith(
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        AppSpacing.gapVerticalMd,
-        DSCard(
-          variant: DSCardVariant.elevated,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                color: isDark
-                    ? AppColors.darkSurfaceVariant
-                    : AppColors.lightSurfaceVariant,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'PROPERTY',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'TYPE',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'DEFAULT',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        'DESCRIPTION',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ...props.map(
-                (p) => Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['name']!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['type']!,
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.secondary
-                                : AppColors.primaryHover,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['default']!,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            color: AppColors.mutedGrey,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Text(
-                          p['desc']!,
-                          style: AppTypography.bodySm.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
+    return DSSnackbarApiSpecs(isDark: widget.themeController.isDarkMode);
   }
 }

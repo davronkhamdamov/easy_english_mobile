@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:easy_english/design_system/design_system.dart';
 import 'package:easy_english/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:easy_english/features/speaking/presentation/screens/speaking_screen.dart';
+import 'package:easy_english/features/writing/presentation/screens/writing_screen.dart';
 import 'package:easy_english/features/word_bank/domain/entities/flashcard_item.dart';
 import 'package:easy_english/features/word_bank/domain/repositories/word_bank_repository.dart';
 import 'package:easy_english/features/word_bank/domain/services/spaced_repetition.dart';
@@ -151,66 +153,48 @@ void main() {
   });
 
   group('InteractiveTextPlaygroundScreen & Navigation Tests', () {
-    testWidgets('Playground screen switches presets and renders live sandbox', (WidgetTester tester) async {
+    testWidgets('reader switches presets and opens the custom editor', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: InteractiveTextPlaygroundScreen(),
-          ),
-        ),
+        const MaterialApp(home: InteractiveTextPlaygroundScreen()),
       );
 
-      expect(find.text('Interactive Text Lab'), findsOneWidget);
-
-      // Open Look Up Words dedicated experiment page
+      expect(find.text('Learning Activities'), findsOneWidget);
       await tester.tap(find.text('Look Up Words'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
+      await tester.pumpAndSettle();
       expect(find.text('Curated Passages'), findsOneWidget);
-      expect(find.text('Custom Sandbox'), findsOneWidget);
+      expect(find.text('exploration'), findsOneWidget);
 
-      // Switch to Custom Sandbox
-      await tester.tap(find.text('Custom Sandbox'));
+      await tester.tap(find.text('Cognitive Neuroscience'));
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('bilingual'), findsOneWidget);
+      expect(find.text('exploration'), findsNothing);
 
-      expect(find.byType(TextField), findsWidgets);
+      await tester.tap(find.text('Your Own Text'));
+      await tester.pump();
+      expect(find.byType(TextField), findsOneWidget);
     });
 
-    testWidgets('Navigating back from dedicated experiment page returns to Hub', (WidgetTester tester) async {
+    testWidgets('back from Speaking practice returns to the hub', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: InteractiveTextPlaygroundScreen(),
-          ),
-        ),
+        const MaterialApp(home: InteractiveTextPlaygroundScreen()),
       );
 
-      // Verify category items are listed on hub
-      expect(find.text('Speaking & Voice'), findsOneWidget);
-      expect(find.text('Grammar Diagnostics'), findsOneWidget);
-
-      // Scroll and tap Speaking & Voice
       final speakingCard = find.text('Speaking & Voice');
       await tester.ensureVisible(speakingCard);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(speakingCard);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 350));
+      expect(find.byType(SpeakingScreen), findsOneWidget);
 
-      // On dedicated page
-      expect(find.text('5. Speaking & Pronunciation (Voice & Phonetics)'), findsOneWidget);
-
-      // Tap back button
-      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pageBack();
       await tester.pumpAndSettle();
-
-      // Back on hub
-      expect(find.text('Interactive Text Lab'), findsOneWidget);
-      expect(find.text('5. Speaking & Pronunciation (Voice & Phonetics)'), findsNothing);
-      expect(find.text('Speaking & Voice'), findsOneWidget);
+      expect(find.text('Learning Activities'), findsOneWidget);
+      expect(find.byType(SpeakingScreen), findsNothing);
+      expect(speakingCard, findsOneWidget);
     });
 
     testWidgets('DashboardScreen includes Text Lab navigation tab', (WidgetTester tester) async {
@@ -251,65 +235,22 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('InteractiveTextPlaygroundScreen displays Writing Task 1 with rubric and chart visualizer', (WidgetTester tester) async {
+    testWidgets('the hub opens Writing practice with Task 1 selected', (
+      tester,
+    ) async {
       await tester.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: InteractiveTextPlaygroundScreen(),
-          ),
-        ),
+        const MaterialApp(home: InteractiveTextPlaygroundScreen()),
       );
+
+      final task1Card = find.text('Writing Task 1');
+      await tester.ensureVisible(task1Card);
+      await tester.tap(task1Card);
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 350));
 
-      // Check category filter chips include Writing Task 1
-      final task1Chip = find.text('Writing Task 1');
-      expect(task1Chip, findsOneWidget);
-
-      // Scroll and tap on Writing Task 1 category chip
-      await tester.ensureVisible(task1Chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(task1Chip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Verify Writing Task 1 header and rubric elements
-      expect(find.text('3. IELTS Writing Task 1 (Graph & Data Report)'), findsOneWidget);
-      expect(find.text('IELTS Task 1 Academic Diagnostic Rubric'), findsOneWidget);
-      expect(find.text('TASK 1: 150+ WORDS'), findsOneWidget);
-      expect(find.text('Bar Chart (Renewables)'), findsOneWidget);
-      expect(find.text('Process Flow (Desalination)'), findsOneWidget);
-      expect(find.text('Data Overview: 2010 vs 2025 (%)'), findsOneWidget);
-      expect(find.text('Norway'), findsOneWidget);
-
-      // Switch to Process Flow
-      final processChip = find.text('Process Flow (Desalination)');
-      await tester.ensureVisible(processChip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(processChip);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('Industrial Process Flow Sequence'), findsOneWidget);
-      expect(find.text('Reverse Osmosis'), findsOneWidget);
-
-      // Expand Band 9 Sample
-      final sampleButton = find.text('Band 9 Sample');
-      expect(sampleButton, findsOneWidget);
-      await tester.ensureVisible(sampleButton);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.tap(sampleButton);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      expect(find.text('Band 9.0 Official Model Report Answer'), findsOneWidget);
-      expect(find.text('Hide Sample'), findsOneWidget);
-
-      // Verify Launch Task 1 AI Practice button exists
-      expect(find.text('Launch Task 1 AI Practice (150 words) →'), findsOneWidget);
+      final writing = tester.widget<WritingScreen>(find.byType(WritingScreen));
+      expect(writing.initialTaskType, 'task1');
+      expect(find.byType(LabCategoryDetailScreen), findsNothing);
     });
   });
 

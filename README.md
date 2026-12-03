@@ -4,6 +4,13 @@
 
 ---
 
+## Feature navigation
+
+Start with the navigation guide, then read the current implementation and tests relevant to the task. Follow callers and dependencies as needed. Verify the current code even if you worked on it before, and update the guide when a change moves an entry point or changes where future work should start.
+
+- [Word Bank and Vocabulary](lib/features/word_bank/README.md)
+- [Learning Activities and Text Lab](lib/features/text_lab/README.md)
+
 ## 🏛️ Architecture Overview
 
 ```
@@ -22,10 +29,9 @@ lib/
 Any AI assistant reading this codebase MUST strictly adhere to the following rules:
 
 ### 1. File & Class Boundaries
-- **Maximum File Length**: **200 lines max**. Target size: **50–150 lines**.
-- **Single Responsibility**: Exactly **1 public class, widget, enum, mixin, or extension per file**.
+- **Single Responsibility**. Keep the state, rendering, or data mapping for a single responsibility together in a purpose-named file.
 - **No Junk Drawers**: `utils.dart`, `helpers.dart`, `common.dart`, `misc.dart` are **strictly forbidden**. Use explicit filenames like `email_validator.dart` or `date_formatter.dart`.
-- **Extracted Widgets**: Large `build()` methods are forbidden. Extract sub-widgets immediately into `presentation/widgets/`.
+- **Extracted Widgets**. Extract a widget when it has a clear purpose and a focused interface.
 
 ### 2. Import Isolation Matrix
 - **Feature Isolation**: `features/feature_a` MUST NEVER import `features/feature_b`.

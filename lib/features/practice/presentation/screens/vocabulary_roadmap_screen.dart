@@ -4,7 +4,6 @@ import '../../../grammar/domain/entities/grammar_topic.dart';
 import '../../../grammar/domain/repositories/grammar_repository.dart';
 import '../../../grammar/presentation/screens/grammar_article_screen.dart';
 import '../../../grammar/presentation/widgets/grammar_topic_card.dart';
-import '../../data/datasources/vocabulary_topic_seed_data.dart';
 
 /// Vocabulary Roadmap Screen displaying all structured vocabulary topics
 /// with CEFR filtering and rich markdown article lessons.
@@ -30,6 +29,7 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
   List<GrammarTopic> _topics = [];
   String _selectedCefrLevel = 'All';
   bool _isLoading = false;
+  String? _errorMessage;
 
   static const List<String> _cefrFilters = ['All', 'B1', 'B2', 'C1', 'C2'];
 
@@ -47,6 +47,7 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
   Future<void> _loadVocabularyTopics() async {
     setState(() {
       _isLoading = true;
+      _errorMessage = null;
     });
 
     try {
@@ -55,17 +56,18 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
           .timeout(const Duration(seconds: 2), onTimeout: () => []);
       if (mounted) {
         setState(() {
-          _topics = remoteTopics.isNotEmpty
-              ? remoteTopics
-              : VocabularyTopicSeedData.topics;
+          _topics = remoteTopics;
+          _errorMessage = remoteTopics.isEmpty
+              ? 'No vocabulary lessons are published yet.'
+              : null;
           _isLoading = false;
         });
       }
     } catch (_) {
-      // Graceful local fallback to rich seed topics on network unavailability
       if (mounted) {
         setState(() {
-          _topics = VocabularyTopicSeedData.topics;
+          _topics = [];
+          _errorMessage = 'Vocabulary lessons could not be loaded.';
           _isLoading = false;
         });
       }
@@ -97,8 +99,9 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
     }
     return _topics
         .where(
-          (t) =>
-              t.cefrLevel.toUpperCase().contains(_selectedCefrLevel.toUpperCase()),
+          (t) => t.cefrLevel.toUpperCase().contains(
+            _selectedCefrLevel.toUpperCase(),
+          ),
         )
         .toList();
   }
@@ -137,8 +140,9 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
                     selectedColor: theme.colorScheme.primaryContainer,
                     checkmarkColor: theme.colorScheme.onPrimaryContainer,
                     labelStyle: TextStyle(
-                      fontWeight:
-                          isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                       color: isSelected
                           ? theme.colorScheme.onPrimaryContainer
                           : theme.colorScheme.onSurface,
@@ -173,13 +177,16 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
                                   ),
                                   const SizedBox(height: 12),
                                   Text(
-                                    'No vocabulary topics found for $_selectedCefrLevel.',
+                                    _errorMessage ??
+                                        'No vocabulary topics found for $_selectedCefrLevel.',
                                     style: theme.textTheme.bodyLarge,
                                   ),
                                   const SizedBox(height: 12),
                                   ElevatedButton(
                                     onPressed: () {
-                                      setState(() => _selectedCefrLevel = 'All');
+                                      setState(
+                                        () => _selectedCefrLevel = 'All',
+                                      );
                                     },
                                     child: const Text('Show All Topics'),
                                   ),

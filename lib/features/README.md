@@ -32,6 +32,6 @@ features/[feature_name]/
 
 ## Mandatory Rules for AI Agents
 1. **Zero Cross-Feature Imports**: A feature MUST NEVER import directly from another feature directory.
-2. **File Size Limit**: No file in a feature may exceed **200 lines**. Target size: **50-150 lines**.
-3. **Widget Extraction**: Extract all sub-components inside `presentation/widgets/`. Do not write inline `build` trees exceeding 40 lines.
+2. **File Boundaries**. Group related code around the feature behavior a developer will change together.
+3. **Widget Extraction**. Give substantial, independently understandable UI sections a focused widget interface.
 4. **Clean Architecture Purity**: `domain/` must contain zero Flutter dependencies.

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../data/datasources/ielts_practice_test_remote_datasource.dart';
+import '../../../text_lab/domain/entities/ielts_test_models.dart';
 import '../../../grammar/presentation/providers/grammar_provider.dart';
+import '../../../grammar/data/repositories/grammar_repository_impl.dart';
+import '../../../grammar/domain/entities/grammar_topic.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
 import '../../../grammar/presentation/widgets/general_lessons_carousel_widget.dart';
 import '../../../dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
@@ -32,6 +36,8 @@ class PracticeScreen extends StatefulWidget {
 class _PracticeScreenState extends State<PracticeScreen> {
   late GrammarProvider _grammarProvider;
   bool _isLocalGrammarProvider = false;
+  List<IeltsArticleTestData> _practiceTests = [];
+  List<GrammarTopic> _vocabularyTopics = [];
 
   @override
   void initState() {
@@ -42,6 +48,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
       _grammarProvider = GrammarProvider();
       _isLocalGrammarProvider = true;
     }
+    _loadPracticeTests();
+    _loadVocabularyTopics();
   }
 
   @override
@@ -75,6 +83,8 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
 
     await _grammarProvider.loadRoadmap(force: true);
+    await _loadPracticeTests();
+    await _loadVocabularyTopics();
 
     if (mounted &&
         _grammarProvider.errorMessage != null &&
@@ -87,6 +97,27 @@ class _PracticeScreenState extends State<PracticeScreen> {
           duration: const Duration(seconds: 3),
         ),
       );
+    }
+  }
+
+  Future<void> _loadPracticeTests() async {
+    try {
+      final tests = await IeltsPracticeTestRemoteDataSource()
+          .fetchReadingTests();
+      if (mounted) setState(() => _practiceTests = tests);
+    } catch (_) {
+      // The dedicated list screen provides the retry/error state.
+    }
+  }
+
+  Future<void> _loadVocabularyTopics() async {
+    try {
+      final topics = await GrammarRepositoryImpl().getTopicsByType(
+        'vocabulary',
+      );
+      if (mounted) setState(() => _vocabularyTopics = topics);
+    } catch (_) {
+      // The roadmap screen provides the retry/error state.
     }
   }
 
@@ -152,6 +183,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
                 // 3. Vocabularies Section (Structured topics with rich markdown lessons)
                 EssentialVocabulariesSectionWidget(
+                  topics: _vocabularyTopics,
                   horizontalPadding: 16,
                   onSeeAllTap: () =>
                       _navigateTo(context, const VocabularyRoadmapScreen()),
@@ -160,13 +192,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
                 // 4. IELTS Practice Tests Section (Showing tests - not categorized by skill)
                 IeltsExamTestsSectionWidget(
+                  testItems: _practiceTests,
                   horizontalPadding: 16,
                   onSeeAllTap: () =>
                       _navigateTo(context, const PracticeTestsListScreen()),
-                  onOpenTest: (test) => _navigateTo(
-                    context,
-                    PracticeTestBeginScreen(test: test),
-                  ),
+                  onOpenTest: (test) =>
+                      _navigateTo(context, PracticeTestBeginScreen(test: test)),
                 ),
               ],
             ),

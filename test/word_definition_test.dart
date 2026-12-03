@@ -129,6 +129,51 @@ void main() {
       expect(entry.senses.first.examples.first.sentence, contains('catalyst in ozone destruction'));
     });
 
+    test('Preserves partial API entries and updates bookmark status on cache hits', () async {
+      final dictionary = WordLookupDictionaryService();
+      const word = 'alloy';
+      addTearDown(() => dictionary.unregisterSavedWord(word));
+      var requests = 0;
+      final service = WordDefinitionService(
+        httpClient: _MockHttpClient((request) async {
+          requests++;
+          expect(request.url.pathSegments.last, word);
+          return http.Response('''[
+            null,
+            {
+              "phonetics": [null, {"text": "/al-oy/", "audio": "//example.com/uk/alloy.mp3"}],
+              "meanings": [null, {"definitions": [
+                {"definition": "(heading) Materials."},
+                {"definition": "(Metal) a material made from multiple elements",
+                 "example": "It is an alloy of copper and zinc.",
+                 "synonyms": ["ALLOY", "blend", "mixture", "compound", "combination", "extra"]},
+                {"definition": " "}
+              ]}]
+            }
+          ]''', 200);
+        }),
+      );
+
+      final entry = await service.getDefinition(' Alloy ');
+      expect(entry.word, 'Alloy');
+      expect(entry.allPartsOfSpeech, ['noun']);
+      expect(entry.ukAudioUrl, 'https://example.com/uk/alloy.mp3');
+      expect(entry.usPhonetic, '/alloy/');
+      expect(entry.usAudioUrl, endsWith('audio=alloy&type=2'));
+      final sense = entry.senses.single;
+      expect(sense.id, 'alloy_noun_1');
+      expect(sense.guideWord, 'METAL');
+      expect(sense.definition, 'a material made from multiple elements');
+      expect(sense.cefrLevel, 'A2');
+      expect(sense.grammaticalCode, '[ U ]');
+      expect(sense.synonyms, ['blend', 'mixture', 'compound', 'combination']);
+      expect(entry.isSaved, isFalse);
+
+      dictionary.registerSavedWord(word, id: 'saved-alloy');
+      expect((await service.getDefinition(word)).isSaved, isTrue);
+      expect(requests, 1);
+    });
+
     test('Fallback entry generated gracefully for unknown word', () async {
       final mockClient = _MockHttpClient((req) async => http.Response('[]', 404));
       final service = WordDefinitionService(httpClient: mockClient);

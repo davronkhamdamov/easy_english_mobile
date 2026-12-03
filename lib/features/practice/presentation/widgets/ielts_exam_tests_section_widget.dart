@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../text_lab/data/ielts_article_test_data.dart';
 import '../../../text_lab/domain/entities/ielts_test_models.dart';
 import '../screens/practice_test_begin_screen.dart';
 import '../screens/practice_tests_list_screen.dart';
@@ -30,17 +29,12 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
     this.onSeeAllTap,
   });
 
-  static const List<IeltsArticleTestData> defaultTests =
-      IeltsArticleTestPresets.allTests;
-
   void _openTest(BuildContext context, IeltsArticleTestData test) {
     if (onOpenTest != null) {
       onOpenTest!(test);
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PracticeTestBeginScreen(test: test),
-        ),
+        MaterialPageRoute(builder: (_) => PracticeTestBeginScreen(test: test)),
       );
     }
   }
@@ -85,7 +79,7 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final tests = testItems ?? defaultTests;
+    final tests = testItems ?? const <IeltsArticleTestData>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -122,23 +116,35 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
         const SizedBox(height: 10),
 
         // Horizontal Carousel (Height 244) matching Grammar & Vocabularies
-        SizedBox(
-          height: 244,
-          child: ListView.separated(
+        if (tests.isEmpty)
+          Padding(
             padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding,
+              horizontal: horizontalPadding + 4,
               vertical: 12,
             ),
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: tests.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 14),
-            itemBuilder: (context, index) {
-              final test = tests[index];
-              return _buildTestCard(context, test, isDark);
-            },
+            child: Text(
+              'No reading practice tests are published yet.',
+              style: theme.textTheme.bodyMedium,
+            ),
+          )
+        else
+          SizedBox(
+            height: 244,
+            child: ListView.separated(
+              padding: EdgeInsets.symmetric(
+                horizontal: horizontalPadding,
+                vertical: 12,
+              ),
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              itemCount: tests.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 14),
+              itemBuilder: (context, index) {
+                final test = tests[index];
+                return _buildTestCard(context, test, isDark);
+              },
+            ),
           ),
-        ),
       ],
     );
   }

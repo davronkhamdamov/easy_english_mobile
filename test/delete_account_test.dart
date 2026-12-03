@@ -92,6 +92,7 @@ void main() {
     final repository = _Repository();
     AuthService(repository: repository);
     await tester.pumpWidget(const MaterialApp(home: ProfileScreen()));
+    await tester.ensureVisible(find.text('Delete account'));
     await tester.tap(find.text('Delete account'));
     await tester.pumpAndSettle();
     expect(find.text('Delete account?'), findsOneWidget);

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../design_system.dart';
 
+part 'button_page_specs.dart';
+
 class DSButtonPage extends StatefulWidget {
   final ThemeController themeController;
   final VoidCallback? onBackToOverview;
@@ -16,7 +18,6 @@ class DSButtonPage extends StatefulWidget {
 }
 
 class _DSButtonPageState extends State<DSButtonPage> {
-  // Playground State
   String _buttonText = 'Click Me';
   DSButtonVariant _selectedVariant = DSButtonVariant.primary;
   DSButtonSize _selectedSize = DSButtonSize.md;
@@ -55,7 +56,6 @@ class _DSButtonPageState extends State<DSButtonPage> {
     );
   }
 
-  // --- 1. PLAYGROUND ---
   Widget _buildPlayground(BuildContext context) {
     final isDark = widget.themeController.isDarkMode;
 
@@ -578,7 +578,9 @@ DSButton(
           width: double.infinity,
           padding: const EdgeInsets.all(AppSpacing.lg),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkSurface : AppColors.darkSurfaceVariant,
+            color: isDark
+                ? AppColors.darkSurface
+                : AppColors.darkSurfaceVariant,
             borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
             border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
           ),
@@ -590,200 +592,6 @@ DSButton(
               color: AppColors.accentSky,
               height: 1.5,
             ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  // --- 4. API SPECS ---
-  Widget _buildSpecs(BuildContext context) {
-    final isDark = widget.themeController.isDarkMode;
-
-    final props = [
-      {
-        'name': 'text',
-        'type': 'String',
-        'default': 'required',
-        'desc': 'Button text label display.',
-      },
-      {
-        'name': 'onPressed',
-        'type': 'VoidCallback?',
-        'default': 'null',
-        'desc': 'Callback function when clicked. If null, button is disabled.',
-      },
-      {
-        'name': 'variant',
-        'type': 'DSButtonVariant',
-        'default': 'primary',
-        'desc': 'Visual variant: primary, secondary, outline, ghost, danger.',
-      },
-      {
-        'name': 'size',
-        'type': 'DSButtonSize',
-        'default': 'md',
-        'desc':
-            'Button sizing height & padding: sm (36px), md (44px), lg (52px).',
-      },
-      {
-        'name': 'isLoading',
-        'type': 'bool',
-        'default': 'false',
-        'desc': 'Shows inline progress spinner and disables interactions.',
-      },
-      {
-        'name': 'disabled',
-        'type': 'bool',
-        'default': 'false',
-        'desc':
-            'Disables click events and applies muted background/text colors.',
-      },
-      {
-        'name': 'leftIcon',
-        'type': 'Widget?',
-        'default': 'null',
-        'desc': 'Optional icon widget rendered left of the text.',
-      },
-      {
-        'name': 'rightIcon',
-        'type': 'Widget?',
-        'default': 'null',
-        'desc': 'Optional icon widget rendered right of the text.',
-      },
-      {
-        'name': 'fullWidth',
-        'type': 'bool',
-        'default': 'false',
-        'desc': 'If true, button stretches to fill available horizontal width.',
-      },
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          'API Reference & Properties',
-          style: AppTypography.h2.copyWith(
-            color: isDark
-                ? AppColors.darkTextPrimary
-                : AppColors.lightTextPrimary,
-          ),
-        ),
-        AppSpacing.gapVerticalMd,
-        DSCard(
-          variant: DSCardVariant.elevated,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                color: isDark
-                    ? AppColors.darkSurfaceVariant
-                    : AppColors.lightSurfaceVariant,
-                child: Row(
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'PROPERTY',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'TYPE',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 2,
-                      child: Text(
-                        'DEFAULT',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        'DESCRIPTION',
-                        style: AppTypography.label.copyWith(
-                          color: AppColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              ...props.map(
-                (p) => Container(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        color: isDark
-                            ? AppColors.darkBorder
-                            : AppColors.lightBorder,
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['name']!,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['type']!,
-                          style: TextStyle(
-                            color: isDark
-                                ? AppColors.secondary
-                                : AppColors.primaryHover,
-                            fontFamily: 'monospace',
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 2,
-                        child: Text(
-                          p['default']!,
-                          style: const TextStyle(
-                            fontFamily: 'monospace',
-                            color: AppColors.mutedGrey,
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        flex: 4,
-                        child: Text(
-                          p['desc']!,
-                          style: AppTypography.bodySm.copyWith(
-                            color: isDark
-                                ? AppColors.darkTextSecondary
-                                : AppColors.lightTextSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
           ),
         ),
       ],

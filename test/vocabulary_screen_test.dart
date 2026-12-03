@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -286,6 +287,39 @@ void main() {
       // Verified: Search history now contains "work"
       expect(find.text('Search History'), findsOneWidget);
       expect(find.text('work'), findsWidgets);
+    });
+
+    testWidgets('A late autocomplete response leaves the current suggestions in place', (tester) async {
+      final older = Completer<http.Response>();
+      final requests = <String?>[];
+      final suggestionService = WordSuggestionService(
+        httpClient: _MockHttpClient((request) async {
+          final prefix = request.url.queryParameters['sp'];
+          requests.add(prefix);
+          if (prefix == 'al*') return older.future;
+          return http.Response('[{"word":"alpine"}]', 200);
+        }),
+      );
+      await tester.pumpWidget(MaterialApp(
+        home: VocabularyScreen(
+          repository: FakeVocabularyRepository(items: [], dueItems: []),
+          historyService: historyService,
+          suggestionService: suggestionService,
+        ),
+      ));
+      final field = find.byType(TextField);
+      await tester.enterText(field, 'al');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.enterText(field, 'alpi');
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(requests, ['al*', 'alpi*']);
+      expect(find.text('alpine', findRichText: true), findsOneWidget);
+
+      older.complete(http.Response('[{"word":"algebra"}]', 200));
+      await tester.pumpAndSettle();
+      expect(find.text('alpine', findRichText: true), findsOneWidget);
+      expect(find.text('algebra', findRichText: true), findsNothing);
     });
 
     testWidgets('Tapping outside input dismisses keyboard focus', (tester) async {

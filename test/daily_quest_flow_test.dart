@@ -129,15 +129,31 @@ void main() {
     expect(screen.initialTest!.questions.single.id, 'q1');
     expect(screen.allowTestSwitch, isFalse);
     expect(find.byTooltip('Select IELTS Passage'), findsNothing);
-    await tester.tap(find.text('Open Questions (1)'));
+    await tester.tap(find.text('Answer Questions (1)'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField).first, 'My answer');
+    await tester.tap(find.text('Submit IELTS Test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit & Score'));
+    await tester.pumpAndSettle();
+    expect(submitted, isNull);
+    expect(
+      find.text('Answer every question to complete the daily quest.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, '  My answer  ');
     await tester.tap(find.text('Submit IELTS Test'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit & Score'));
     await tester.pumpAndSettle();
     expect(submitted?['exam_paper_id'], quest.paperId);
     expect(submitted?['user_answers'], {'q1': 'My answer'});
+    expect(
+      find.text('Could not save your answers. Please try again.'),
+      findsOneWidget,
+    );
     expect(find.byType(IeltsArticleTestScreen), findsOneWidget);
     expect(provider.lastResult, isNull);
     await tester.pumpWidget(const SizedBox());
