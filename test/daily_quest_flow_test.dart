@@ -9,6 +9,7 @@ import 'package:easy_english/features/dashboard/presentation/screens/daily_quest
 import 'package:easy_english/features/mock_exam/data/datasources/mock_exam_remote_datasource.dart';
 import 'package:easy_english/features/mock_exam/data/repositories/mock_exam_repository_impl.dart';
 import 'package:easy_english/features/mock_exam/presentation/providers/mock_exam_provider.dart';
+import 'package:easy_english/features/mock_exam/presentation/screens/mock_result_screen.dart';
 import 'package:easy_english/features/text_lab/presentation/screens/ielts_article_test_screen.dart';
 import 'mock_exam_test.dart' show MockApiClient;
 
@@ -63,11 +64,11 @@ void main() {
     provider.dispose();
   });
 
-  testWidgets('opens assigned passage and submits its paper ID and answers', (
+  testWidgets('retries the assigned paper with the same answers', (
     tester,
   ) async {
     String? loadedPath;
-    Map<String, dynamic>? submitted;
+    final submissions = <Map<String, dynamic>>[];
     final provider = MockExamProvider(
       repository: MockExamRepositoryImpl(
         remoteDatasource: MockExamRemoteDatasourceImpl(
@@ -94,6 +95,15 @@ void main() {
                               'prompt': 'Your answer?',
                               'question_type': 'short_answer',
                             },
+                            {
+                              'id': 'q2',
+                              'prompt': 'Which option appears in the passage?',
+                              'question_type': 'multiple_choice',
+                              'options': [
+                                'A: First option',
+                                'B: Second option',
+                              ],
+                            },
                           ],
                         },
                       ],
@@ -104,8 +114,19 @@ void main() {
               );
             },
             onPost: (path, body) async {
-              submitted = body;
-              return http.Response('Unavailable', 503);
+              expect(path, '/api/v1/mock-exam/submit/');
+              submissions.add(body);
+              if (submissions.length == 1) {
+                return http.Response('Unavailable', 503);
+              }
+              return http.Response(
+                jsonEncode({
+                  'id': 'quest-result',
+                  'exam_paper_id': quest.paperId,
+                  'overall_band': 7.0,
+                }),
+                201,
+              );
             },
           ),
         ),
@@ -126,16 +147,16 @@ void main() {
       screen.initialTest!.markdownContent,
       contains('The assigned passage text.'),
     );
-    expect(screen.initialTest!.questions.single.id, 'q1');
+    expect(screen.initialTest!.questions.map((q) => q.id), ['q1', 'q2']);
     expect(screen.allowTestSwitch, isFalse);
     expect(find.byTooltip('Select IELTS Passage'), findsNothing);
-    await tester.tap(find.text('Answer Questions (1)'));
+    await tester.tap(find.text('Answer Questions (2)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit IELTS Test'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit & Score'));
     await tester.pumpAndSettle();
-    expect(submitted, isNull);
+    expect(submissions, isEmpty);
     expect(
       find.text('Answer every question to complete the daily quest.'),
       findsOneWidget,
@@ -143,19 +164,36 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).first, '  My answer  ');
+    await tester.enterText(find.byType(TextField), '  My answer  ');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    final option = find.text('B: Second option');
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Submit IELTS Test'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit & Score'));
     await tester.pumpAndSettle();
-    expect(submitted?['exam_paper_id'], quest.paperId);
-    expect(submitted?['user_answers'], {'q1': 'My answer'});
+    expect(submissions.single['exam_paper_id'], quest.paperId);
+    expect(submissions.single['user_answers'], {
+      'q1': 'My answer',
+      'q2': 'B: Second option',
+    });
     expect(
       find.text('Could not save your answers. Please try again.'),
       findsOneWidget,
     );
     expect(find.byType(IeltsArticleTestScreen), findsOneWidget);
     expect(provider.lastResult, isNull);
+
+    await tester.tap(find.text('Submit IELTS Test'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Submit & Score'));
+    await tester.pumpAndSettle();
+    expect(submissions, hasLength(2));
+    expect(submissions.last['user_answers'], submissions.first['user_answers']);
+    expect(provider.lastResult?.id, 'quest-result');
+    expect(find.byType(MockResultScreen), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     provider.dispose();
   });

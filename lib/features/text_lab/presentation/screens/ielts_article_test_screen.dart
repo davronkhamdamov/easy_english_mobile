@@ -9,6 +9,7 @@ import '../../../../design_system/components/interactive_text/word_lookup_info.d
 import '../../data/ielts_article_test_data.dart';
 import '../../domain/entities/ielts_test_models.dart';
 import '../../domain/ielts_test_score.dart';
+import '../state/ielts_exam_answers.dart';
 import '../widgets/ielts_exam/ielts_passage_page.dart';
 import '../widgets/ielts_exam/ielts_questions_page.dart';
 import '../widgets/ielts_exam/ielts_result_summary.dart';
@@ -39,21 +40,11 @@ class IeltsArticleTestScreen extends StatefulWidget {
 class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
   late final IeltsArticleTestData _currentTest;
   late final PageController _pageController;
+  late final IeltsExamAnswers _answers;
   int _currentPage = 0;
 
   // Passage styling state
   double _fontSize = 15.0;
-
-  // User answers map: questionId -> value
-  // - single MCQ / TFNG: String (e.g. 'B', 'TRUE')
-  // - multi MCQ: Set<String> (e.g. {'A', 'C'})
-  // - fill in the blank / short answer: String
-  // - matching headings: Map<String, String> (paragraphId -> headingId)
-  // - matching features: Map<String, String> (statement -> optionKey)
-  final Map<String, Object?> _userAnswers = {};
-
-  // Controllers for text input questions
-  final Map<String, TextEditingController> _textControllers = {};
 
   // Exam timer state
   late int _remainingSeconds;
@@ -72,28 +63,12 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
     _currentTest =
         widget.initialTest ?? IeltsArticleTestPresets.urbanCanopyTest;
     _pageController = PageController();
+    _answers = IeltsExamAnswers(_currentTest.questions);
     _initTestState();
   }
 
   void _initTestState() {
-    _userAnswers.clear();
-    for (final controller in _textControllers.values) {
-      controller.dispose();
-    }
-    _textControllers.clear();
-
-    for (final q in _currentTest.questions) {
-      if (q.type == IeltsQuestionType.fillInTheBlank ||
-          q.type == IeltsQuestionType.shortAnswer) {
-        _textControllers[q.id] = TextEditingController();
-      } else if (q.type == IeltsQuestionType.matchingHeadings ||
-          q.type == IeltsQuestionType.matchingFeatures) {
-        _userAnswers[q.id] = <String, String>{};
-      } else if (q.type == IeltsQuestionType.multipleChoiceMulti) {
-        _userAnswers[q.id] = <String>{};
-      }
-    }
-
+    _answers.reset();
     _result = null;
     _currentPage = 0;
     if (_pageController.hasClients) {
@@ -135,19 +110,14 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
   void dispose() {
     _pageController.dispose();
     _examTimer?.cancel();
-    for (final controller in _textControllers.values) {
-      controller.dispose();
-    }
+    _answers.dispose();
     super.dispose();
   }
 
-  // Answer recording helpers
-  void _recordSingleAnswer(String questionId, String val) {
+  void _recordSingleAnswer(String questionId, String option) {
     if (_isSubmitted) return;
     HapticFeedback.selectionClick();
-    setState(() {
-      _userAnswers[questionId] = val;
-    });
+    setState(() => _answers.recordAnswer(questionId, option));
   }
 
   void _toggleMultiAnswer(
@@ -158,56 +128,35 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
     if (_isSubmitted) return;
     HapticFeedback.selectionClick();
     setState(() {
-      final current = Set<String>.from(
-        (_userAnswers[questionId] as Set?) ?? {},
-      );
-      if (current.contains(optionLetter)) {
-        current.remove(optionLetter);
-      } else {
-        if (current.length < maxPicks) {
-          current.add(optionLetter);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'You can only select up to $maxPicks options for this question.',
-              ),
-              duration: const Duration(seconds: 2),
-              behavior: SnackBarBehavior.floating,
+      if (!_answers.toggleChoice(questionId, optionLetter, maxPicks)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'You can only select up to $maxPicks options for this question.',
             ),
-          );
-        }
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
-      _userAnswers[questionId] = current;
     });
   }
 
   void _recordTextAnswer(String questionId, String text) {
     if (_isSubmitted) return;
-    _userAnswers[questionId] = text.trim();
+    _answers.recordAnswer(questionId, text.trim());
   }
 
   void _recordMatch(String questionId, String item, String option) {
     if (_isSubmitted) return;
     HapticFeedback.selectionClick();
-    setState(() {
-      final map = Map<String, String>.from(
-        (_userAnswers[questionId] as Map?) ?? {},
-      );
-      map[item] = option;
-      _userAnswers[questionId] = map;
-    });
+    setState(() => _answers.recordMatch(questionId, item, option));
   }
 
   Future<void> _submitTest() async {
     if (_isSubmitting) return;
     if (widget.onSubmit != null) {
-      final answers = <String, String>{};
-      for (final question in _currentTest.questions) {
-        final value =
-            _textControllers[question.id]?.text ?? _userAnswers[question.id];
-        answers[question.id] = value?.toString().trim() ?? '';
-      }
+      final answers = _answers.toSubmission();
       if (answers.isEmpty || answers.values.any((answer) => answer.isEmpty)) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -234,31 +183,12 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
       return;
     }
 
-    final answers = <String, Object?>{
-      for (final entry in _textControllers.entries) entry.key: entry.value.text,
-      ..._userAnswers,
-    };
-    final result = IeltsTestScore.fromAnswers(_currentTest.questions, answers);
+    final result = _answers.score();
     _examTimer?.cancel();
     _isTimerRunning = false;
     setState(() => _result = result);
     _showResultSummaryModal();
   }
-
-  int get _answeredCount => _currentTest.questions.where((question) {
-    final id = question.id;
-    final answer = _userAnswers[id];
-    return switch (question.type) {
-      IeltsQuestionType.matchingHeadings ||
-      IeltsQuestionType.matchingFeatures =>
-        (answer as Map?)?.isNotEmpty ?? false,
-      IeltsQuestionType.multipleChoiceMulti =>
-        (answer as Set?)?.isNotEmpty ?? false,
-      IeltsQuestionType.fillInTheBlank || IeltsQuestionType.shortAnswer =>
-        _textControllers[id]?.text.trim().isNotEmpty ?? false,
-      _ => answer != null,
-    };
-  }).length;
 
   void _showTimeUpDialog() {
     showDialog(
@@ -289,7 +219,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
   }
 
   void _showSubmitConfirmationDialog() {
-    final answeredCount = _answeredCount;
+    final answeredCount = _answers.answeredCount;
     final total = _currentTest.questions.length;
     final unanswered = total - answeredCount;
 
@@ -456,9 +386,9 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
                 ),
                 IeltsQuestionsPage(
                   questions: _currentTest.questions,
-                  answers: _userAnswers,
-                  textControllers: _textControllers,
-                  answeredCount: _answeredCount,
+                  answers: _answers.values,
+                  textControllers: _answers.textControllers,
+                  answeredCount: _answers.answeredCount,
                   bandScore: _result?.band,
                   onSingleChoice: _recordSingleAnswer,
                   onMultiChoice: _toggleMultiAnswer,
