@@ -2,22 +2,16 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../design_system/components/badge/ds_badge.dart';
-import '../../data/datasources/polysemy_vocab_data.dart';
-import '../screens/polysemy_category_screen.dart';
+import '../screens/vocabulary_roadmap_screen.dart';
 
 /// Featured interactive banner on the Practice Page highlighting IELTS Polysemous Words (Top 100 & 200).
 class PolysemyFeaturedBannerWidget extends StatelessWidget {
   const PolysemyFeaturedBannerWidget({super.key});
 
   void _openCategory(BuildContext context, String categoryId) {
-    final cat = PolysemyVocabData.getCategoryById(categoryId);
-    if (cat != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => PolysemyCategoryScreen(category: cat),
-        ),
-      );
-    }
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const VocabularyRoadmapScreen()),
+    );
   }
 
   @override

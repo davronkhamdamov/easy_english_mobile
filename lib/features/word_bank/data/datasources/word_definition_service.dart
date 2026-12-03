@@ -3,12 +3,10 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 import '../../domain/entities/word_definition_entry.dart';
-import 'curated_word_definitions.dart';
 import 'dictionary_api_entry_parser.dart';
 
 /// Service responsible for providing comprehensive, multi-sense dictionary entries.
-/// Features high-accuracy curated entries (matching Cambridge & Oxford Learner's Dictionaries)
-/// alongside dynamic live lookup for any English word via Open-Source Dictionary API.
+/// Retrieves live entries from the Open-Source Dictionary API.
 class WordDefinitionService {
   static final WordDefinitionService _instance =
       WordDefinitionService._internal();
@@ -39,16 +37,7 @@ class WordDefinitionService {
       return cached.copyWith(isSaved: isSaved);
     }
 
-    // 2. Check built-in curated dictionary entries (highest learner quality)
-    if (curatedWordDefinitions.containsKey(clean)) {
-      final entry = curatedWordDefinitions[clean]!;
-      final isSaved = WordLookupDictionaryService().isWordSaved(clean);
-      final resolved = entry.copyWith(isSaved: isSaved);
-      _cache[clean] = resolved;
-      return resolved;
-    }
-
-    // 3. Dynamic lookup via Open-Source Free Dictionary API
+    // 2. Dynamic lookup via Open-Source Free Dictionary API
     try {
       final dynamicEntry = await _fetchFromApi(clean, rawWord);
       if (dynamicEntry != null) {
@@ -63,7 +52,7 @@ class WordDefinitionService {
       }
     }
 
-    // 4. Fallback structured entry
+    // 3. Fallback structured entry when the external provider has no entry.
     final fallback = _buildFallbackEntry(clean, rawWord);
     _cache[clean] = fallback;
     return fallback;

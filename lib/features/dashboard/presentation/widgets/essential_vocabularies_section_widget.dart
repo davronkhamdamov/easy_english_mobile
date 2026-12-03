@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../grammar/domain/entities/grammar_topic.dart';
 import '../../../grammar/presentation/screens/grammar_article_screen.dart';
-import '../../../practice/data/datasources/polysemy_vocab_data.dart';
-import '../../../practice/presentation/screens/polysemy_category_screen.dart';
 import '../../../practice/presentation/screens/vocabulary_roadmap_screen.dart';
 import '../../../word_bank/presentation/screens/word_bank_screen.dart';
 
@@ -93,15 +91,8 @@ class EssentialVocabulariesSectionWidget extends StatelessWidget {
     VocabularyEssentialItem item,
   ) {
     if (item.categoryId != null) {
-      final category = PolysemyVocabData.getCategoryById(item.categoryId!);
-      if (category != null) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => PolysemyCategoryScreen(category: category),
-          ),
-        );
-        return;
-      }
+      _openRoadmap(context);
+      return;
     }
     if (onSeeAllTap != null) {
       onSeeAllTap!();
