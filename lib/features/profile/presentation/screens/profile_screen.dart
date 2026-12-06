@@ -3,10 +3,13 @@ import '../../../auth/data/auth_service.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../notification/presentation/notifications_screen.dart';
 import '../widgets/color_palette_selector_sheet.dart';
+import '../widgets/chatgpt_link_dialog.dart';
 
 /// Full-featured Profile Screen styled with the global monochrome design system.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.chatGptLinked});
+
+  final bool? chatGptLinked;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -406,6 +409,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                leading: const Icon(Icons.link),
+                title: const Text('Link ChatGPT'),
+                subtitle: Text(
+                  widget.chatGptLinked == true
+                      ? 'Connected. Tap to approve a new code.'
+                      : 'Approve the code shown in ChatGPT.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const ChatGptLinkDialog(),
+                ),
               ),
             ),
             const SizedBox(height: 24),

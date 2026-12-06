@@ -17,19 +17,16 @@ import UserNotifications
         }
         application.registerForRemoteNotifications()
 
-        // 2. Register Native iOS 26 Liquid Glass Navigation Bar Platform View Factory
-        let registrar = self.registrar(forPlugin: "IOS26LiquidGlassNavPlugin")
-        if let messenger = registrar?.messenger() {
-            let factory = IOS26LiquidGlassFactory(messenger: messenger)
-            registrar?.register(factory, withId: "uz.cordialsoft.easyenglish/ios26_liquid_glass_nav")
-            // Backward compatibility alias
-            registrar?.register(factory, withId: "uz.cordialsoft.easyenglish/liquid_nav_bar")
-        }
-
         return super.application(application, didFinishLaunchingWithOptions: launchOptions)
     }
 
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+
+        if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "IOS26LiquidGlassNavPlugin") {
+            let factory = IOS26LiquidGlassFactory(messenger: registrar.messenger())
+            registrar.register(factory, withId: "uz.cordialsoft.easyenglish/ios26_liquid_glass_nav")
+            registrar.register(factory, withId: "uz.cordialsoft.easyenglish/liquid_nav_bar")
+        }
     }
 }

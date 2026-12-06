@@ -134,7 +134,6 @@ WordSense? _parseSense(
     word: word,
     partOfSpeech: partOfSpeech,
     guideWord: guideWord,
-    cefrLevel: _inferCefrLevel(index),
     grammaticalCode: _inferGrammarCode(partOfSpeech, definition),
     definition: definition,
     examples: examples,
@@ -166,14 +165,6 @@ String _inferGrammarCode(String pos, String def) {
     return '[ adj ]';
   }
   return '';
-}
-
-String _inferCefrLevel(int index) {
-  if (index == 0) return 'A1';
-  if (index == 1) return 'A2';
-  if (index == 2) return 'B1';
-  if (index == 3) return 'B2';
-  return 'C1';
 }
 
 String _examplePattern(String word, String sentence) {

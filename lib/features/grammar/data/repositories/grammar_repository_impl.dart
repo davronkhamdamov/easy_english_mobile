@@ -15,10 +15,12 @@ class GrammarRepositoryImpl implements GrammarRepository {
   Future<GrammarEvaluation> evaluateGrammar({
     required String sentence,
     String? targetWord,
+    String? prompt,
   }) async {
     final model = await _remoteDataSource.evaluateSentence(
       sentence: sentence,
       targetWord: targetWord,
+      prompt: prompt,
     );
     return model.toEntity();
   }

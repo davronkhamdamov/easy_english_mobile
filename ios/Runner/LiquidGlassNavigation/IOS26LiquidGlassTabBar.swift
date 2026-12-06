@@ -570,7 +570,7 @@ final class IOS26LiquidGlassPlatformView: NSObject, FlutterPlatformView {
         var navItems: [IOS26NavItem] = [
             IOS26NavItem(from: ["id": "home", "label": "Home", "sfSymbolName": "house", "selectedSfSymbolName": "house.fill"]),
             IOS26NavItem(from: ["id": "practice", "label": "Practice", "sfSymbolName": "doc.text", "selectedSfSymbolName": "doc.text.fill"]),
-            IOS26NavItem(from: ["id": "textlab", "label": "Text Lab", "sfSymbolName": "quote.bubble", "selectedSfSymbolName": "quote.bubble.fill"]),
+            IOS26NavItem(from: ["id": "textlab", "label": "Experiment", "sfSymbolName": "flask", "selectedSfSymbolName": "flask.fill"]),
             IOS26NavItem(from: ["id": "profile", "label": "Profile", "sfSymbolName": "person", "selectedSfSymbolName": "person.fill"]),
         ]
 
@@ -649,7 +649,6 @@ final class IOS26LiquidGlassPlatformView: NSObject, FlutterPlatformView {
             if let args = call.arguments as? [String: Any],
                let behavior = args["behavior"] as? String {
                 navBarView.setMinimizeBehavior(behavior)
-                result(nil)
             }
             result(nil)
 

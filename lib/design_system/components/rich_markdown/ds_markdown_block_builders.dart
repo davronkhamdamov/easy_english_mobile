@@ -278,7 +278,7 @@ class DSCodeBuilder extends MarkdownElementBuilder {
 
   @override
   Widget? visitElementAfter(md.Element element, TextStyle? preferredStyle) {
-    return _buildChild(context, element, preferredStyle);
+    return _buildChild(context, element, null);
   }
 
   @override
@@ -288,13 +288,13 @@ class DSCodeBuilder extends MarkdownElementBuilder {
     TextStyle? preferredStyle,
     TextStyle? parentStyle,
   ) {
-    return _buildChild(context, element, preferredStyle ?? parentStyle);
+    return _buildChild(context, element, parentStyle);
   }
 
   Widget? _buildChild(
     BuildContext? ctx,
     md.Element element,
-    TextStyle? preferredStyle,
+    TextStyle? parentStyle,
   ) {
     final rawCode = element.textContent;
 
@@ -303,7 +303,11 @@ class DSCodeBuilder extends MarkdownElementBuilder {
         element.tag == 'pre' || rawCode.contains('\n') || classAttr != null;
 
     if (!isCodeBlock) {
-      final codeStyle = themeData.inlineCode;
+      final codeStyle = themeData.inlineCode.copyWith(
+        fontSize: themeData.inlineCode.fontSize ??
+            parentStyle?.fontSize ??
+            themeData.p.fontSize,
+      );
 
       Widget childWidget;
       if (enableInteractiveWordLookup) {

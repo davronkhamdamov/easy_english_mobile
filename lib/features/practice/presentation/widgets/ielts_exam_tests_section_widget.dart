@@ -1,8 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../text_lab/domain/entities/ielts_test_models.dart';
-import '../screens/practice_test_begin_screen.dart';
+import '../../../../design_system/components/loading/test_loading_skeleton.dart';
+import '../../domain/entities/ielts_practice_test.dart';
+import '../screens/practice_test_overview_screen.dart';
 import '../screens/practice_tests_list_screen.dart';
 
 /// IELTS Practice Tests Section displaying IELTS practice exam papers.
@@ -13,13 +14,15 @@ import '../screens/practice_tests_list_screen.dart';
 /// - Horizontally scrollable carousel of test papers (height: 244, width: 300).
 /// - Clean card design with background decorative icon, category eyebrow, CEFR badge,
 ///   two-line title, subtitle, and bottom monochrome glass pill action card.
-/// - Tapping a test card opens [PracticeTestBeginScreen] with instructions
-///   before the learner begins the selected exam.
+/// - Tapping a test card opens its available practice exercises.
 class IeltsExamTestsSectionWidget extends StatelessWidget {
-  final List<IeltsArticleTestData>? testItems;
+  final List<IeltsPracticeTest>? testItems;
   final double horizontalPadding;
-  final ValueChanged<IeltsArticleTestData>? onOpenTest;
+  final ValueChanged<IeltsPracticeTest>? onOpenTest;
   final VoidCallback? onSeeAllTap;
+  final bool isLoading;
+  final VoidCallback? onRetry;
+  final ValueChanged<WidgetBuilder?>? onPracticePaused;
 
   const IeltsExamTestsSectionWidget({
     super.key,
@@ -27,31 +30,37 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
     this.horizontalPadding = 16,
     this.onOpenTest,
     this.onSeeAllTap,
+    this.isLoading = false,
+    this.onRetry,
+    this.onPracticePaused,
   });
 
-  void _openTest(BuildContext context, IeltsArticleTestData test) {
+  void _openTest(BuildContext context, IeltsPracticeTest test) {
     if (onOpenTest != null) {
       onOpenTest!(test);
     } else {
       Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => PracticeTestBeginScreen(test: test)),
+        PracticeTestOverviewScreen.route(test, onPracticePaused: onPracticePaused),
       );
     }
   }
 
-  void _openAllTests(BuildContext context, List<IeltsArticleTestData> tests) {
+  void _openAllTests(BuildContext context, List<IeltsPracticeTest> tests) {
     if (onSeeAllTap != null) {
       onSeeAllTap!();
     } else {
       Navigator.of(context).push(
         MaterialPageRoute(
-          builder: (_) => PracticeTestsListScreen(initialTests: tests),
+          builder: (_) => PracticeTestsListScreen(
+            initialTests: tests.isEmpty ? null : tests,
+            onPracticePaused: onPracticePaused,
+          ),
         ),
       );
     }
   }
 
-  IconData _getTopicIcon(IeltsArticleTestData test) {
+  IconData _getTopicIcon(IeltsPracticeTest test) {
     final lower = '${test.category} ${test.title}'.toLowerCase();
     if (lower.contains('canopy') ||
         lower.contains('forest') ||
@@ -79,7 +88,7 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final tests = testItems ?? const <IeltsArticleTestData>[];
+    final tests = testItems ?? const <IeltsPracticeTest>[];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,19 +124,7 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
         ),
         const SizedBox(height: 10),
 
-        // Horizontal Carousel (Height 244) matching Grammar & Vocabularies
-        if (tests.isEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(
-              horizontal: horizontalPadding + 4,
-              vertical: 12,
-            ),
-            child: Text(
-              'No reading practice tests are published yet.',
-              style: theme.textTheme.bodyMedium,
-            ),
-          )
-        else
+        if (tests.isNotEmpty || isLoading)
           SizedBox(
             height: 244,
             child: ListView.separated(
@@ -137,12 +134,40 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
               ),
               scrollDirection: Axis.horizontal,
               physics: const BouncingScrollPhysics(),
-              itemCount: tests.length,
+              itemCount: tests.isEmpty ? 1 : tests.length,
               separatorBuilder: (context, index) => const SizedBox(width: 14),
               itemBuilder: (context, index) {
-                final test = tests[index];
-                return _buildTestCard(context, test, isDark);
+                if (tests.isEmpty) {
+                  return const SizedBox(
+                    width: 300,
+                    child: TestLoadingSkeleton(compact: true),
+                  );
+                }
+                return _buildTestCard(context, tests[index], isDark);
               },
+            ),
+          ),
+        if (onRetry != null)
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: horizontalPadding + 4),
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                const Text('Practice tests could not be loaded.'),
+                TextButton(onPressed: onRetry, child: const Text('Retry')),
+              ],
+            ),
+          )
+        else if (tests.isEmpty && !isLoading)
+          Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: horizontalPadding + 4,
+              vertical: 12,
+            ),
+            child: Text(
+              'No practice tests are published yet.',
+              style: theme.textTheme.bodyMedium,
             ),
           ),
       ],
@@ -151,7 +176,7 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
 
   Widget _buildTestCard(
     BuildContext context,
-    IeltsArticleTestData test,
+    IeltsPracticeTest test,
     bool isDark,
   ) {
     final theme = Theme.of(context);
@@ -250,9 +275,9 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
 
                     // Subtitle / Description
                     Text(
-                      test.subtitle.isNotEmpty
-                          ? test.subtitle
-                          : 'Official IELTS examination simulation paper.',
+                      test.description.isNotEmpty
+                          ? test.description
+                          : test.skills.join(' • '),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontSize: 12,
@@ -293,7 +318,7 @@ class IeltsExamTestsSectionWidget extends StatelessWidget {
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
-                                  '${test.recommendedMinutes}m • ${test.questions.length} ${test.questions.length == 1 ? "Question" : "Questions"}',
+                                  test.summary,
                                   style: theme.textTheme.labelMedium?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                     fontWeight: FontWeight.w600,

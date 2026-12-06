@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../design_system/components/button/ds_button.dart';
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
 import '../../data/ielts_article_test_data.dart';
 import '../../domain/entities/ielts_test_models.dart';
 import '../../domain/ielts_test_score.dart';
@@ -14,6 +16,14 @@ import '../widgets/ielts_exam/ielts_passage_page.dart';
 import '../widgets/ielts_exam/ielts_questions_page.dart';
 import '../widgets/ielts_exam/ielts_result_summary.dart';
 
+typedef IeltsArticleTestDraft = ({
+  Map<String, Object?> answers,
+  Map<String, String> textAnswers,
+  int page,
+  int remainingSeconds,
+  bool timerRunning,
+});
+
 /// Timed passage and question pages for IELTS Reading and Listening tests.
 class IeltsArticleTestScreen extends StatefulWidget {
   final IeltsArticleTestData? initialTest;
@@ -21,7 +31,10 @@ class IeltsArticleTestScreen extends StatefulWidget {
   final Future<void> Function(Map<String, String> answers)? onSubmit;
   final Widget? media;
   final bool allowTestSwitch;
+  final bool enableQuestionExplanation;
   final String screenTitle;
+  final IeltsArticleTestDraft? draft;
+  final ValueChanged<IeltsArticleTestDraft?>? onExit;
 
   const IeltsArticleTestScreen({
     super.key,
@@ -30,7 +43,10 @@ class IeltsArticleTestScreen extends StatefulWidget {
     this.onSubmit,
     this.media,
     this.allowTestSwitch = true,
+    this.enableQuestionExplanation = false,
     this.screenTitle = 'IELTS Reading Test Lab',
+    this.draft,
+    this.onExit,
   });
 
   @override
@@ -44,7 +60,7 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
   int _currentPage = 0;
 
   // Passage styling state
-  double _fontSize = 15.0;
+  double _fontSize = DSRichMarkdownThemeData.defaultBaseFontSize;
 
   // Exam timer state
   late int _remainingSeconds;
@@ -57,14 +73,80 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
 
   bool get _isSubmitted => _result != null;
 
+  Future<void> _explainQuestion(IeltsTestQuestion question) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Analyze with AI'),
+        content: const Text('AI response may not be correct check that twice'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    final prompt = [
+      'Explain this IELTS reading question step by step. Use evidence from '
+          'the passage and explain how to reach the answer.',
+      'Question ${question.questionNumber}: ${question.questionText}',
+      question.prompt,
+      ?question.paragraphReference,
+      ...question.options,
+      for (final item in question.headingMatchItems ?? [])
+        '${item.paragraphId}: ${item.paragraphLabel}',
+      for (final item in question.headingsCatalog?.entries ??
+          const <MapEntry<String, String>>[])
+        '${item.key}: ${item.value}',
+      for (final item in question.featureMatchItems ?? []) item.statement,
+      for (final item in question.featuresCatalog?.entries ??
+          const <MapEntry<String, String>>[])
+        '${item.key}: ${item.value}',
+      'Reading passage: ${_currentTest.title}\n${_currentTest.markdownContent}',
+    ].join('\n\n');
+    try {
+      final opened = await launchUrl(
+        Uri.https('chatgpt.com', '/', {'q': prompt}),
+        mode: LaunchMode.externalApplication,
+      );
+      if (opened) return;
+    } on PlatformException {
+      // Show the same feedback if the external application is unavailable.
+    }
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the explanation.')),
+      );
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _currentTest =
         widget.initialTest ?? IeltsArticleTestPresets.urbanCanopyTest;
-    _pageController = PageController();
+    final draft = widget.draft;
+    _pageController = PageController(initialPage: draft?.page ?? 0);
     _answers = IeltsExamAnswers(_currentTest.questions);
-    _initTestState();
+    if (draft == null) {
+      _initTestState();
+    } else {
+      _answers.reset();
+      _answers.values.addAll(draft.answers);
+      for (final entry in draft.textAnswers.entries) {
+        _answers.textControllers[entry.key]?.text = entry.value;
+      }
+      _currentPage = draft.page;
+      _remainingSeconds = draft.remainingSeconds;
+      if (draft.timerRunning) _startTimer();
+    }
   }
 
   void _initTestState() {
@@ -108,6 +190,20 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
 
   @override
   void dispose() {
+    widget.onExit?.call(
+      _isSubmitted
+          ? null
+          : (
+              answers: Map.of(_answers.values),
+              textAnswers: {
+                for (final entry in _answers.textControllers.entries)
+                  entry.key: entry.value.text,
+              },
+              page: _currentPage,
+              remainingSeconds: _remainingSeconds,
+              timerRunning: _isTimerRunning,
+            ),
+    );
     _pageController.dispose();
     _examTimer?.cancel();
     _answers.dispose();
@@ -316,10 +412,22 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
             tooltip: 'Passage font size',
             onSelected: (size) => setState(() => _fontSize = size),
             itemBuilder: (ctx) => [
-              const PopupMenuItem(value: 13.5, child: Text('Small')),
-              const PopupMenuItem(value: 15.0, child: Text('Standard')),
-              const PopupMenuItem(value: 17.0, child: Text('Large')),
-              const PopupMenuItem(value: 19.0, child: Text('Extra Large')),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.smallBaseFontSize,
+                child: Text('Small'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.defaultBaseFontSize,
+                child: Text('Standard'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.largeBaseFontSize,
+                child: Text('Large'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.extraLargeBaseFontSize,
+                child: Text('Extra Large'),
+              ),
             ],
           ),
 
@@ -394,6 +502,9 @@ class _IeltsArticleTestScreenState extends State<IeltsArticleTestScreen> {
                   onMultiChoice: _toggleMultiAnswer,
                   onTextChanged: _recordTextAnswer,
                   onMatch: _recordMatch,
+                  onExplain: widget.enableQuestionExplanation
+                      ? _explainQuestion
+                      : null,
                 ),
               ],
             ),

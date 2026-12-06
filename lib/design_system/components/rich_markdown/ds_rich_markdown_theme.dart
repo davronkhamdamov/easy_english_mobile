@@ -89,6 +89,11 @@ extension DSAlertCalloutTypeMeta on DSAlertCalloutType {
 
 /// Comprehensive theme configuration for [DSRichMarkdown].
 class DSRichMarkdownThemeData {
+  static const double smallBaseFontSize = 15.0;
+  static const double defaultBaseFontSize = 17.0;
+  static const double largeBaseFontSize = 19.0;
+  static const double extraLargeBaseFontSize = 21.0;
+
   final TextStyle p;
   final TextStyle h1;
   final TextStyle h2;
@@ -241,7 +246,7 @@ class DSRichMarkdownThemeData {
 
   factory DSRichMarkdownThemeData.light({
     Color? primaryColor,
-    double baseFontSize = 15.0,
+    double baseFontSize = defaultBaseFontSize,
   }) {
     final primary = primaryColor ?? AppColors.primary;
     final textPrimary = AppColors.lightTextPrimary;
@@ -309,7 +314,6 @@ class DSRichMarkdownThemeData {
       inlineCode: TextStyle(
         fontFamily: 'monospace',
         fontFamilyFallback: const ['SF Mono', 'Menlo', 'Monaco', 'Courier'],
-        fontSize: baseFontSize * 0.80,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
         color: AppColors.accentPink,
@@ -354,7 +358,7 @@ class DSRichMarkdownThemeData {
 
   factory DSRichMarkdownThemeData.dark({
     Color? primaryColor,
-    double baseFontSize = 15.0,
+    double baseFontSize = defaultBaseFontSize,
   }) {
     final primary = primaryColor ?? AppColors.primary;
     final textPrimary = AppColors.darkTextPrimary;
@@ -422,7 +426,6 @@ class DSRichMarkdownThemeData {
       inlineCode: TextStyle(
         fontFamily: 'monospace',
         fontFamilyFallback: const ['SF Mono', 'Menlo', 'Monaco', 'Courier'],
-        fontSize: baseFontSize * 0.80,
         fontWeight: FontWeight.w600,
         letterSpacing: -0.3,
         color: AppColors.accentPink,

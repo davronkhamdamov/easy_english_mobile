@@ -1,8 +1,12 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:easy_english/core/network/api_client.dart';
+import 'package:easy_english/design_system/components/loading/test_loading_skeleton.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/grammar_banner_carousel_widget.dart';
 import 'package:easy_english/features/grammar/data/datasources/grammar_remote_datasource.dart';
@@ -12,7 +16,6 @@ import 'package:easy_english/features/grammar/presentation/screens/grammar_mista
 import 'package:easy_english/features/grammar/presentation/screens/grammar_roadmap_screen.dart';
 import 'package:easy_english/features/practice/presentation/screens/practice_screen.dart';
 import 'package:easy_english/features/practice/presentation/widgets/ielts_exam_tests_section_widget.dart';
-import 'package:easy_english/features/practice/presentation/widgets/polysemy_featured_banner_widget.dart';
 import 'package:easy_english/features/youtube_listening/presentation/widgets/youtube_listening_feature_card.dart';
 
 class MockPracticeApiClient extends ApiClient {
@@ -28,7 +31,116 @@ class MockPracticeApiClient extends ApiClient {
 }
 
 void main() {
+  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  Future<void> refreshPractice(WidgetTester tester) {
+    final refreshIndicator = tester.widget<RefreshIndicator>(
+      find.byKey(const Key('practice_screen_refresh_indicator')),
+    );
+    return http.runWithClient(
+      refreshIndicator.onRefresh,
+      () => MockClient((_) async => http.Response('[]', 200)),
+    );
+  }
+
   group('PracticeScreen Pull-to-Refresh & Presentation Tests', () {
+    testWidgets(
+      'Practice tests show loading, retry, cards, and confirmed empty states',
+      (tester) async {
+        final requests = <Completer<http.Response>>[];
+        final grammarProvider = GrammarProvider(
+          repository: GrammarRepositoryImpl(
+            remoteDataSource: GrammarRemoteDataSourceImpl(
+              client: MockPracticeApiClient(),
+            ),
+          ),
+        );
+        addTearDown(grammarProvider.dispose);
+
+        await http.runWithClient(
+          () async {
+            await tester.pumpWidget(
+              MaterialApp(
+                home: PracticeScreen(grammarProvider: grammarProvider),
+              ),
+            );
+            final section = find.byType(IeltsExamTestsSectionWidget);
+            Finder inSection(Finder matching) =>
+                find.descendant(of: section, matching: matching);
+
+            final skeleton = inSection(find.byType(TestLoadingSkeleton));
+            final empty = inSection(
+              find.text('No practice tests are published yet.'),
+            );
+            final error = inSection(
+              find.text('Practice tests could not be loaded.'),
+            );
+            final card = inSection(find.text('Writing Practice'));
+
+            expect(requests, hasLength(1));
+            expect(skeleton, findsOneWidget);
+            expect(empty, findsNothing);
+
+            requests[0].complete(http.Response('', 500));
+            await tester.pumpAndSettle();
+            expect(error, findsOneWidget);
+            expect(skeleton, findsNothing);
+            expect(empty, findsNothing);
+
+            final retry = inSection(find.widgetWithText(TextButton, 'Retry'));
+            await tester.ensureVisible(retry);
+            await tester.tap(retry);
+            await tester.pump();
+            expect(requests, hasLength(2));
+            expect(skeleton, findsOneWidget);
+            expect(error, findsNothing);
+
+            requests[1].complete(
+              http.Response(
+                jsonEncode([
+                  {
+                    'id': 'writing-1',
+                    'module': 'writing',
+                    'title': 'Writing Practice',
+                    'question_prompt': 'Describe your hometown.',
+                  },
+                ]),
+                200,
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(card, findsOneWidget);
+            expect(skeleton, findsNothing);
+            expect(empty, findsNothing);
+
+            final refresh = tester
+                .widget<RefreshIndicator>(find.byType(RefreshIndicator))
+                .onRefresh;
+            final refreshDone = refresh();
+            await tester.pump();
+            expect(requests, hasLength(3));
+            expect(card, findsOneWidget);
+            expect(skeleton, findsNothing);
+
+            requests[2].complete(http.Response('[]', 200));
+            await refreshDone;
+            await tester.pumpAndSettle();
+            expect(empty, findsOneWidget);
+            expect(card, findsNothing);
+            expect(skeleton, findsNothing);
+          },
+          () => MockClient((request) {
+            if (request.url.path == '/api/v1/practice/content') {
+              final response = Completer<http.Response>();
+              requests.add(response);
+              return response.future;
+            }
+            return Future.value(http.Response('[]', 200));
+          }),
+        );
+      },
+    );
+
     testWidgets('PracticeScreen renders all core practice feature cards and RefreshIndicator', (tester) async {
       final mockClient = MockPracticeApiClient(
         onGet: (path) async => http.Response(
@@ -70,7 +182,7 @@ void main() {
 
       // Verify core practice sections are rendered
       expect(find.byType(GrammarBannerCarouselWidget), findsOneWidget);
-      expect(find.byType(PolysemyFeaturedBannerWidget), findsNothing);
+      expect(find.text('Vocabulary Tests'), findsNothing);
       expect(find.byType(EssentialVocabulariesSectionWidget), findsOneWidget);
       expect(find.byType(IeltsExamTestsSectionWidget), findsOneWidget);
       expect(find.byType(YoutubeListeningFeatureCard), findsNothing);
@@ -161,10 +273,7 @@ void main() {
       expect(find.text('Topic 1'), findsOneWidget);
 
       // Trigger pull to refresh via RefreshIndicator
-      final refreshIndicator = tester.widget<RefreshIndicator>(
-        find.byKey(const Key('practice_screen_refresh_indicator')),
-      );
-      await refreshIndicator.onRefresh();
+      await refreshPractice(tester);
       await tester.pumpAndSettle();
 
       // Verified provider reloaded
@@ -216,10 +325,7 @@ void main() {
 
       // Now set to fail and pull to refresh
       shouldFail = true;
-      final refreshIndicator = tester.widget<RefreshIndicator>(
-        find.byKey(const Key('practice_screen_refresh_indicator')),
-      );
-      await refreshIndicator.onRefresh();
+      await refreshPractice(tester);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 

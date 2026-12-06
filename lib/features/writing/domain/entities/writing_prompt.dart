@@ -6,6 +6,7 @@ class WritingPrompt {
   final String promptText;
   final int minWordCount;
   final String difficulty;
+  final String? imageUrl;
 
   const WritingPrompt({
     required this.id,
@@ -15,6 +16,7 @@ class WritingPrompt {
     required this.promptText,
     required this.minWordCount,
     required this.difficulty,
+    this.imageUrl,
   });
 
   int get suggestedWordCount => minWordCount;
@@ -28,6 +30,7 @@ class WritingPrompt {
     String? promptText,
     int? minWordCount,
     String? difficulty,
+    String? imageUrl,
   }) {
     return WritingPrompt(
       id: id ?? this.id,
@@ -37,6 +40,7 @@ class WritingPrompt {
       promptText: promptText ?? this.promptText,
       minWordCount: minWordCount ?? this.minWordCount,
       difficulty: difficulty ?? this.difficulty,
+      imageUrl: imageUrl ?? this.imageUrl,
     );
   }
 }

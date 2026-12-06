@@ -39,7 +39,7 @@ enum DSWordHighlightStyle {
 
 /// A versatile, global text component that renders any text and provides interactive,
 /// clickable word lookups with a rich custom dropdown popover containing dictionary definitions,
-/// CEFR levels, phonetics, audio playback, and quick word-bank bookmarking.
+/// Phonetics, audio playback, and quick word-bank bookmarking.
 class DSInteractiveText extends StatefulWidget {
   /// The full string content to render interactively.
   final String text;
@@ -196,7 +196,6 @@ class _DSInteractiveTextState extends State<DSInteractiveText> {
           cleanWord: clean,
           phonetic: '/$clean/',
           partOfSpeech: 'word',
-          cefrLevel: 'B1',
           definition: 'Vocabulary definition lookup completed.',
           example: 'Example usage for "$clean".',
         );

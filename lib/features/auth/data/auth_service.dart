@@ -1,9 +1,11 @@
 import 'dart:convert';
-import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
+
 import 'package:flutter/foundation.dart';
-import '../../../../core/network/api_client.dart';
-import '../../../../core/notifications/push_notification_service.dart';
-import '../../../../design_system/components/snackbar/ds_snackbar.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/notifications/push_notification_service.dart';
+import '../../../design_system/components/interactive_text/word_lookup_info.dart';
+import '../../../design_system/components/snackbar/ds_snackbar.dart';
 import '../domain/entities/auth_session.dart';
 import '../domain/entities/user_entity.dart';
 import '../domain/repositories/auth_repository.dart';

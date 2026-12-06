@@ -52,10 +52,14 @@ class DSHighlightBuilder extends MarkdownElementBuilder {
     TextStyle? preferredStyle,
   ) {
     final text = element.textContent;
-    final style = (preferredStyle ?? const TextStyle()).copyWith(
-      color: themeData.highlightText,
-      fontWeight: FontWeight.w600,
-    );
+    final style = themeData.p
+        .merge(preferredStyle)
+        .copyWith(
+          fontSize: themeData.p.fontSize,
+          height: themeData.p.height,
+          color: themeData.highlightText,
+          fontWeight: FontWeight.w600,
+        );
 
     Widget childWidget;
     if (enableInteractiveWordLookup) {

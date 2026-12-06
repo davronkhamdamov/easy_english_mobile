@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/datasources/ielts_practice_test_remote_datasource.dart';
-import '../../../text_lab/domain/entities/ielts_test_models.dart';
-import 'practice_test_begin_screen.dart';
+import '../../domain/entities/ielts_practice_test.dart';
+import 'practice_test_overview_screen.dart';
 
 /// Screen displaying the complete list of IELTS practice tests.
 ///
@@ -9,10 +9,16 @@ import 'practice_test_begin_screen.dart';
 /// matching how "Grammars >" opens [GrammarRoadmapScreen] and "Vocabularies >"
 /// opens [VocabularyRoadmapScreen].
 class PracticeTestsListScreen extends StatefulWidget {
-  final List<IeltsArticleTestData>? initialTests;
+  final List<IeltsPracticeTest>? initialTests;
   final Future<void> Function()? onRefresh;
+  final ValueChanged<WidgetBuilder?>? onPracticePaused;
 
-  const PracticeTestsListScreen({super.key, this.initialTests, this.onRefresh});
+  const PracticeTestsListScreen({
+    super.key,
+    this.initialTests,
+    this.onRefresh,
+    this.onPracticePaused,
+  });
 
   @override
   State<PracticeTestsListScreen> createState() =>
@@ -20,7 +26,7 @@ class PracticeTestsListScreen extends StatefulWidget {
 }
 
 class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
-  late List<IeltsArticleTestData> _tests;
+  late List<IeltsPracticeTest> _tests;
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -39,8 +45,7 @@ class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
       _errorMessage = null;
     });
     try {
-      final tests = await IeltsPracticeTestRemoteDataSource()
-          .fetchReadingTests();
+      final tests = await IeltsPracticeTestRemoteDataSource().fetchTests();
       if (mounted) setState(() => _tests = tests);
     } catch (_) {
       if (mounted) {
@@ -59,13 +64,16 @@ class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
     await _loadTests();
   }
 
-  void _openTest(IeltsArticleTestData test) {
+  void _openTest(IeltsPracticeTest test) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => PracticeTestBeginScreen(test: test)),
+      PracticeTestOverviewScreen.route(
+        test,
+        onPracticePaused: widget.onPracticePaused,
+      ),
     );
   }
 
-  IconData _getTestIcon(IeltsArticleTestData test) {
+  IconData _getTestIcon(IeltsPracticeTest test) {
     final lower = '${test.category} ${test.title}'.toLowerCase();
     if (lower.contains('canopy') ||
         lower.contains('forest') ||
@@ -127,7 +135,7 @@ class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
               const Padding(
                 padding: EdgeInsets.all(24),
                 child: Text(
-                  'No reading practice tests are published yet.',
+                  'No practice tests are published yet.',
                   textAlign: TextAlign.center,
                 ),
               )
@@ -219,7 +227,9 @@ class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
 
                           // Subtitle
                           Text(
-                            test.subtitle,
+                            test.description.isNotEmpty
+                                ? test.description
+                                : test.skills.join(' • '),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                               height: 1.35,
@@ -242,7 +252,7 @@ class _PracticeTestsListScreenState extends State<PracticeTestsListScreen> {
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${test.recommendedMinutes} mins • ${test.questions.length} Questions',
+                                    test.summary,
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w500,

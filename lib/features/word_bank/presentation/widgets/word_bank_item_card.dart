@@ -8,6 +8,9 @@ class WordBankItemCard extends StatelessWidget {
   final VoidCallback? onPlayAudio;
   final VoidCallback? onDelete;
   final VoidCallback? onTapWord;
+  final VoidCallback? onOpenSentenceBuilder;
+  final bool isSelected;
+  final ValueChanged<bool>? onSelectionChanged;
 
   const WordBankItemCard({
     super.key,
@@ -15,12 +18,16 @@ class WordBankItemCard extends StatelessWidget {
     this.onPlayAudio,
     this.onDelete,
     this.onTapWord,
+    this.onOpenSentenceBuilder,
+    this.isSelected = false,
+    this.onSelectionChanged,
   });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final select = onSelectionChanged;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12.0),
@@ -28,7 +35,9 @@ class WordBankItemCard extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.25),
+          color: theme.colorScheme.outline.withValues(
+            alpha: isDark ? 0.15 : 0.25,
+          ),
         ),
       ),
       elevation: 0,
@@ -37,7 +46,7 @@ class WordBankItemCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Word, Phonetic, CEFR Badge & Delete Action
+            // Word, Phonetic & Delete Action
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -46,30 +55,41 @@ class WordBankItemCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: InkWell(
-                          onTap: onTapWord ??
-                              () => WordDefinitionScreen.open(context, word: item.word),
+                          onTap: select == null
+                              ? onTapWord ??
+                                    () => WordDefinitionScreen.open(
+                                      context,
+                                      word: item.word,
+                                    )
+                              : () => select(!isSelected),
                           borderRadius: BorderRadius.circular(6),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 2.0, horizontal: 2.0),
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 2.0,
+                              horizontal: 2.0,
+                            ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Flexible(
                                   child: Text(
                                     item.word,
-                                    style: theme.textTheme.titleMedium?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: theme.colorScheme.onSurface,
-                                    ),
+                                    style: theme.textTheme.titleMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                          color: theme.colorScheme.onSurface,
+                                        ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                                 const SizedBox(width: 4),
-                                Icon(
-                                  Icons.open_in_new_rounded,
-                                  size: 13,
-                                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                                ),
+                                if (select == null)
+                                  Icon(
+                                    Icons.open_in_new_rounded,
+                                    size: 13,
+                                    color: theme.colorScheme.onSurfaceVariant
+                                        .withValues(alpha: 0.6),
+                                  ),
                               ],
                             ),
                           ),
@@ -98,27 +118,12 @@ class WordBankItemCard extends StatelessWidget {
                 ),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
+                    if (select != null)
+                      Checkbox(
+                        semanticLabel: 'Select ${item.word}',
+                        value: isSelected,
+                        onChanged: (value) => select(value ?? false),
                       ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
-                        ),
-                      ),
-                      child: Text(
-                        item.cefrLevel,
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: theme.colorScheme.onSurface,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
                     if (onDelete != null)
                       PopupMenuButton<String>(
                         onSelected: (value) {
@@ -129,14 +134,22 @@ class WordBankItemCard extends StatelessWidget {
                             value: 'delete',
                             child: Row(
                               children: [
-                                Icon(Icons.delete_outline, color: AppColors.danger, size: 18),
+                                Icon(
+                                  Icons.delete_outline,
+                                  color: AppColors.danger,
+                                  size: 18,
+                                ),
                                 SizedBox(width: 8),
                                 Text('Delete Word'),
                               ],
                             ),
                           ),
                         ],
-                        icon: Icon(Icons.more_vert, size: 20, color: theme.colorScheme.onSurface),
+                        icon: Icon(
+                          Icons.more_vert,
+                          size: 20,
+                          color: theme.colorScheme.onSurface,
+                        ),
                       ),
                   ],
                 ),
@@ -165,10 +178,14 @@ class WordBankItemCard extends StatelessWidget {
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                        backgroundColor: theme
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.5),
                         side: BorderSide(
-                          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+                          color: theme.colorScheme.outline.withValues(
+                            alpha: 0.2,
+                          ),
                         ),
                         padding: EdgeInsets.zero,
                         visualDensity: VisualDensity.compact,
@@ -182,10 +199,14 @@ class WordBankItemCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  color: theme.colorScheme.surfaceContainerHighest.withValues(
+                    alpha: 0.5,
+                  ),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.2),
+                    color: theme.colorScheme.outline.withValues(
+                      alpha: isDark ? 0.15 : 0.2,
+                    ),
                   ),
                 ),
                 child: Row(
@@ -208,6 +229,30 @@ class WordBankItemCard extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              ),
+            ],
+            if (onOpenSentenceBuilder != null) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onOpenSentenceBuilder,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.auto_awesome, size: 20),
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'Sentence Builder',
+                      maxLines: 1,
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
                 ),
               ),
             ],

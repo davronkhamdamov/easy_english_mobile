@@ -11,6 +11,7 @@ val releaseSigningFile = rootProject.file("key.properties")
 val releaseSigning = Properties().apply {
     if (releaseSigningFile.exists()) releaseSigningFile.inputStream().use { load(it) }
 }
+val signLocalRelease = providers.gradleProperty("signLocalRelease").orNull == "true"
 
 android {
     namespace = "uz.cordialsoft.easyenglish"
@@ -48,8 +49,9 @@ android {
 
     buildTypes {
         release {
-            // Without private signing credentials, produce an unsigned release.
+            // Opt in to debug signing for local release-mode testing.
             signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug").takeIf { signLocalRelease }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

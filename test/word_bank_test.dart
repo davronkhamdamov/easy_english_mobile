@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:easy_english/core/network/api_client.dart';
 import 'package:easy_english/core/theme/app_colors.dart';
 import 'package:easy_english/core/theme/app_theme.dart';
+import 'package:easy_english/features/sentence_builder/presentation/screens/sentence_builder_screen.dart';
 import 'package:easy_english/features/word_bank/data/datasources/word_bank_remote_datasource.dart';
 import 'package:easy_english/features/word_bank/data/models/flashcard_item_model.dart';
 import 'package:easy_english/features/word_bank/data/repositories/word_bank_repository_impl.dart';
@@ -18,6 +21,8 @@ import 'package:easy_english/features/word_bank/presentation/providers/word_bank
 import 'package:easy_english/features/word_bank/presentation/screens/word_bank_screen.dart';
 
 class FakeWordBankRemoteDataSource implements WordBankRemoteDataSource {
+  Future<void>? fetchGate;
+
   final List<FlashcardItemModel> items = [
     const FlashcardItemModel(
       id: 'wb_101',
@@ -35,7 +40,10 @@ class FakeWordBankRemoteDataSource implements WordBankRemoteDataSource {
   ];
 
   @override
-  Future<List<FlashcardItemModel>> fetchWordBankItems() async => items;
+  Future<List<FlashcardItemModel>> fetchWordBankItems() async {
+    await fetchGate;
+    return items;
+  }
 
   @override
   Future<List<FlashcardItemModel>> fetchDueFlashcards() async => items;
@@ -213,7 +221,7 @@ void main() {
   });
 
   group('WordBankProvider State Management Tests', () {
-    test('Provider loads word bank and handles filters', () async {
+    test('Provider loads word bank and searches words and definitions', () async {
       final fakeDataSource = FakeWordBankRemoteDataSource();
       final repository = WordBankRepositoryImpl(remoteDataSource: fakeDataSource);
       final provider = WordBankProvider(repository: repository);
@@ -222,18 +230,17 @@ void main() {
       expect(provider.state.wordItems.length, 1);
       expect(provider.state.isLoading, false);
 
-      provider.setSearchQuery('Foster');
+      provider.setSearchQuery('FOSTER');
+      expect(provider.state.filteredWordItems.length, 1);
+
+      provider.setSearchQuery('encourage');
       expect(provider.state.filteredWordItems.length, 1);
 
       provider.setSearchQuery('NonExistentWord');
-      expect(provider.state.filteredWordItems.length, 0);
+      expect(provider.state.filteredWordItems, isEmpty);
 
       provider.setSearchQuery('');
-      provider.setCefrFilter('C1');
-      expect(provider.state.filteredWordItems.length, 1);
-
-      provider.setCefrFilter('B1');
-      expect(provider.state.filteredWordItems.length, 0);
+      expect(provider.state.filteredWordItems, provider.state.wordItems);
     });
   });
 
@@ -295,6 +302,162 @@ void main() {
       expect(due.length, 1);
       expect(due.first.word, 'Resilient');
     });
+  });
+
+  testWidgets('Word Bank shows and searches saved words without CEFR badges', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final remote = FakeWordBankRemoteDataSource();
+    remote.items.add(
+      const FlashcardItemModel(
+        id: 'wb_102',
+        word: 'Develop',
+        phonetic: '',
+        cefrLevel: 'B2',
+        definition: 'To grow.',
+        example: '',
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WordBankScreen(
+          repository: WordBankRepositoryImpl(remoteDataSource: remote),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FilterChip), findsNothing);
+    expect(find.text('C1'), findsNothing);
+    expect(find.text('B2'), findsNothing);
+    expect(find.text('Foster'), findsOneWidget);
+    expect(find.text('Develop'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'to grow');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foster'), findsNothing);
+    expect(find.text('Develop'), findsOneWidget);
+  });
+
+  testWidgets('Word Bank refreshes by pulling down on an empty list', (
+    tester,
+  ) async {
+    final remote = FakeWordBankRemoteDataSource();
+    final savedWord = remote.items.single;
+    remote.items.clear();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WordBankScreen(
+          repository: WordBankRepositoryImpl(remoteDataSource: remote),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithIcon(AppBar, Icons.refresh), findsNothing);
+    expect(find.text('No vocabulary items found.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'fos');
+    final refresh = Completer<void>();
+    remote.fetchGate = refresh.future;
+    remote.items.add(savedWord);
+    await tester.drag(find.byType(ListView), const Offset(0, 320));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(find.byType(RefreshProgressIndicator), findsOneWidget);
+    expect(find.text('No vocabulary items found.'), findsOneWidget);
+
+    refresh.complete();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Foster'), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      'fos',
+    );
+  });
+
+  testWidgets('Word Bank opens Sentence Builder from a word card', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WordBankScreen(
+          repository: WordBankRepositoryImpl(
+            remoteDataSource: FakeWordBankRemoteDataSource(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final example = find.text('The policies aim to foster economic growth.');
+    final button = find.widgetWithText(FilledButton, 'Sentence Builder');
+    expect(
+      find.descendant(of: button, matching: find.byIcon(Icons.auto_awesome)),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(button);
+    expect(
+      tester.getTopLeft(button).dy,
+      greaterThan(tester.getBottomLeft(example).dy),
+    );
+    await tester.tap(button);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final builder = tester.widget<SentenceBuilderScreen>(
+      find.byType(SentenceBuilderScreen),
+    );
+    expect(builder.selectedWords, ['Foster']);
+    expect(find.text('Evaluate with ChatGPT'), findsOneWidget);
+    expect(find.text('Submit & Evaluate'), findsNothing);
+  });
+
+  testWidgets('Word Bank opens selected words in Sentence Builder', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final remote = FakeWordBankRemoteDataSource();
+    remote.items.add(const FlashcardItemModel(
+      id: 'wb_102',
+      word: 'Develop',
+      phonetic: '',
+      cefrLevel: 'B2',
+      definition: 'To grow.',
+      example: '',
+    ));
+    await tester.pumpWidget(MaterialApp(
+      home: WordBankScreen(
+        repository: WordBankRepositoryImpl(remoteDataSource: remote),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Word Bank'), findsOneWidget);
+    await tester.tap(find.text('Select words'));
+    await tester.pumpAndSettle();
+    final launch = find.byType(FloatingActionButton);
+    expect(tester.widget<FloatingActionButton>(launch).onPressed, isNull);
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.tap(find.byType(Checkbox).last);
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithIcon(FloatingActionButton, Icons.auto_awesome),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Sentence Builder (2)'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.widgetWithText(Chip, 'Foster'), findsOneWidget);
+    expect(find.widgetWithText(Chip, 'Develop'), findsOneWidget);
+    expect(find.text('Evaluate with ChatGPT'), findsOneWidget);
+    expect(find.text('Submit & Evaluate'), findsNothing);
+    expect(find.text('Write one sentence using all the selected words.'), findsOneWidget);
+    expect(find.text('Next selected word'), findsNothing);
   });
 
   group('WordBankScreen FloatingActionButton Palette Theming Tests', () {

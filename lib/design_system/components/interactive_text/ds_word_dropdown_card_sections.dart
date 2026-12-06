@@ -112,7 +112,6 @@ extension _DSWordDropdownCardSections on _DSWordDropdownCardState {
 
   Widget _buildHeader(bool isDark) {
     final info = widget.info!;
-    final cefrColor = _getCefrColor(info.cefrLevel);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -160,32 +159,6 @@ extension _DSWordDropdownCardSections on _DSWordDropdownCardState {
                       ),
                     ),
                   ),
-                  if (info.cefrLevel.isNotEmpty) ...[
-                    const SizedBox(width: 6),
-                    // CEFR Badge (compact)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 1.0,
-                      ),
-                      decoration: BoxDecoration(
-                        color: cefrColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: cefrColor.withValues(alpha: 0.4),
-                          width: 0.8,
-                        ),
-                      ),
-                      child: Text(
-                        info.cefrLevel,
-                        style: TextStyle(
-                          color: cefrColor,
-                          fontSize: 9.0,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
                   if (info.partOfSpeech.isNotEmpty) ...[
                     const SizedBox(width: 4),
                     // Part of Speech Badge (compact)

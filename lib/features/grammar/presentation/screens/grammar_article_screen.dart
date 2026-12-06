@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
@@ -7,6 +8,10 @@ import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/button/ds_button.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
+import '../../../practice/presentation/widgets/vocabulary_lesson_article.dart';
+import '../../../practice/presentation/widgets/practice_history_section.dart';
+import '../../../practice/presentation/widgets/vocabulary_lesson_tests.dart';
+import '../../data/datasources/grammar_practice_remote_datasource.dart';
 import '../../domain/entities/grammar_topic.dart';
 import 'grammar_exercise_screen.dart';
 
@@ -392,9 +397,11 @@ When presenting opinions, theories, or general consensus without attributing to 
 
   late List<GrammarArticleData> _articles;
   late GrammarArticleData _selectedArticle;
-  double _fontSize = 15.0;
+  double _fontSize = DSRichMarkdownThemeData.defaultBaseFontSize;
   bool _isBookmarked = false;
   bool _isLoadingTopic = false;
+  bool _isOpeningPractice = false;
+  String? _practicePrompt;
   String? _topicLoadError;
   final bool _enableWordLookup = true;
   final Map<int, int?> _selectedAnswers = {};
@@ -542,7 +549,57 @@ When presenting opinions, theories, or general consensus without attributing to 
     );
   }
 
-  void _openExercise() {
+  Future<void> _openExercise() async {
+    if (widget.topic == null) {
+      _openLocalExercise();
+      return;
+    }
+    if (_isOpeningPractice) return;
+    setState(() {
+      _isOpeningPractice = true;
+      _practicePrompt = null;
+    });
+
+    try {
+      final prompt = await GrammarPracticeRemoteDataSource().createLaunchPrompt(
+        _selectedArticle.id,
+      );
+      if (!mounted) return;
+      setState(() => _practicePrompt = prompt);
+      final opened = await launchUrl(
+        Uri.https('chatgpt.com', '/', {'q': prompt}),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) {
+        _showPracticeMessage('Could not open ChatGPT. Copy the prompt below.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _showPracticeMessage(
+          _practicePrompt == null
+              ? 'Could not start practice. Please try again.'
+              : 'Could not open ChatGPT. Copy the prompt below.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isOpeningPractice = false);
+    }
+  }
+
+  void _showPracticeMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _copyPracticePrompt(String prompt) async {
+    await Clipboard.setData(ClipboardData(text: prompt));
+    if (mounted) {
+      _showPracticeMessage(
+        'Prompt copied. In ChatGPT on the web, select @Easy English and paste it.',
+      );
+    }
+  }
+
+  void _openLocalExercise() {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => GrammarExerciseScreen(
@@ -556,6 +613,12 @@ When presenting opinions, theories, or general consensus without attributing to 
               ),
         ),
       ),
+    );
+  }
+
+  void _showArticleLink(String text, String? href, String title) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Tapped link: ${href ?? text}'), behavior: SnackBarBehavior.floating),
     );
   }
 
@@ -590,10 +653,22 @@ When presenting opinions, theories, or general consensus without attributing to 
             tooltip: 'Adjust text size',
             onSelected: (size) => setState(() => _fontSize = size),
             itemBuilder: (ctx) => [
-              const PopupMenuItem(value: 13.5, child: Text('Small (13.5px)')),
-              const PopupMenuItem(value: 15.0, child: Text('Standard (15px)')),
-              const PopupMenuItem(value: 17.0, child: Text('Large (17px)')),
-              const PopupMenuItem(value: 19.0, child: Text('Extra Large (19px)')),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.smallBaseFontSize,
+                child: Text('Small (15px)'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.defaultBaseFontSize,
+                child: Text('Standard (17px)'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.largeBaseFontSize,
+                child: Text('Large (19px)'),
+              ),
+              const PopupMenuItem(
+                value: DSRichMarkdownThemeData.extraLargeBaseFontSize,
+                child: Text('Extra Large (21px)'),
+              ),
             ],
           ),
           // Bookmark Action
@@ -635,25 +710,22 @@ When presenting opinions, theories, or general consensus without attributing to 
             _buildArticleHeaderCard(isDark),
             const SizedBox(height: 16),
 
-            // Primary Rich Markdown Body (Rendered seamlessly directly on page)
-            DSRichMarkdown(
-              _selectedArticle.markdownContent,
-              themeData: markdownTheme,
-              enableInteractiveWordLookup: _enableWordLookup,
-              showLineNumbers: true,
-              onWordTap: (word) {
-                // Handled by DSRichMarkdown interactive popover
-              },
-              onTapLink: (text, href, title) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text('Tapped link: ${href ?? text}'),
-                    duration: const Duration(seconds: 2),
-                    behavior: SnackBarBehavior.floating,
-                  ),
-                );
-              },
-            ),
+            if (widget.topic?.type == 'vocabulary')
+              VocabularyLessonArticle(
+                markdown: _selectedArticle.markdownContent,
+                cefrLevel: _selectedArticle.cefrLevel,
+                theme: markdownTheme,
+                enableWordLookup: _enableWordLookup,
+                onTapLink: _showArticleLink,
+              )
+            else
+              DSRichMarkdown(
+                _selectedArticle.markdownContent,
+                themeData: markdownTheme,
+                enableInteractiveWordLookup: _enableWordLookup,
+                showLineNumbers: true,
+                onTapLink: _showArticleLink,
+              ),
             const SizedBox(height: 24),
 
             // Knowledge Check Mini Quiz Section
@@ -662,8 +734,13 @@ When presenting opinions, theories, or general consensus without attributing to 
               const SizedBox(height: 24),
             ],
 
-            // Action Practice Button
-            _buildFooterActions(isDark),
+            if (widget.topic?.type == 'vocabulary')
+              VocabularyLessonTests(
+                key: ValueKey(_selectedArticle.id),
+                lessonId: _selectedArticle.id,
+              )
+            else
+              _buildFooterActions(isDark),
           ],
         ),
       ),
@@ -797,6 +874,15 @@ When presenting opinions, theories, or general consensus without attributing to 
                   final isSelected = selectedOption == optIndex;
                   final isCorrect = optIndex == q.correctIndex;
 
+                  final correctTextColor = isDark
+                      ? AppColors.accentGreen
+                      : AppColors.accentGreenDark;
+                  final optionColor = isAnswered && isCorrect
+                      ? correctTextColor
+                      : isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary;
+
                   Color itemBorder = isDark ? AppColors.darkBorder : AppColors.lightBorder;
                   Color itemBg = AppColors.transparent;
 
@@ -872,9 +958,7 @@ When presenting opinions, theories, or general consensus without attributing to 
                                               : DSRichMarkdownThemeData.light(baseFontSize: 13.0))
                                           .p
                                           .copyWith(
-                                            color: isDark
-                                                ? AppColors.darkTextPrimary
-                                                : AppColors.lightTextPrimary,
+                                            color: optionColor,
                                           ),
                                     ),
                               ),
@@ -955,23 +1039,34 @@ When presenting opinions, theories, or general consensus without attributing to 
 }
 
   Widget _buildFooterActions(bool isDark) {
-    return Row(
+    final prompt = _practicePrompt;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: DSButton(
-            text: widget.topic?.type == 'vocabulary'
-                ? 'Practice Words →'
-                : 'Practice Exercises →',
-            variant: DSButtonVariant.primary,
-            size: DSButtonSize.lg,
-            customBackgroundColor:
-                isDark ? AppColors.brightSnow : AppColors.carbonBlack,
-            customTextColor:
-                isDark ? AppColors.carbonBlack : AppColors.brightSnow,
-            leftIcon: const Icon(Icons.fitness_center_rounded, size: 18),
-            onPressed: _openExercise,
-          ),
+        DSButton(
+          text: 'Practice Exercises →',
+          variant: DSButtonVariant.primary,
+          size: DSButtonSize.lg,
+          customBackgroundColor:
+              isDark ? AppColors.brightSnow : AppColors.carbonBlack,
+          customTextColor:
+              isDark ? AppColors.carbonBlack : AppColors.brightSnow,
+          leftIcon: const Icon(Icons.fitness_center_rounded, size: 18),
+          isLoading: _isOpeningPractice,
+          onPressed: _openExercise,
         ),
+        if (prompt != null)
+          TextButton(
+            onPressed: () => _copyPracticePrompt(prompt),
+            child: const Text('Copy ChatGPT prompt'),
+          ),
+        if (widget.topic != null)
+          PracticeHistorySection(
+            key: ValueKey('grammar-history-${_selectedArticle.id}'),
+            colorSentenceCorrections: true,
+            loadPage: (offset) => GrammarPracticeRemoteDataSource()
+                .fetchHistory(_selectedArticle.id, offset),
+          ),
       ],
     );
   }

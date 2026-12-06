@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import '../../domain/entities/flashcard_item.dart';
+import 'flashcard_sentence_history.dart';
 
 class FlashcardCardBack extends StatelessWidget {
   final FlashcardItem card;
 
-  const FlashcardCardBack({super.key, required this.card});
+  const FlashcardCardBack({
+    super.key,
+    required this.card,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +21,9 @@ class FlashcardCardBack extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.25),
+          color: theme.colorScheme.outline.withValues(
+            alpha: isDark ? 0.15 : 0.25,
+          ),
           width: 1.5,
         ),
       ),
@@ -26,19 +32,13 @@ class FlashcardCardBack extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  card.word,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: theme.colorScheme.onSurface,
-                  ),
-                ),
-                _buildCefrBadge(context, card.cefrLevel),
-              ],
+            Text(
+              card.word,
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
             Divider(
               height: 20,
@@ -61,6 +61,8 @@ class FlashcardCardBack extends StatelessWidget {
                 color: theme.colorScheme.onSurface,
               ),
             ),
+            const SizedBox(height: 16),
+            FlashcardSentenceHistory(entries: card.sentenceHistory),
             if (card.collocations.isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(
@@ -85,10 +87,14 @@ class FlashcardCardBack extends StatelessWidget {
                             color: theme.colorScheme.onSurface,
                           ),
                         ),
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                        backgroundColor: theme
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.5),
                         side: BorderSide(
-                          color: theme.colorScheme.outline.withValues(alpha: 0.2),
+                          color: theme.colorScheme.outline.withValues(
+                            alpha: 0.2,
+                          ),
                         ),
                         visualDensity: VisualDensity.compact,
                       ),
@@ -97,29 +103,6 @@ class FlashcardCardBack extends StatelessWidget {
               ),
             ],
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCefrBadge(BuildContext context, String cefr) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
-        ),
-      ),
-      child: Text(
-        cefr,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurface,
-          fontSize: 11,
         ),
       ),
     );

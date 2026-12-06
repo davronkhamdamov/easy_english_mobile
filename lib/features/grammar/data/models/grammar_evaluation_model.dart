@@ -10,21 +10,12 @@ class GrammarEvaluationModel extends GrammarEvaluation {
     super.explanation = '',
     super.ruleReference = '',
     super.suggestedExercises = const [],
+    super.correctionSuggestions,
+    super.band8Expressions,
   });
 
-  factory GrammarEvaluationModel.fromJson(Map<String, dynamic> json) {
-    final parsed = GrammarEvaluation.fromJson(json);
-    return GrammarEvaluationModel(
-      isCorrect: parsed.isCorrect,
-      originalSentence: parsed.originalSentence,
-      correctedSentence: parsed.correctedSentence,
-      score: parsed.score,
-      errorType: parsed.errorType,
-      explanation: parsed.explanation,
-      ruleReference: parsed.ruleReference,
-      suggestedExercises: parsed.suggestedExercises,
-    );
-  }
+  factory GrammarEvaluationModel.fromJson(Map<String, dynamic> json) =>
+      GrammarEvaluationModel.fromEntity(GrammarEvaluation.fromJson(json));
 
   factory GrammarEvaluationModel.fromEntity(GrammarEvaluation entity) {
     return GrammarEvaluationModel(
@@ -36,6 +27,8 @@ class GrammarEvaluationModel extends GrammarEvaluation {
       explanation: entity.explanation,
       ruleReference: entity.ruleReference,
       suggestedExercises: entity.suggestedExercises,
+      correctionSuggestions: entity.correctionSuggestions,
+      band8Expressions: entity.band8Expressions,
     );
   }
 

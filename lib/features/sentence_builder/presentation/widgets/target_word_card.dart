@@ -5,11 +5,13 @@ import '../../../../core/theme/app_colors.dart';
 class TargetWordCard extends StatelessWidget {
   final String targetWord;
   final String promptInstructions;
+  final List<String> selectedWords;
 
   const TargetWordCard({
     super.key,
     required this.targetWord,
     required this.promptInstructions,
+    this.selectedWords = const [],
   });
 
   @override
@@ -24,7 +26,9 @@ class TargetWordCard extends StatelessWidget {
         color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.25),
+          color: theme.colorScheme.outline.withValues(
+            alpha: isDark ? 0.15 : 0.25,
+          ),
         ),
         boxShadow: isDark
             ? null
@@ -39,43 +43,27 @@ class TargetWordCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                targetWord,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: theme.colorScheme.onSurface,
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                ),
+          if (selectedWords.length > 1)
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final word in selectedWords) Chip(label: Text(word)),
+              ],
+            )
+          else
+            Text(
+              targetWord,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: theme.colorScheme.onSurface,
+                fontSize: 26,
+                fontWeight: FontWeight.bold,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
-                  ),
-                ),
-                child: Text(
-                  'Target Word',
-                  style: TextStyle(
-                    color: theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
           const SizedBox(height: 10),
           Text(
-            promptInstructions,
+            selectedWords.length > 1
+                ? 'Write one sentence using all the selected words.'
+                : promptInstructions,
             style: TextStyle(
               color: theme.colorScheme.onSurfaceVariant,
               fontSize: 14,

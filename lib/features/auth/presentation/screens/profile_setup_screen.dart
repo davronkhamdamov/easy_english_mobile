@@ -3,6 +3,7 @@ import '../../domain/entities/user_entity.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../dashboard/presentation/screens/dashboard_screen.dart';
 import '../../../profile/services/profile_service.dart';
+import 'telegram_membership_gate.dart';
 
 class ProfileSetupScreen extends StatefulWidget {
   final UserEntity? user;
@@ -70,7 +71,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
         // Navigate to Dashboard
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          MaterialPageRoute(
+            builder: (_) =>
+                const TelegramMembershipGate(child: DashboardScreen()),
+          ),
         );
       }
     } catch (e) {

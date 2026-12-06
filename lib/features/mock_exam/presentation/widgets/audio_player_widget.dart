@@ -4,10 +4,7 @@ import 'package:flutter/material.dart';
 class AudioPlayerWidget extends StatefulWidget {
   final String? audioUrl;
 
-  const AudioPlayerWidget({
-    super.key,
-    this.audioUrl,
-  });
+  const AudioPlayerWidget({super.key, this.audioUrl});
 
   @override
   State<AudioPlayerWidget> createState() => _AudioPlayerWidgetState();
@@ -54,10 +51,25 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
   }
 
   Future<void> _togglePlayPause() async {
-    if (_isPlaying) {
-      await _audioPlayer.pause();
-    } else if (widget.audioUrl != null && widget.audioUrl!.isNotEmpty) {
-      await _audioPlayer.play(UrlSource(widget.audioUrl!));
+    final url = widget.audioUrl;
+    if (url == null || url.isEmpty) return;
+    try {
+      if (_isPlaying) {
+        await _audioPlayer.pause();
+      } else if (_audioPlayer.state == PlayerState.paused) {
+        await _audioPlayer.resume();
+      } else {
+        final data = Uri.tryParse(url)?.data;
+        final source = data == null
+            ? UrlSource(url)
+            : BytesSource(data.contentAsBytes(), mimeType: data.mimeType);
+        await _audioPlayer.play(source);
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not play this audio. Try again.')),
+      );
     }
   }
 
@@ -90,27 +102,45 @@ class _AudioPlayerWidgetState extends State<AudioPlayerWidget> {
               children: [
                 IconButton.filled(
                   onPressed: widget.audioUrl != null ? _togglePlayPause : null,
-                  icon: Icon(_isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                  icon: Icon(
+                    _isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Official Audio Track', style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                      Text('${_formatDuration(_position)} / ${_formatDuration(_duration)}', style: theme.textTheme.bodySmall),
+                      Text(
+                        'Audio track',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        '${_formatDuration(_position)} / ${_formatDuration(_duration)}',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
                 TextButton(
                   onPressed: _changeSpeed,
-                  child: Text('${_playbackSpeed}x', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text(
+                    '${_playbackSpeed}x',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
                 ),
               ],
             ),
             Slider(
-              value: _position.inSeconds.toDouble().clamp(0.0, _duration.inSeconds > 0 ? _duration.inSeconds.toDouble() : 1.0),
-              max: _duration.inSeconds > 0 ? _duration.inSeconds.toDouble() : 1.0,
+              value: _position.inSeconds.toDouble().clamp(
+                0.0,
+                _duration.inSeconds > 0 ? _duration.inSeconds.toDouble() : 1.0,
+              ),
+              max: _duration.inSeconds > 0
+                  ? _duration.inSeconds.toDouble()
+                  : 1.0,
               onChanged: (val) async {
                 final target = Duration(seconds: val.toInt());
                 await _audioPlayer.seek(target);

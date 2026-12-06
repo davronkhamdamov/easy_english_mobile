@@ -8,6 +8,7 @@ class WritingPromptModel {
   final String promptText;
   final int minWordCount;
   final String difficulty;
+  final String? imageUrl;
 
   WritingPromptModel({
     required this.id,
@@ -17,11 +18,14 @@ class WritingPromptModel {
     required this.promptText,
     required this.minWordCount,
     required this.difficulty,
+    this.imageUrl,
   });
 
   factory WritingPromptModel.fromJson(Map<String, dynamic> json) {
     final rawTaskType = json['task_type'] ?? json['taskType'] ?? 'task2';
-    final normalizedTask = rawTaskType.toString().contains('1') ? 'task1' : 'task2';
+    final normalizedTask = rawTaskType.toString().contains('1')
+        ? 'task1'
+        : 'task2';
 
     return WritingPromptModel(
       id: json['id']?.toString() ?? '',
@@ -34,6 +38,7 @@ class WritingPromptModel {
               ?.toInt() ??
           (normalizedTask == 'task1' ? 150 : 250),
       difficulty: json['difficulty']?.toString() ?? 'Intermediate',
+      imageUrl: (json['image_url'] ?? json['imageUrl'])?.toString(),
     );
   }
 
@@ -46,6 +51,7 @@ class WritingPromptModel {
       'prompt_text': promptText,
       'min_word_count': minWordCount,
       'difficulty': difficulty,
+      if (imageUrl != null) 'image_url': imageUrl,
     };
   }
 
@@ -58,6 +64,7 @@ class WritingPromptModel {
       promptText: promptText,
       minWordCount: minWordCount,
       difficulty: difficulty,
+      imageUrl: imageUrl,
     );
   }
 
@@ -70,6 +77,7 @@ class WritingPromptModel {
       promptText: entity.promptText,
       minWordCount: entity.minWordCount,
       difficulty: entity.difficulty,
+      imageUrl: entity.imageUrl,
     );
   }
 }

@@ -41,9 +41,8 @@ class FlashcardCardFront extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              _buildCefrBadge(context, card.cefrLevel),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
@@ -161,29 +160,6 @@ class FlashcardCardFront extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCefrBadge(BuildContext context, String cefr) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.2 : 0.15),
-        ),
-      ),
-      child: Text(
-        cefr,
-        style: TextStyle(
-          fontWeight: FontWeight.bold,
-          color: theme.colorScheme.onSurface,
-          fontSize: 11,
-        ),
       ),
     );
   }

@@ -121,7 +121,7 @@ DSRichMarkdown(
   - Superscript: `^text^` and Subscript: `~text~`
   - Code Block Mac Toolbar with language tag and clipboard copy button
   - Tap-to-zoom interactive image viewer
-  - Live Vocabulary Lookup Integration with CEFR level, phonetic IPA, and audio playback.
+  - Live Vocabulary Lookup Integration with phonetic IPA and audio playback.
 '''),
     ],
   );

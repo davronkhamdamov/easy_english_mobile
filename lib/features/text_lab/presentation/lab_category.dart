@@ -7,6 +7,7 @@ import '../../sentence_builder/presentation/screens/sentence_builder_screen.dart
 import '../../speaking/presentation/screens/speaking_screen.dart';
 import '../../writing/presentation/screens/writing_screen.dart';
 import '../../youtube_listening/presentation/screens/youtube_listening_screen.dart';
+import 'screens/grammar_breakdown_screen.dart';
 import 'screens/ielts_article_test_screen.dart';
 
 /// Activities with a standalone destination, an inline preview, or both.
@@ -22,6 +23,7 @@ enum LabCategory {
   speakingLab,
   grammarDiagnostics,
   listeningLab,
+  grammarBreakdown,
 }
 
 extension LabCategoryMeta on LabCategory {
@@ -39,7 +41,7 @@ extension LabCategoryMeta on LabCategory {
   _LabCategoryDetails get _details => switch (this) {
     LabCategory.all => const (
       label: 'All Activities',
-      title: 'Learning Activities',
+      title: 'Experiment',
       subtitle: 'Choose an activity to practise your English.',
       badgeText: 'HUB',
       badgeVariant: DSBadgeVariant.primary,
@@ -114,7 +116,7 @@ extension LabCategoryMeta on LabCategory {
       badgeText: 'INTERACTIVE BUILDER',
       badgeVariant: DSBadgeVariant.warning,
       accentColor: AppColors.accentAmber,
-      featureTags: ['Target Vocab', 'AI Syntax Check', 'Band Scoring'],
+      featureTags: ['Target Vocab', 'AI Syntax Check'],
       group: 'AI & Practice',
       standaloneScreen: SentenceBuilderScreen(),
       icon: Icons.construction_rounded,
@@ -169,6 +171,18 @@ extension LabCategoryMeta on LabCategory {
       group: 'AI & Practice',
       standaloneScreen: GrammarRoadmapScreen(),
       icon: Icons.spellcheck_rounded,
+    ),
+    LabCategory.grammarBreakdown => const (
+      label: 'Grammar Breakdown',
+      title: 'Grammar Breakdown',
+      subtitle: 'Explore complex sentences by opening clauses inside clauses.',
+      badgeText: 'PROTOTYPE',
+      badgeVariant: DSBadgeVariant.primary,
+      accentColor: AppColors.accentIndigo,
+      featureTags: ['Clause Types', 'Subjects & Verbs'],
+      group: 'Text & Reading',
+      standaloneScreen: GrammarBreakdownScreen(),
+      icon: Icons.account_tree_outlined,
     ),
     LabCategory.listeningLab => const (
       label: 'Listening Practice',

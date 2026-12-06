@@ -22,6 +22,7 @@ class MockGrammarRemoteDataSource implements GrammarRemoteDataSource {
   Future<GrammarEvaluationModel> evaluateSentence({
     required String sentence,
     String? targetWord,
+    String? prompt,
   }) async {
     return const GrammarEvaluationModel(
       isCorrect: true,

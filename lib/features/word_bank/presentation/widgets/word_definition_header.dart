@@ -44,7 +44,7 @@ class _WordDefinitionHeaderState extends State<WordDefinitionHeader> {
     buffer.writeln('${entry.word} (${entry.partOfSpeech})');
     buffer.writeln('UK ${entry.ukPhonetic} • US ${entry.usPhonetic}\n');
     for (final s in entry.senses) {
-      buffer.writeln('• ${s.displayTitle} ${s.cefrLevel} ${s.grammaticalCode}');
+      buffer.writeln('• ${s.displayTitle} ${s.grammaticalCode}');
       buffer.writeln('  ${s.definition}');
       for (final ex in s.examples) {
         buffer.writeln('  - ${ex.fullText}');

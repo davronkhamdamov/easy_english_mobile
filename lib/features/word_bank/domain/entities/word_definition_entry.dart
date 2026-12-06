@@ -75,7 +75,7 @@ class WordSense {
     required this.word,
     required this.partOfSpeech,
     required this.guideWord,
-    this.cefrLevel = 'B1',
+    this.cefrLevel = '',
     this.grammaticalCode = '',
     required this.definition,
     this.examples = const [],

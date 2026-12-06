@@ -13,12 +13,16 @@ class WritingScreen extends StatefulWidget {
   final WritingProvider? provider;
   final String? initialTaskType;
   final WritingPrompt? initialPrompt;
+  final String initialEssay;
+  final ValueChanged<String?>? onExit;
 
   const WritingScreen({
     super.key,
     this.provider,
     this.initialTaskType,
     this.initialPrompt,
+    this.initialEssay = '',
+    this.onExit,
   });
 
   @override
@@ -27,11 +31,13 @@ class WritingScreen extends StatefulWidget {
 
 class _WritingScreenState extends State<WritingScreen> {
   late final WritingProvider _provider;
-  final TextEditingController _essayController = TextEditingController();
+  late final TextEditingController _essayController;
+  String? _evaluatedEssay;
 
   @override
   void initState() {
     super.initState();
+    _essayController = TextEditingController(text: widget.initialEssay);
     _provider =
         widget.provider ??
         WritingProvider(initialTaskType: widget.initialTaskType ?? 'task2');
@@ -47,6 +53,10 @@ class _WritingScreenState extends State<WritingScreen> {
 
   @override
   void dispose() {
+    final essay = _essayController.text;
+    widget.onExit?.call(
+      essay.trim().isEmpty || essay == _evaluatedEssay ? null : essay,
+    );
     _provider.removeListener(_onProviderStateChanged);
     if (widget.provider == null) _provider.dispose();
     _essayController.dispose();
@@ -60,8 +70,10 @@ class _WritingScreenState extends State<WritingScreen> {
   }
 
   void _submitForEvaluation() async {
+    final essay = _essayController.text;
     try {
-      await _provider.evaluateEssay(essayText: _essayController.text);
+      await _provider.evaluateEssay(essayText: essay);
+      if (mounted && _provider.evaluationResult != null) _evaluatedEssay = essay;
     } catch (e) {
       if (mounted) {
         final theme = Theme.of(context);

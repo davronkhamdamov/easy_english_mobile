@@ -31,6 +31,62 @@ void main() {
   });
 
   group('IeltsArticleTestScreen Widget & Interaction Tests', () {
+    testWidgets('resumes an unfinished attempt on the questions page', (
+      tester,
+    ) async {
+      IeltsArticleTestDraft? draft;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: IeltsArticleTestScreen(onExit: (value) => draft = value),
+        ),
+      );
+      await tester.tap(find.textContaining('Answer Questions'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(draft?.page, 1);
+
+      await tester.pumpWidget(
+        MaterialApp(home: IeltsArticleTestScreen(draft: draft)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Questions Overview'), findsOneWidget);
+    });
+
+    testWidgets('AI analysis is available only in answer review', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: IeltsArticleTestScreen(enableQuestionExplanation: true),
+        ),
+      );
+      await tester.tap(find.textContaining('Answer Questions'));
+      await tester.pumpAndSettle();
+      final analyze = find.text('Analyze with AI');
+      expect(analyze, findsNothing);
+      await tester.tap(find.text('Submit IELTS Test'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Submit & Score'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review Answers'));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(analyze.first);
+      final explanation = find.text('Official Examiner Explanation & Citation');
+      expect(
+        tester.getTopLeft(analyze.first).dy,
+        greaterThan(tester.getTopLeft(explanation.first).dy),
+      );
+      await tester.tap(analyze.first);
+      await tester.pumpAndSettle();
+
+      final warning = find.text('AI response may not be correct check that twice');
+      expect(warning, findsOneWidget);
+      expect(find.text('Continue'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(warning, findsNothing);
+      expect(find.text('Questions Overview'), findsOneWidget);
+    });
+
     testWidgets('Renders Reading Passage with article header and markdown content without header tabs', (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(

@@ -4,15 +4,17 @@ import 'package:flutter/material.dart';
 class SentenceInputField extends StatelessWidget {
   final TextEditingController controller;
   final String targetWord;
-  final bool isEvaluating;
-  final VoidCallback onSubmit;
+  final bool enabled;
+  final bool useAllSelectedWords;
+  final Widget submitButton;
 
   const SentenceInputField({
     super.key,
     required this.controller,
     required this.targetWord,
-    required this.isEvaluating,
-    required this.onSubmit,
+    this.enabled = true,
+    this.useAllSelectedWords = false,
+    required this.submitButton,
   });
 
   @override
@@ -34,56 +36,49 @@ class SentenceInputField extends StatelessWidget {
         const SizedBox(height: 10),
         TextField(
           controller: controller,
+          readOnly: !enabled,
+          maxLength: 1000,
           maxLines: 4,
           onTapOutside: (_) => FocusScope.of(context).unfocus(),
           style: TextStyle(color: theme.colorScheme.onSurface),
           decoration: InputDecoration(
-            hintText: 'Type your sentence incorporating "$targetWord"...',
+            hintText: useAllSelectedWords
+                ? 'Use all the selected words in one sentence.'
+                : targetWord.isEmpty
+                ? 'Write a sentence about anything.'
+                : 'Type your sentence incorporating "$targetWord"...',
             hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
             filled: true,
-            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+            fillColor: theme.colorScheme.surfaceContainerHighest.withValues(
+              alpha: 0.5,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.2),
+                color: theme.colorScheme.outline.withValues(
+                  alpha: isDark ? 0.15 : 0.2,
+                ),
               ),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
               borderSide: BorderSide(
-                color: theme.colorScheme.outline.withValues(alpha: isDark ? 0.15 : 0.2),
+                color: theme.colorScheme.outline.withValues(
+                  alpha: isDark ? 0.15 : 0.2,
+                ),
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: BorderSide(color: theme.colorScheme.onSurface, width: 1.5),
+              borderSide: BorderSide(
+                color: theme.colorScheme.onSurface,
+                width: 1.5,
+              ),
             ),
           ),
         ),
         const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          height: 50,
-          child: ElevatedButton(
-            onPressed: isEvaluating ? null : onSubmit,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.colorScheme.onSurface,
-              foregroundColor: theme.colorScheme.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: isEvaluating
-                ? CircularProgressIndicator(color: theme.colorScheme.surface)
-                : const Text(
-                    'Submit & Evaluate',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-          ),
-        ),
+        SizedBox(width: double.infinity, height: 50, child: submitButton),
       ],
     );
   }

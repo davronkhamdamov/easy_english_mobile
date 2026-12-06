@@ -156,6 +156,34 @@ void main() {
     },
   );
 
+  testWidgets('passage starts at Standard and applies each font preset', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: IeltsArticleTestScreen(initialTest: _TestData())),
+    );
+
+    double? passageFontSize() => tester
+        .widget<DSRichMarkdown>(find.byType(DSRichMarkdown))
+        .themeData!
+        .p
+        .fontSize;
+
+    expect(passageFontSize(), 17.0);
+    for (final (label, size) in [
+      ('Small', 15.0),
+      ('Large', 19.0),
+      ('Extra Large', 21.0),
+      ('Standard', 17.0),
+    ]) {
+      await tester.tap(find.byTooltip('Passage font size'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(passageFontSize(), size);
+    }
+  });
+
   testWidgets('timer pauses, resumes, and offers results at expiry', (
     tester,
   ) async {

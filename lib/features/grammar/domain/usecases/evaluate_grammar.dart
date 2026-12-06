@@ -11,10 +11,12 @@ class EvaluateGrammar {
   Future<GrammarEvaluation> call({
     required String sentence,
     String? targetWord,
+    String? prompt,
   }) {
     return _repository.evaluateGrammar(
       sentence: sentence,
       targetWord: targetWord,
+      prompt: prompt,
     );
   }
 }

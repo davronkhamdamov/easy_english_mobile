@@ -116,7 +116,7 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
   bool _markdownSelectable = false;
   bool _markdownShowLineNumbers = true;
   bool _markdownWordLookup = true;
-  double _markdownFontSize = 14.5;
+  double _markdownFontSize = DSRichMarkdownThemeData.defaultBaseFontSize;
 
   @override
   void dispose() {
@@ -435,20 +435,20 @@ Supports standard CommonMark, GitHub Flavored Markdown (GFM), and custom UI comp
                     underline: const SizedBox(),
                     items: const [
                       DropdownMenuItem(
-                        value: 13.0,
-                        child: Text('13px', style: TextStyle(fontSize: 12)),
+                        value: DSRichMarkdownThemeData.smallBaseFontSize,
+                        child: Text('15px', style: TextStyle(fontSize: 12)),
                       ),
                       DropdownMenuItem(
-                        value: 14.5,
-                        child: Text('14.5px', style: TextStyle(fontSize: 12)),
+                        value: DSRichMarkdownThemeData.defaultBaseFontSize,
+                        child: Text('17px', style: TextStyle(fontSize: 12)),
                       ),
                       DropdownMenuItem(
-                        value: 16.0,
-                        child: Text('16px', style: TextStyle(fontSize: 12)),
+                        value: DSRichMarkdownThemeData.largeBaseFontSize,
+                        child: Text('19px', style: TextStyle(fontSize: 12)),
                       ),
                       DropdownMenuItem(
-                        value: 18.0,
-                        child: Text('18px', style: TextStyle(fontSize: 12)),
+                        value: DSRichMarkdownThemeData.extraLargeBaseFontSize,
+                        child: Text('21px', style: TextStyle(fontSize: 12)),
                       ),
                     ],
                     onChanged: (val) {

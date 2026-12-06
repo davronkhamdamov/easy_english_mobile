@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 class QuickActionItemTile extends StatelessWidget {
   final String label;
   final IconData icon;
+  final String? count;
+  final int maxLabelLines;
   final VoidCallback onTap;
 
   const QuickActionItemTile({
@@ -12,6 +14,8 @@ class QuickActionItemTile extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTap,
+    this.count,
+    this.maxLabelLines = 1,
   });
 
   @override
@@ -36,7 +40,6 @@ class QuickActionItemTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 6.0, horizontal: 4.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
                 width: 52,
@@ -58,11 +61,23 @@ class QuickActionItemTile extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: iconColor,
-                ),
+                child: count == null
+                    ? Icon(icon, size: 24, color: iconColor)
+                    : Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              count!,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: iconColor,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
               ),
               const SizedBox(height: 8),
               Text(
@@ -72,7 +87,7 @@ class QuickActionItemTile extends StatelessWidget {
                   color: theme.colorScheme.onSurface,
                 ),
                 textAlign: TextAlign.center,
-                maxLines: 1,
+                maxLines: maxLabelLines,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

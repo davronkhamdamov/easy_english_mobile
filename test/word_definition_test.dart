@@ -50,34 +50,34 @@ void main() {
       expect(entry.usAudioUrl, isNotNull);
 
       // Verify specific senses requested by user:
-      // 1. work noun (ACTIVITY) A1 [ U ]
+      // 1. work noun (ACTIVITY) [ U ]
       final activitySense = entry.senses.firstWhere(
         (s) => s.guideWord == 'ACTIVITY',
       );
       expect(activitySense.partOfSpeech, 'noun');
-      expect(activitySense.cefrLevel, 'A1');
+      expect(activitySense.cefrLevel, isEmpty);
       expect(activitySense.grammaticalCode, '[ U ]');
       expect(activitySense.definition, contains('physical or mental effort'));
       expect(activitySense.examples.any((e) => e.pattern == 'do work'), isTrue);
       expect(activitySense.examples.any((e) => e.pattern == 'hard work'), isTrue);
 
-      // 2. work noun (PLACE) A1 [ U ]
+      // 2. work noun (PLACE) [ U ]
       final placeSense = entry.senses.firstWhere(
         (s) => s.guideWord == 'PLACE',
       );
       expect(placeSense.partOfSpeech, 'noun');
-      expect(placeSense.cefrLevel, 'A1');
+      expect(placeSense.cefrLevel, isEmpty);
       expect(placeSense.grammaticalCode, '[ U ]');
       expect(placeSense.definition, contains('place where a person goes'));
       expect(placeSense.examples.any((e) => e.pattern == 'to work'), isTrue);
       expect(placeSense.examples.any((e) => e.pattern == 'at work'), isTrue);
 
-      // 3. work noun (CREATION) B2 [ C ]
+      // 3. work noun (CREATION) [ C ]
       final creationSense = entry.senses.firstWhere(
         (s) => s.guideWord == 'CREATION',
       );
       expect(creationSense.partOfSpeech, 'noun');
-      expect(creationSense.cefrLevel, 'B2');
+      expect(creationSense.cefrLevel, isEmpty);
       expect(creationSense.grammaticalCode, '[ C ]');
       expect(creationSense.definition, contains('something created as a result of effort'));
       expect(creationSense.examples.any((e) => e.pattern == 'work by'), isTrue);
@@ -125,6 +125,7 @@ void main() {
       expect(entry.partOfSpeech, 'noun');
       expect(entry.ukPhonetic, '/ˈkæt.əl.ɪst/');
       expect(entry.senses.length, 2);
+      expect(entry.senses.map((sense) => sense.cefrLevel), everyElement(isEmpty));
       expect(entry.senses.first.definition, contains('chemical reaction'));
       expect(entry.senses.first.examples.first.sentence, contains('catalyst in ozone destruction'));
     });
@@ -164,7 +165,7 @@ void main() {
       expect(sense.id, 'alloy_noun_1');
       expect(sense.guideWord, 'METAL');
       expect(sense.definition, 'a material made from multiple elements');
-      expect(sense.cefrLevel, 'A2');
+      expect(sense.cefrLevel, isEmpty);
       expect(sense.grammaticalCode, '[ U ]');
       expect(sense.synonyms, ['blend', 'mixture', 'compound', 'combination']);
       expect(entry.isSaved, isFalse);
@@ -180,7 +181,7 @@ void main() {
 
       final entry = await service.getDefinition('unknownxyz');
       expect(entry.word, 'unknownxyz');
-      expect(entry.senses.isNotEmpty, isTrue);
+      expect(entry.senses.single.cefrLevel, isEmpty);
     });
 
     test('formatPartOfSpeechShort converts parts of speech to concise learner dictionary abbreviations', () {
@@ -226,9 +227,9 @@ void main() {
       expect(find.text('work n (PLACE)'), findsOneWidget);
       expect(find.text('work n (CREATION)'), findsOneWidget);
 
-      // CEFR and grammar code badges
-      expect(find.text('A1'), findsWidgets);
-      expect(find.text('B2'), findsWidgets);
+      // Grammar code badges
+      expect(find.text('A1'), findsNothing);
+      expect(find.text('B2'), findsNothing);
       expect(find.text('[ U ]'), findsWidgets);
       expect(find.text('[ C ]'), findsWidgets);
 
@@ -382,6 +383,13 @@ void main() {
     late _MockWordBankRepoForDefScreen mockRepo;
 
     setUp(() {
+      WordDefinitionService(
+        httpClient: _MockHttpClient((_) async => http.Response(
+          '[{"meanings":[{"partOfSpeech":"verb","definitions":'
+          '[{"definition":"To encourage growth."}]}]}]',
+          200,
+        )),
+      );
       mockRepo = _MockWordBankRepoForDefScreen();
       WordLookupDictionaryService().resetForTesting();
       WordLookupDictionaryService().setRepository(mockRepo);
@@ -410,6 +418,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      for (final level in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']) {
+        expect(find.text(level), findsNothing);
+      }
+
       // Initially unsaved
       expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
       expect(find.byIcon(Icons.bookmark_added_rounded), findsNothing);
@@ -421,12 +433,12 @@ void main() {
       expect(mockRepo.addWordCallCount, 1);
       expect(mockRepo.lastAddedItem?.word, 'foster');
       expect(mockRepo.lastAddedItem?.definition, contains('encourage'));
-      expect(mockRepo.lastAddedItem?.cefrLevel, 'C1');
+      expect(mockRepo.lastAddedItem?.cefrLevel, isEmpty);
       expect(WordLookupDictionaryService().isWordSaved('foster'), isTrue);
 
       // UI should now show added bookmark icon and SnackBar
       expect(find.byIcon(Icons.bookmark_added_rounded), findsOneWidget);
-      expect(find.text('Saved "foster" to IELTS Word Bank!'), findsOneWidget);
+      expect(find.text('Saved "foster" to Word Bank!'), findsOneWidget);
     });
 
     testWidgets('Tapping bookmark when already saved calls WordBankRepository.removeWord and unregisters in WordLookupDictionaryService', (tester) async {
@@ -473,7 +485,7 @@ void main() {
 
       // UI should now show outline icon and removal SnackBar
       expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
-      expect(find.text('Removed "foster" from IELTS Word Bank.'), findsOneWidget);
+      expect(find.text('Removed "foster" from Word Bank.'), findsOneWidget);
     });
 
     testWidgets('Bookmark toggle failure leaves isSaved unchanged and displays error SnackBar', (tester) async {

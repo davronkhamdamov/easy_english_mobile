@@ -35,7 +35,7 @@ class _RichMarkdownPageState extends State<RichMarkdownPage> {
   bool _selectable = false;
   bool _showLineNumbers = true;
   bool _enableWordLookup = true;
-  double _baseFontSize = 15.0;
+  double _baseFontSize = DSRichMarkdownThemeData.defaultBaseFontSize;
 
   static const List<Map<String, String>> _presets = [
     {

@@ -63,9 +63,11 @@ void main() {
   });
 
   group('IOS26NavigationPlatform Channel Tests', () {
-    const channelName = 'uz.cordialsoft.easyenglish/liquid_glass_nav';
+    const viewId = 42;
+    const channelName =
+        'uz.cordialsoft.easyenglish/ios26_liquid_glass_nav_$viewId';
     final List<MethodCall> channelCalls = [];
-    final platform = IOS26NavigationPlatform.instance;
+    late IOS26NavigationPlatform platform;
 
     setUp(() {
       channelCalls.clear();
@@ -84,7 +86,7 @@ void main() {
         }
         return null;
       });
-      platform.initialise();
+      platform = IOS26NavigationPlatform.attach(viewId);
     });
 
     tearDown(() {
@@ -182,82 +184,144 @@ void main() {
   });
 
   group('IOS26LiquidGlassNavigationBar Widget Tests', () {
-    const channelName = 'uz.cordialsoft.easyenglish/liquid_glass_nav';
-    final List<MethodCall> channelCalls = [];
+    const viewType = 'uz.cordialsoft.easyenglish/ios26_liquid_glass_nav';
+    const items = [
+      IOS26NavigationItem(id: 'home', sfSymbolName: 'house', label: 'Home'),
+      IOS26NavigationItem(
+        id: 'profile',
+        sfSymbolName: 'person',
+        label: 'Profile',
+      ),
+    ];
 
-    setUp(() {
-      channelCalls.clear();
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel(channelName),
-              (MethodCall call) async {
-        channelCalls.add(call);
+    Widget buildBar({
+      required int selectedIndex,
+      required ScrollController scrollController,
+      required ValueChanged<int> onSelected,
+      ValueChanged<TabBarGeometry>? onGeometryChanged,
+    }) {
+      return MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.iOS),
+        home: Scaffold(
+          body: ListView.builder(
+            controller: scrollController,
+            itemCount: 50,
+            itemBuilder: (_, i) => SizedBox(height: 50, child: Text('Item $i')),
+          ),
+          bottomNavigationBar: IOS26LiquidGlassNavigationBar(
+            items: items,
+            selectedIndex: selectedIndex,
+            onSelected: onSelected,
+            onGeometryChanged: onGeometryChanged,
+            scrollController: scrollController,
+            activeTabId: items[selectedIndex].id,
+          ),
+        ),
+      );
+    }
+
+    testWidgets('iOS theme on Android uses the Flutter bar without a channel', (
+      tester,
+    ) async {
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      int? selection;
+
+      Future<void> showBar(int index) => tester.pumpWidget(
+        buildBar(
+          selectedIndex: index,
+          scrollController: controller,
+          onSelected: (value) => selection = value,
+        ),
+      );
+
+      await showBar(0);
+      expect(find.byType(UiKitView), findsNothing);
+      await tester.tap(find.text('Profile'));
+      expect(selection, 1);
+
+      await showBar(1);
+      controller.jumpTo(200);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }, variant: const TargetPlatformVariant({TargetPlatform.android}));
+
+    testWidgets('syncs selection and scroll through the created iOS view', (
+      tester,
+    ) async {
+      final messenger = tester.binding.defaultBinaryMessenger;
+      final calls = <MethodCall>[];
+      MethodChannel? viewChannel;
+      messenger.setMockMethodCallHandler(SystemChannels.platform_views, (
+        call,
+      ) async {
+        if (call.method == 'create') {
+          final args = call.arguments as Map;
+          expect(args['viewType'], viewType);
+          final channel = MethodChannel('${viewType}_${args['id']}');
+          viewChannel = channel;
+          messenger.setMockMethodCallHandler(channel, (call) async {
+            calls.add(call);
+            return null;
+          });
+        }
         return null;
       });
-    });
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      int? selection;
+      TabBarGeometry? geometry;
 
-    tearDown(() {
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(const MethodChannel(channelName), null);
-    });
-
-    testWidgets('syncs configuration on mount when TargetPlatform.iOS',
-        (WidgetTester tester) async {
-      int selected = 0;
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.iOS),
-          home: Scaffold(
-            bottomNavigationBar: IOS26LiquidGlassNavigationBar(
-              items: const [
-                IOS26NavigationItem(id: 'home', sfSymbolName: 'house', label: 'Home'),
-                IOS26NavigationItem(id: 'profile', sfSymbolName: 'person', label: 'Profile'),
-              ],
-              selectedIndex: selected,
-              onSelected: (idx) => selected = idx,
-            ),
-          ),
+      Future<void> showBar(int index) => tester.pumpWidget(
+        buildBar(
+          selectedIndex: index,
+          scrollController: controller,
+          onSelected: (value) => selection = value,
+          onGeometryChanged: (value) => geometry = value,
         ),
       );
+
+      await showBar(0);
       await tester.pumpAndSettle();
+      expect(find.byType(UiKitView), findsOneWidget);
+      expect(calls.map((call) => call.method), [
+        'configureItems',
+        'setSelectedIndex',
+      ]);
 
-      expect(channelCalls.any((c) => c.method == 'configureItems'), isTrue);
-      expect(channelCalls.any((c) => c.method == 'setSelectedIndex'), isTrue);
-    });
-
-    testWidgets('forwards scroll position to native platform when scrolled',
-        (WidgetTester tester) async {
-      final scrollController = ScrollController();
-
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: ThemeData(platform: TargetPlatform.iOS),
-          home: Scaffold(
-            body: ListView.builder(
-              controller: scrollController,
-              itemCount: 50,
-              itemBuilder: (_, i) => SizedBox(height: 50, child: Text('Item $i')),
-            ),
-            bottomNavigationBar: IOS26LiquidGlassNavigationBar(
-              items: const [
-                IOS26NavigationItem(id: 'feed', sfSymbolName: 'list.bullet', label: 'Feed'),
-              ],
-              selectedIndex: 0,
-              onSelected: (_) {},
-              scrollController: scrollController,
-              activeTabId: 'feed',
-            ),
-          ),
-        ),
+      final channel = viewChannel!;
+      const codec = StandardMethodCodec();
+      await messenger.handlePlatformMessage(
+        channel.name,
+        codec.encodeMethodCall(const MethodCall('onTabSelected', {'index': 1})),
+        (_) {},
       );
-      await tester.pumpAndSettle();
+      expect(selection, 1);
+      await messenger.handlePlatformMessage(
+        channel.name,
+        codec.encodeMethodCall(
+          const MethodCall('onTabBarFrameChanged', {'height': 70.0}),
+        ),
+        (_) {},
+      );
+      expect(geometry?.height, 70);
 
-      // Scroll the list view
-      scrollController.jumpTo(200);
+      calls.clear();
+      await showBar(1);
+      controller.jumpTo(200);
       await tester.pump(const Duration(milliseconds: 100));
+      expect(calls.map((call) => call.method), [
+        'setSelectedIndex',
+        'updateScrollOffset',
+      ]);
+      expect(calls.first.arguments, {'index': 1});
+      expect((calls.last.arguments as Map)['offset'], 200);
 
-      expect(channelCalls.any((c) => c.method == 'updateScrollOffset'), isTrue);
-    });
+      controller.jumpTo(300);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(calls, hasLength(2));
+    }, variant: const TargetPlatformVariant({TargetPlatform.iOS}));
   });
 
   group('IOS26ScrollableContent Widget Tests', () {

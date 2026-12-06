@@ -210,14 +210,11 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
   }
 
   Future<void> _startFlashcardReview() async {
-    final state = _provider.state;
-    final reviewItems = state.dueFlashcards;
-    if (reviewItems.isEmpty) return;
+    if (_provider.state.dueFlashcards.isEmpty) return;
 
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => FlashcardReviewScreen(
-          initialItems: reviewItems,
           repository: widget.repository,
         ),
       ),

@@ -9,6 +9,7 @@ abstract class GrammarRemoteDataSource {
   Future<GrammarEvaluationModel> evaluateSentence({
     required String sentence,
     String? targetWord,
+    String? prompt,
   });
   Future<List<GrammarTopicModel>> fetchRoadmapTopics();
   Future<List<GrammarTopicModel>> fetchTopicsByType(String type);
@@ -27,13 +28,22 @@ class GrammarRemoteDataSourceImpl implements GrammarRemoteDataSource {
   Future<GrammarEvaluationModel> evaluateSentence({
     required String sentence,
     String? targetWord,
+    String? prompt,
   }) async {
+    final target = targetWord?.trim() ?? '';
+    final isSentenceBuilder = target.isNotEmpty;
     final body = {
       'user_sentence': sentence,
-      if (targetWord != null && targetWord.isNotEmpty) 'target_word': targetWord,
+      if (isSentenceBuilder) 'target_word': target,
+      if (isSentenceBuilder && prompt != null) 'prompt': prompt,
     };
 
-    final response = await _client.post('/api/v1/grammar/evaluate/', body);
+    final response = await _client.post(
+      isSentenceBuilder
+          ? '/api/v1/ai/evaluate-sentence-builder'
+          : '/api/v1/grammar/evaluate/',
+      body,
+    );
 
     if (response.statusCode == 200 || response.statusCode == 201) {
       final decoded = jsonDecode(response.body);

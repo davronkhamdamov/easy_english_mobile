@@ -1,9 +1,11 @@
+import '../../../practice/domain/entities/practice_history.dart';
 import '../../domain/entities/flashcard_item.dart';
 
 /// Data Transfer Object (DTO) for FlashcardItem entity with JSON serialization.
 class FlashcardItemModel extends FlashcardItem {
   const FlashcardItemModel({
     required super.id,
+    super.sentenceHistory,
     required super.word,
     required super.phonetic,
     required super.cefrLevel,
@@ -26,14 +28,24 @@ class FlashcardItemModel extends FlashcardItem {
   });
 
   factory FlashcardItemModel.fromJson(Map<String, dynamic> json) {
+    final history = json['sentence_history'];
     return FlashcardItemModel(
+      sentenceHistory: history is Map<String, dynamic>
+          ? PracticeHistoryPage.fromJson(history).entries
+          : const [],
       id: json['id']?.toString() ?? '',
       word: json['word']?.toString() ?? '',
-      phonetic: json['phonetic']?.toString() ?? json['ipa_pronunciation']?.toString() ?? '',
+      phonetic:
+          json['phonetic']?.toString() ??
+          json['ipa_pronunciation']?.toString() ??
+          '',
       cefrLevel:
-          json['cefr_level']?.toString() ?? json['cefr']?.toString() ?? 'B2',
+          json['cefr_level']?.toString() ?? json['cefr']?.toString() ?? '',
       definition: json['definition']?.toString() ?? '',
-      example: json['example']?.toString() ?? json['example_sentence']?.toString() ?? '',
+      example:
+          json['example']?.toString() ??
+          json['example_sentence']?.toString() ??
+          '',
       audioUrl: json['audio_url']?.toString(),
       meaningIndex: (json['meaning_index'] as num?)?.toInt() ?? 0,
       collocations:
@@ -58,7 +70,9 @@ class FlashcardItemModel extends FlashcardItem {
           (json['grammatical_forms'] as List<dynamic>?)
               ?.map((e) => e.toString())
               .toList() ??
-          (json['part_of_speech'] != null ? [json['part_of_speech'].toString()] : const []),
+          (json['part_of_speech'] != null
+              ? [json['part_of_speech'].toString()]
+              : const []),
       idioms:
           (json['idioms'] as List<dynamic>?)
               ?.map((e) => e.toString())
@@ -88,6 +102,7 @@ class FlashcardItemModel extends FlashcardItem {
   factory FlashcardItemModel.fromEntity(FlashcardItem entity) {
     return FlashcardItemModel(
       id: entity.id,
+      sentenceHistory: entity.sentenceHistory,
       word: entity.word,
       phonetic: entity.phonetic,
       cefrLevel: entity.cefrLevel,

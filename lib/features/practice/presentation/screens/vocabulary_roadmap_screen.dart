@@ -5,8 +5,7 @@ import '../../../grammar/domain/repositories/grammar_repository.dart';
 import '../../../grammar/presentation/screens/grammar_article_screen.dart';
 import '../../../grammar/presentation/widgets/grammar_topic_card.dart';
 
-/// Vocabulary Roadmap Screen displaying all structured vocabulary topics
-/// with CEFR filtering and rich markdown article lessons.
+/// Lists vocabulary topics and opens their article lessons.
 class VocabularyRoadmapScreen extends StatefulWidget {
   final List<GrammarTopic>? initialTopics;
   final GrammarRepository? repository;
@@ -27,11 +26,8 @@ class VocabularyRoadmapScreen extends StatefulWidget {
 class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
   late final GrammarRepository _repository;
   List<GrammarTopic> _topics = [];
-  String _selectedCefrLevel = 'All';
   bool _isLoading = false;
   String? _errorMessage;
-
-  static const List<String> _cefrFilters = ['All', 'B1', 'B2', 'C1', 'C2'];
 
   @override
   void initState() {
@@ -53,13 +49,10 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
     try {
       final remoteTopics = await _repository
           .getTopicsByType('vocabulary')
-          .timeout(const Duration(seconds: 2), onTimeout: () => []);
+          .timeout(const Duration(seconds: 2));
       if (mounted) {
         setState(() {
           _topics = remoteTopics;
-          _errorMessage = remoteTopics.isEmpty
-              ? 'No vocabulary lessons are published yet.'
-              : null;
           _isLoading = false;
         });
       }
@@ -93,23 +86,9 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
     );
   }
 
-  List<GrammarTopic> get _filteredTopics {
-    if (_selectedCefrLevel == 'All') {
-      return _topics;
-    }
-    return _topics
-        .where(
-          (t) => t.cefrLevel.toUpperCase().contains(
-            _selectedCefrLevel.toUpperCase(),
-          ),
-        )
-        .toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final displayedTopics = _filteredTopics;
 
     return Scaffold(
       appBar: AppBar(
@@ -118,98 +97,56 @@ class _VocabularyRoadmapScreenState extends State<VocabularyRoadmapScreen> {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
-      body: Column(
-        children: [
-          // CEFR Level Filter Bar
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: _cefrFilters.map((level) {
-                final isSelected = _selectedCefrLevel == level;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    label: Text(level),
-                    selected: isSelected,
-                    onSelected: (selected) {
-                      if (selected) {
-                        setState(() => _selectedCefrLevel = level);
-                      }
-                    },
-                    selectedColor: theme.colorScheme.primaryContainer,
-                    checkmarkColor: theme.colorScheme.onPrimaryContainer,
-                    labelStyle: TextStyle(
-                      fontWeight: isSelected
-                          ? FontWeight.bold
-                          : FontWeight.normal,
-                      color: isSelected
-                          ? theme.colorScheme.onPrimaryContainer
-                          : theme.colorScheme.onSurface,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Topics List or Status
-          Expanded(
-            child: _isLoading && _topics.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : RefreshIndicator(
-                    key: const Key('vocabulary_roadmap_refresh_indicator'),
-                    color: theme.colorScheme.primary,
-                    backgroundColor: theme.colorScheme.surface,
-                    onRefresh: _handleRefresh,
-                    child: displayedTopics.isEmpty
-                        ? Center(
-                            child: SingleChildScrollView(
-                              physics: const AlwaysScrollableScrollPhysics(),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.auto_stories_rounded,
-                                    size: 48,
-                                    color: theme.colorScheme.outline,
-                                  ),
+      body: _isLoading && _topics.isEmpty
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              key: const Key('vocabulary_roadmap_refresh_indicator'),
+              color: theme.colorScheme.primary,
+              backgroundColor: theme.colorScheme.surface,
+              onRefresh: _handleRefresh,
+              child: _topics.isEmpty
+                  ? CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  _errorMessage ??
+                                      'No vocabulary lessons are published yet.',
+                                  textAlign: TextAlign.center,
+                                  style: theme.textTheme.bodyLarge,
+                                ),
+                                if (_errorMessage != null) ...[
                                   const SizedBox(height: 12),
-                                  Text(
-                                    _errorMessage ??
-                                        'No vocabulary topics found for $_selectedCefrLevel.',
-                                    style: theme.textTheme.bodyLarge,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      setState(
-                                        () => _selectedCefrLevel = 'All',
-                                      );
-                                    },
-                                    child: const Text('Show All Topics'),
+                                  TextButton(
+                                    onPressed: _handleRefresh,
+                                    child: const Text('Retry'),
                                   ),
                                 ],
-                              ),
+                              ],
                             ),
-                          )
-                        : ListView.builder(
-                            physics: const AlwaysScrollableScrollPhysics(),
-                            padding: const EdgeInsets.only(top: 8, bottom: 24),
-                            itemCount: displayedTopics.length,
-                            itemBuilder: (context, index) {
-                              final topic = displayedTopics[index];
-                              return GrammarTopicCard(
-                                topic: topic,
-                                onTap: () => _openTopicArticle(topic),
-                              );
-                            },
                           ),
-                  ),
-          ),
-        ],
-      ),
+                        ),
+                      ],
+                    )
+                  : ListView.builder(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(top: 8, bottom: 24),
+                      itemCount: _topics.length,
+                      itemBuilder: (context, index) {
+                        final topic = _topics[index];
+                        return GrammarTopicCard(
+                          topic: topic,
+                          onTap: () => _openTopicArticle(topic),
+                        );
+                      },
+                    ),
+            ),
     );
   }
 }

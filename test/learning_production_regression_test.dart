@@ -59,6 +59,7 @@ class DeferredGrammarFake implements GrammarRepository {
   Future<GrammarEvaluation> evaluateGrammar({
     required String sentence,
     String? targetWord,
+    String? prompt,
   }) {
     calls++;
     return completer.future;

@@ -156,7 +156,7 @@ class DSRichMarkdown extends StatelessWidget {
           onWordTap: onWordTap,
           onWordSaved: onWordSaved,
         ),
-        for (final tag in ['p', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'])
+        for (final tag in ['p', 'li'])
           tag: DSInteractiveParagraphBuilder(
             context: context,
             themeData: theme,
@@ -181,25 +181,12 @@ class DSRichMarkdown extends StatelessWidget {
     );
 
     Widget buildBullet(MarkdownBulletParameters params) {
-      if (params.style == BulletStyle.orderedList) {
-        return Padding(
-          padding: (styleSheet.listBulletPadding ?? EdgeInsets.zero).add(const EdgeInsets.only(top: 2)),
-          child: Text(
-            '${params.index + 1}.',
-            textAlign: TextAlign.right,
-            style: styleSheet.listBullet,
-          ),
-        );
-      }
-      return Padding(
-        padding: (styleSheet.listBulletPadding ?? EdgeInsets.zero).add(const EdgeInsets.only(top: 9.5)),
-        child: Container(
-          width: 5.0,
-          height: 5.0,
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.primaryLight : AppColors.primary,
-            shape: BoxShape.circle,
-          ),
+      final ordered = params.style == BulletStyle.orderedList;
+      return Align(
+        alignment: AlignmentDirectional.topEnd,
+        child: Text(
+          ordered ? '${params.index + 1}.' : '•',
+          style: styleSheet.listBullet,
         ),
       );
     }
@@ -209,11 +196,22 @@ class DSRichMarkdown extends StatelessWidget {
       final inactiveColor = isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
 
       Widget box = Padding(
-        padding: (styleSheet.listBulletPadding ?? EdgeInsets.zero).add(const EdgeInsets.only(top: 3.0)),
-        child: Icon(
-          checked ? Icons.check_box_rounded : Icons.check_box_outline_blank_rounded,
-          size: 18,
-          color: checked ? activeColor : inactiveColor,
+        padding: styleSheet.listBulletPadding ?? EdgeInsets.zero,
+        child: Align(
+          alignment: AlignmentDirectional.topEnd,
+          child: Text.rich(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Icon(
+                checked
+                    ? Icons.check_box_rounded
+                    : Icons.check_box_outline_blank_rounded,
+                size: 18,
+                color: checked ? activeColor : inactiveColor,
+              ),
+            ),
+            style: theme.p,
+          ),
         ),
       );
 
@@ -238,7 +236,7 @@ class DSRichMarkdown extends StatelessWidget {
           builders: builders,
           bulletBuilder: buildBullet,
           checkboxBuilder: buildCheckbox,
-          listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.start,
+          listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
           onTapLink: (text, href, title) => _handleLinkTap(context, text, href, title),
           onTapText: () {},
         ),
@@ -256,7 +254,7 @@ class DSRichMarkdown extends StatelessWidget {
           builders: builders,
           bulletBuilder: buildBullet,
           checkboxBuilder: buildCheckbox,
-          listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.start,
+          listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
           onTapLink: (text, href, title) => _handleLinkTap(context, text, href, title),
         ),
       );
@@ -274,7 +272,7 @@ class DSRichMarkdown extends StatelessWidget {
         builders: builders,
         bulletBuilder: buildBullet,
         checkboxBuilder: buildCheckbox,
-        listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.start,
+        listItemCrossAxisAlignment: MarkdownListItemCrossAxisAlignment.baseline,
         onTapLink: (text, href, title) => _handleLinkTap(context, text, href, title),
       ),
     );
@@ -345,7 +343,9 @@ class DSRichMarkdown extends StatelessWidget {
         fontWeight: FontWeight.bold,
         fontSize: (theme.p.fontSize ?? 15) * 0.9,
       ),
-      listBulletPadding: const EdgeInsets.only(right: 8),
+      listBulletPadding: const EdgeInsetsDirectional.only(
+        end: 6,
+      ).resolve(Directionality.of(context)),
       listIndent: theme.listIndent,
       pPadding: EdgeInsets.only(bottom: theme.blockSpacing),
       h1Padding: EdgeInsets.only(top: theme.blockSpacing * 1.2, bottom: theme.blockSpacing * 0.8),

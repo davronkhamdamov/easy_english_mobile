@@ -337,9 +337,9 @@ class _NativeIosLiquidNavBarState extends State<_NativeIosLiquidNavBar> {
       } else if (item.label == 'Practice') {
         sfIcon = 'doc.text';
         activeSfIcon = 'doc.text.fill';
-      } else if (item.label == 'Text Lab') {
-        sfIcon = 'quote.bubble';
-        activeSfIcon = 'quote.bubble.fill';
+      } else if (item.label == 'Experiment') {
+        sfIcon = 'flask';
+        activeSfIcon = 'flask.fill';
       } else if (item.label == 'Profile') {
         sfIcon = 'person';
         activeSfIcon = 'person.fill';

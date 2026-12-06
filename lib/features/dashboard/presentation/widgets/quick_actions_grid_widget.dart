@@ -7,19 +7,23 @@ class QuickActionModuleData {
   final String key;
   final String label;
   final IconData icon;
+  final String? count;
 
   const QuickActionModuleData({
     required this.key,
     required this.label,
     required this.icon,
+    this.count,
   });
 }
 
 /// Quick Actions Grid component for the Dashboard.
-/// Renders a 4-column grid of IELTS feature modules using the dashboard's neutral card style.
+/// Renders four columns of IELTS feature modules.
 class QuickActionsGridWidget extends StatelessWidget {
   final Function(String moduleKey)? onModuleTap;
   final String title;
+  final List<QuickActionModuleData> modules;
+  final int maxLabelLines;
 
   static const List<QuickActionModuleData> defaultModules = [
     QuickActionModuleData(
@@ -68,6 +72,8 @@ class QuickActionsGridWidget extends StatelessWidget {
     super.key,
     this.onModuleTap,
     this.title = 'Quick actions',
+    this.modules = defaultModules,
+    this.maxLabelLines = 1,
   });
 
   @override
@@ -94,19 +100,27 @@ class QuickActionsGridWidget extends StatelessWidget {
           child: GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: defaultModules.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            itemCount: modules.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 4,
               crossAxisSpacing: 8,
               mainAxisSpacing: 12,
               childAspectRatio: 0.85,
+              mainAxisExtent: maxLabelLines > 1
+                  ? 80 +
+                        MediaQuery.textScalerOf(
+                          context,
+                        ).scale(16.0 * maxLabelLines)
+                  : null,
             ),
             itemBuilder: (context, index) {
-              final module = defaultModules[index];
+              final module = modules[index];
 
               return QuickActionItemTile(
                 label: module.label,
                 icon: module.icon,
+                count: module.count,
+                maxLabelLines: maxLabelLines,
                 onTap: () => onModuleTap?.call(module.key),
               );
             },

@@ -9,6 +9,7 @@ import '../state/word_bank_state.dart';
 class WordBankProvider extends ChangeNotifier {
   final WordBankRepository _repository;
   bool _disposed = false;
+  bool _isFetchingWordBank = false;
 
   @override
   void dispose() {
@@ -28,9 +29,10 @@ class WordBankProvider extends ChangeNotifier {
 
   WordBankState get state => _state;
 
-  Future<void> loadWordBank() async {
-    if (_disposed || _state.isLoading) return;
-    _state = _state.copyWith(isLoading: true, clearError: true);
+  Future<void> loadWordBank({bool showLoading = true}) async {
+    if (_disposed || _isFetchingWordBank) return;
+    _isFetchingWordBank = true;
+    _state = _state.copyWith(isLoading: showLoading, clearError: true);
     notifyListeners();
 
     try {
@@ -60,17 +62,13 @@ class WordBankProvider extends ChangeNotifier {
         errorMessage: 'Unable to update your Word Bank. Please try again.',
       );
     } finally {
+      _isFetchingWordBank = false;
       notifyListeners();
     }
   }
 
   void setSearchQuery(String query) {
     _state = _state.copyWith(searchQuery: query);
-    notifyListeners();
-  }
-
-  void setCefrFilter(String filter) {
-    _state = _state.copyWith(selectedCefrFilter: filter);
     notifyListeners();
   }
 

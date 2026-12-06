@@ -23,16 +23,13 @@ class GeneralLessonsCarouselWidget extends StatefulWidget {
 class _GeneralLessonsCarouselWidgetState
     extends State<GeneralLessonsCarouselWidget> {
   late final GrammarRepository _repository;
-  late Future<List<GrammarLessonCategory>> _categories;
+  late final Future<List<GrammarLessonCategory>> _categories;
 
   @override
   void initState() {
     super.initState();
     _repository = widget.repository ?? GrammarRepositoryImpl();
-    _categories = _repository.getLessonCategories().timeout(
-      const Duration(seconds: 2),
-      onTimeout: () => [],
-    );
+    _categories = _repository.getLessonCategories();
   }
 
   IconData _iconFor(String name) => switch (name.toLowerCase()) {
@@ -68,18 +65,11 @@ class _GeneralLessonsCarouselWidgetState
     return FutureBuilder<List<GrammarLessonCategory>>(
       future: _categories,
       builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done &&
-            !snapshot.hasError) {
-          return const SizedBox(
-            height: 220,
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-
+        final isLoading = snapshot.connectionState != ConnectionState.done;
         final categories = (snapshot.data ?? const <GrammarLessonCategory>[])
             .where((category) => category.id != 'grammar')
             .toList();
-        if (categories.isEmpty && !snapshot.hasError) {
+        if (!isLoading && categories.isEmpty && !snapshot.hasError) {
           return const SizedBox.shrink();
         }
 
@@ -115,7 +105,16 @@ class _GeneralLessonsCarouselWidgetState
               ),
             ),
             const SizedBox(height: 10),
-            if (snapshot.hasError)
+            if (isLoading)
+              const SizedBox(
+                height: 224,
+                child: Center(
+                  child: CircularProgressIndicator(
+                    semanticsLabel: 'Loading lesson categories',
+                  ),
+                ),
+              )
+            else if (snapshot.hasError)
               SizedBox(
                 height: 120,
                 child: Center(

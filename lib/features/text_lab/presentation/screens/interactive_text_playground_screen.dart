@@ -7,12 +7,13 @@ import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 import '../lab_category.dart';
 import 'lab_category_detail_screen.dart';
+import 'progress_model_gallery_screen.dart';
 
 export '../demos/word_lookup_demo.dart' show PresetReadingSample;
 export '../lab_category.dart' show LabCategory, LabCategoryMeta;
 export 'lab_category_detail_screen.dart' show LabCategoryDetailScreen;
 
-/// Learning Activities hub used by the dashboard and the design system showcase.
+/// Experiment hub used by the dashboard and the design system showcase.
 class InteractiveTextPlaygroundScreen extends StatefulWidget {
   final VoidCallback? onBack;
   final LabCategory? initialCategory;
@@ -36,6 +37,7 @@ class _InteractiveTextPlaygroundScreenState
     LabCategory.writingTask1Lab,
     LabCategory.writingLab,
     LabCategory.richMarkdown,
+    LabCategory.grammarBreakdown,
     LabCategory.sentenceBuilder,
     LabCategory.speakingLab,
     LabCategory.grammarDiagnostics,
@@ -89,7 +91,7 @@ class _InteractiveTextPlaygroundScreenState
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Learning Activities',
+                LabCategory.all.title,
                 overflow: TextOverflow.ellipsis,
                 style: AppTypography.h3.copyWith(
                   color: isDark
@@ -181,30 +183,6 @@ class _InteractiveTextPlaygroundScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const DSBadge(
-                label: 'LAB CATEGORIES & PLAYGROUND',
-                variant: DSBadgeVariant.primary,
-              ),
-              const Spacer(),
-              Icon(
-                Icons.bolt_rounded,
-                size: 18,
-                color: isDark ? AppColors.primary : AppColors.primaryHover,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                '9 Activities',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: isDark ? AppColors.primary : AppColors.primaryHover,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
           Text(
             'Practise Your English',
             style: AppTypography.h2.copyWith(
@@ -223,6 +201,16 @@ class _InteractiveTextPlaygroundScreenState
               color: isDark
                   ? AppColors.darkTextSecondary
                   : AppColors.lightTextSecondary,
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.view_in_ar_rounded),
+            label: const Text('3D Progress Models'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => const ProgressModelGalleryScreen(),
+              ),
             ),
           ),
         ],
@@ -300,9 +288,11 @@ class _InteractiveTextPlaygroundScreenState
                         ],
                       ),
                     ),
-                    DSBadge(
-                      label: category.badgeText,
-                      variant: category.badgeVariant,
+                    Flexible(
+                      child: DSBadge(
+                        label: category.badgeText,
+                        variant: category.badgeVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -367,18 +357,8 @@ class _InteractiveTextPlaygroundScreenState
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Text(
-                        'Choose an activity',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          color: isDark
-                              ? AppColors.darkTextSecondary
-                              : AppColors.lightTextSecondary,
-                        ),
-                      ),
-                      const Spacer(),
                       Text(
                         'Start',
                         style: TextStyle(

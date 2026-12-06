@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_lesson_category.dart';
@@ -8,15 +10,20 @@ import 'package:easy_english/features/grammar/presentation/widgets/general_lesso
 import 'package:easy_english/features/grammar/presentation/widgets/grammar_topic_card.dart';
 
 class _Repository implements GrammarRepository {
+  _Repository({this.categoriesFuture});
+
+  final Future<List<GrammarLessonCategory>>? categoriesFuture;
   final requests = <String>[];
   bool failLessons = false;
 
   @override
-  Future<List<GrammarLessonCategory>> getLessonCategories() async => const [
-    GrammarLessonCategory(id: 'grammar', name: 'Grammar'),
-    GrammarLessonCategory(id: 'writing', name: 'Writing'),
-    GrammarLessonCategory(id: 'speaking', name: 'Speaking'),
-  ];
+  Future<List<GrammarLessonCategory>> getLessonCategories() async =>
+      categoriesFuture ??
+      const [
+        GrammarLessonCategory(id: 'grammar', name: 'Grammar'),
+        GrammarLessonCategory(id: 'writing', name: 'Writing'),
+        GrammarLessonCategory(id: 'speaking', name: 'Speaking'),
+      ];
 
   @override
   Future<List<GrammarTopic>> getTopicsByType(String type) async {
@@ -40,6 +47,41 @@ class _Repository implements GrammarRepository {
 }
 
 void main() {
+  testWidgets('heading stays usable while lesson categories load', (
+    tester,
+  ) async {
+    final categories = Completer<List<GrammarLessonCategory>>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GeneralLessonsCarouselWidget(
+            repository: _Repository(categoriesFuture: categories.future),
+          ),
+        ),
+      ),
+    );
+
+    await tester.pump(const Duration(seconds: 3));
+    final heading = find.text('General Lessons');
+    expect(heading, findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    await tester.tap(heading);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(GeneralLessonsScreen), findsOneWidget);
+
+    categories.complete(const [
+      GrammarLessonCategory(id: 'writing', name: 'Writing'),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Writing'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(heading, findsOneWidget);
+    expect(find.text('Writing'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+  });
+
   testWidgets(
     'heading opens categories, category opens lessons and back restores categories',
     (tester) async {

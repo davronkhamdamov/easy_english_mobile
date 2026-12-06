@@ -3,6 +3,36 @@ import 'grammar_rule.dart';
 
 enum GrammarTopicStatus { completed, current, locked }
 
+class GrammarPracticeProgress {
+  final int percentage;
+  final bool learned;
+  final int correctUses;
+  final int requiredUses;
+
+  const GrammarPracticeProgress({
+    required this.percentage,
+    required this.learned,
+    required this.correctUses,
+    required this.requiredUses,
+  });
+
+  factory GrammarPracticeProgress.fromJson(Map<String, dynamic> json) {
+    return GrammarPracticeProgress(
+      percentage: json['progress_percent'] as int,
+      learned: json['status'] == 'learned',
+      correctUses: json['distinct_correct_uses'] as int,
+      requiredUses: json['correct_uses_required'] as int,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'progress_percent': percentage,
+    'status': learned ? 'learned' : 'learning',
+    'distinct_correct_uses': correctUses,
+    'correct_uses_required': requiredUses,
+  };
+}
+
 class GrammarTopic {
   final String id;
   final String type;
@@ -15,6 +45,7 @@ class GrammarTopic {
   final double progressPercent;
   final GrammarTopicStatus status;
   final double masteryPercentage;
+  final GrammarPracticeProgress? chatGptProgress;
   final int orderIndex;
   final List<String> prerequisiteIds;
   final String iconName;
@@ -33,6 +64,7 @@ class GrammarTopic {
     this.progressPercent = 0.0,
     this.status = GrammarTopicStatus.locked,
     this.masteryPercentage = 0.0,
+    this.chatGptProgress,
     this.orderIndex = 1,
     this.prerequisiteIds = const [],
     this.iconName = 'book',
@@ -44,6 +76,8 @@ class GrammarTopic {
     final isComp = json['is_completed'] as bool? ?? json['isCompleted'] as bool? ?? false;
     final pct = (json['progress_percent'] ?? json['progressPercent'] ?? json['mastery_percentage'] ?? json['masteryPercentage'] ?? 0) as num;
     final statusStr = json['status'] as String? ?? (isComp ? 'completed' : (pct > 0 ? 'current' : 'locked'));
+
+    final practice = json['chatgpt_progress'];
 
     return GrammarTopic(
       id: json['id'] as String? ?? 'topic_1',
@@ -57,6 +91,9 @@ class GrammarTopic {
       progressPercent: pct.toDouble(),
       status: _statusFromString(statusStr),
       masteryPercentage: pct.toDouble(),
+      chatGptProgress: practice is Map<String, dynamic>
+          ? GrammarPracticeProgress.fromJson(practice)
+          : null,
       orderIndex: (json['order_index'] ?? json['orderIndex'] ?? 1) as int,
       prerequisiteIds: (json['prerequisite_ids'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       iconName: json['icon_name'] as String? ?? 'book',
@@ -78,6 +115,7 @@ class GrammarTopic {
       'progress_percent': progressPercent,
       'status': status.name,
       'mastery_percentage': masteryPercentage,
+      if (chatGptProgress != null) 'chatgpt_progress': chatGptProgress!.toJson(),
       'order_index': orderIndex,
       'prerequisite_ids': prerequisiteIds,
       'icon_name': iconName,
@@ -89,6 +127,7 @@ class GrammarTopic {
   static GrammarTopicStatus _statusFromString(String val) {
     switch (val.toLowerCase()) {
       case 'completed':
+      case 'mastered':
       case 'learnt':
       case 'learned':
         return GrammarTopicStatus.completed;
@@ -115,6 +154,7 @@ class GrammarTopic {
     double? progressPercent,
     GrammarTopicStatus? status,
     double? masteryPercentage,
+    GrammarPracticeProgress? chatGptProgress,
     int? orderIndex,
     List<String>? prerequisiteIds,
     String? iconName,
@@ -133,6 +173,7 @@ class GrammarTopic {
       progressPercent: progressPercent ?? this.progressPercent,
       status: status ?? this.status,
       masteryPercentage: masteryPercentage ?? this.masteryPercentage,
+      chatGptProgress: chatGptProgress ?? this.chatGptProgress,
       orderIndex: orderIndex ?? this.orderIndex,
       prerequisiteIds: prerequisiteIds ?? List.from(this.prerequisiteIds),
       iconName: iconName ?? this.iconName,

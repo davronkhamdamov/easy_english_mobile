@@ -11,7 +11,7 @@ import 'word_lookup_info.dart';
 part 'ds_word_dropdown_card_sections.dart';
 
 /// Custom animated dropdown popup card that displays detailed vocabulary information
-/// for a selected word with audio pronunciation, CEFR level, definitions, and actions.
+/// for a selected word with audio pronunciation, definitions, and actions.
 class DSWordDropdownCard extends StatefulWidget {
   final WordLookupInfo? info;
   final String? loadingWord;
@@ -168,21 +168,6 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
       }
     } finally {
       _isSyncing = false;
-    }
-  }
-
-  Color _getCefrColor(String cefr) {
-    switch (cefr.toUpperCase()) {
-      case 'C2':
-      case 'C1':
-        return AppColors.accentGreenDark;
-      case 'B2':
-      case 'B1':
-        return AppColors.accentGreen;
-      case 'A2':
-      case 'A1':
-      default:
-        return AppColors.success;
     }
   }
 
@@ -483,7 +468,6 @@ class DSWordLookupPopover {
           cleanWord: clean,
           phonetic: '/$clean/',
           partOfSpeech: 'word',
-          cefrLevel: 'B1',
           definition: 'Vocabulary definition lookup completed.',
           example: 'Example usage for "$clean".',
         );

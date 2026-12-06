@@ -5,11 +5,15 @@ import '../../domain/entities/grammar_topic.dart';
 class GrammarTopicCard extends StatelessWidget {
   final GrammarTopic topic;
   final VoidCallback onTap;
+  final EdgeInsetsGeometry margin;
+  final bool fillHeight;
 
   const GrammarTopicCard({
     super.key,
     required this.topic,
     required this.onTap,
+    this.fillHeight = false,
+    this.margin = const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
   });
 
   @override
@@ -19,6 +23,11 @@ class GrammarTopicCard extends StatelessWidget {
     final isCompleted = topic.isCompleted || topic.status == GrammarTopicStatus.completed || topic.progressPercent >= 100;
     final isUnfinished = topic.status == GrammarTopicStatus.current || (topic.progressPercent > 0 && !isCompleted);
 
+    final percentage = topic.progressPercent.clamp(0.0, 100.0);
+    final percentageLabel = percentage == percentage.round()
+        ? percentage.toStringAsFixed(0)
+        : percentage.toStringAsFixed(1);
+
     Color badgeColor;
     Color badgeTextColor;
     String statusText;
@@ -26,11 +35,11 @@ class GrammarTopicCard extends StatelessWidget {
     if (isCompleted) {
       badgeColor = isDark ? AppColors.success.withValues(alpha: 0.2) : AppColors.successLight;
       badgeTextColor = isDark ? AppColors.accentGreen : AppColors.accentGreenDark;
-      statusText = 'Learnt';
+      statusText = 'Learned';
     } else if (isUnfinished) {
       badgeColor = isDark ? theme.colorScheme.primary.withValues(alpha: 0.2) : theme.colorScheme.secondaryContainer;
       badgeTextColor = isDark ? theme.colorScheme.primary : theme.colorScheme.onSecondaryContainer;
-      statusText = 'Unfinished';
+      statusText = 'Learning';
     } else {
       badgeColor = theme.colorScheme.surfaceContainerHighest;
       badgeTextColor = theme.colorScheme.onSurfaceVariant;
@@ -38,7 +47,7 @@ class GrammarTopicCard extends StatelessWidget {
     }
 
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      margin: margin,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       elevation: 2,
       child: InkWell(
@@ -103,7 +112,22 @@ class GrammarTopicCard extends StatelessWidget {
                   ),
                 ),
               ],
+              if (fillHeight) const Spacer(),
               const SizedBox(height: 12),
+              if (topic.type == 'grammar') ...[
+                Text(
+                  'Exercise mastery $percentageLabel%',
+                  style: theme.textTheme.labelMedium,
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: percentage / 100,
+                  color: badgeTextColor,
+                  semanticsLabel: 'Grammar exercise mastery',
+                  semanticsValue: '$percentageLabel%',
+                ),
+                const SizedBox(height: 12),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

@@ -176,6 +176,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final card = _isLoading ? null : _session.currentCard;
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -235,13 +236,11 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                       child: GestureDetector(
                         onTap: _toggleFlip,
                         child: Flashcard3DCard(
-                          card: _session.currentCard!,
+                          card: card!,
                           isFlipped: _isFlipped,
                           flipAnimation: _flipAnimation,
-                          onPlayWordAudio: () =>
-                              _playTts(_session.currentCard!.word),
-                          onPlaySentenceAudio: () =>
-                              _playTts(_session.currentCard!.example),
+                          onPlayWordAudio: () => _playTts(card.word),
+                          onPlaySentenceAudio: () => _playTts(card.example),
                         ),
                       ),
                     ),
@@ -258,7 +257,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
                     else
                       FlashcardRatingButtons(
                         onRatingSelected: _handleRating,
-                        card: _session.currentCard,
+                        card: card,
                         enabled: !_isSubmitting,
                       ),
                   ],

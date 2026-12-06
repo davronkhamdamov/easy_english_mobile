@@ -7,6 +7,7 @@ abstract class GrammarRepository {
   Future<GrammarEvaluation> evaluateGrammar({
     required String sentence,
     String? targetWord,
+    String? prompt,
   });
   Future<List<GrammarTopic>> getGrammarRoadmap();
   Future<List<GrammarTopic>> getTopicsByType(String type);

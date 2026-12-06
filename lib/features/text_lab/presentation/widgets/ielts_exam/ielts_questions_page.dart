@@ -23,6 +23,7 @@ class IeltsQuestionsPage extends StatelessWidget {
     required this.onMultiChoice,
     required this.onTextChanged,
     required this.onMatch,
+    this.onExplain,
   });
 
   final List<IeltsTestQuestion> questions;
@@ -35,6 +36,7 @@ class IeltsQuestionsPage extends StatelessWidget {
   onMultiChoice;
   final void Function(String questionId, String text) onTextChanged;
   final void Function(String questionId, String item, String option) onMatch;
+  final ValueChanged<IeltsTestQuestion>? onExplain;
 
   bool get submitted => bandScore != null;
 
@@ -43,7 +45,7 @@ class IeltsQuestionsPage extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return SingleChildScrollView(
       key: const ValueKey('ielts_questions_scroll_view'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 120),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -207,6 +209,36 @@ class IeltsQuestionsPage extends StatelessWidget {
           if (submitted) ...[
             const SizedBox(height: 14),
             _buildExplanationBox(context, question, isDark),
+            if (onExplain case final explain?) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: Material(
+                  color: Colors.transparent,
+                  borderRadius: BorderRadius.circular(10),
+                  clipBehavior: Clip.antiAlias,
+                  child: Ink(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [Color(0xFF6D35BE), Color(0xFF3546AB)],
+                      ),
+                    ),
+                    child: TextButton.icon(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      onPressed: () => explain(question),
+                      icon: const Icon(Icons.auto_awesome, size: 16),
+                      label: const Text('Analyze with AI'),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ],
       ),

@@ -29,6 +29,7 @@ class WritingPromptCard extends StatelessWidget {
     final title = p?.title ?? 'IELTS Writing Prompt';
     final topic = p?.topic ?? 'General';
     final isTask1 = p?.taskTypeInt == 1 || p?.taskType.toLowerCase() == 'task1';
+    final imageUrl = p?.imageUrl ?? '';
 
     return Card(
       elevation: 2,
@@ -60,7 +61,9 @@ class WritingPromptCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
 
-            if (!isTask1 && availablePrompts.length > 1 && onPromptSelected != null) ...[
+            if (!isTask1 &&
+                availablePrompts.length > 1 &&
+                onPromptSelected != null) ...[
               DropdownButton<WritingPrompt>(
                 isExpanded: true,
                 value: prompt,
@@ -91,10 +94,9 @@ class WritingPromptCard extends StatelessWidget {
               const SizedBox(height: 8),
             ],
 
-            DSRichMarkdown(
-              promptText,
-              enableInteractiveWordLookup: true,
-            ),
+            DSRichMarkdown(promptText, enableInteractiveWordLookup: true),
+            if (imageUrl.isNotEmpty)
+              DSRichMarkdown('![Writing task figure](<$imageUrl>)'),
           ],
         ),
       ),

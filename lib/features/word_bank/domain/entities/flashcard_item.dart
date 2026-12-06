@@ -1,6 +1,9 @@
+import '../../../practice/domain/entities/practice_history.dart';
+
 /// Pure domain entity representing a Word Bank item / Flashcard.
 class FlashcardItem {
   final String id;
+  final List<PracticeHistoryEntry> sentenceHistory;
   final String word;
   final String phonetic;
   final String cefrLevel;
@@ -25,6 +28,7 @@ class FlashcardItem {
 
   const FlashcardItem({
     required this.id,
+    this.sentenceHistory = const [],
     required this.word,
     required this.phonetic,
     required this.cefrLevel,
@@ -70,6 +74,7 @@ class FlashcardItem {
   }) {
     return FlashcardItem(
       id: id ?? this.id,
+      sentenceHistory: sentenceHistory,
       word: word ?? this.word,
       phonetic: phonetic ?? this.phonetic,
       cefrLevel: cefrLevel ?? this.cefrLevel,

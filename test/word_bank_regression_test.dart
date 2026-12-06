@@ -199,6 +199,102 @@ void main() {
     },
   );
 
+  testWidgets('flipping a flashcard shows its saved sentence history', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const secondCard = FlashcardItemModel(
+      id: 'word-2',
+      word: 'Develop',
+      phonetic: '',
+      cefrLevel: 'B2',
+      definition: 'Grow',
+      example: 'Develop good habits.',
+    );
+    final requestedPaths = <String>[];
+    final api = WordApi()
+      ..onGet = (path) async {
+        requestedPaths.add(path);
+        expect(path, '/api/v1/wordbank/due/');
+        return http.Response(
+          jsonEncode([
+            {
+              ...card.toJson(),
+              'sentence_history': {
+                'count': 1,
+                'results': [
+                  {
+                    'session_id': 'session-1',
+                    'imported_at': '2026-12-06T12:00:00Z',
+                    'words': ['Persist'],
+                    'items': [
+                      {
+                        'label': 'Persist',
+                        'usages': [
+                          {
+                            'original_text': 'I persisted to practice.',
+                            'is_correct': false,
+                            'corrected_text': 'I persisted in practicing.',
+                            'explanation': 'Use persist in with a gerund.',
+                          },
+                          {
+                            'original_text': 'We persisted despite the delay.',
+                            'is_correct': true,
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+            secondCard.toJson(),
+          ]),
+          200,
+        );
+      };
+    await tester.pumpWidget(
+      MaterialApp(
+        home: FlashcardReviewScreen(
+          repository: WordBankRepositoryImpl(
+            remoteDataSource: WordBankRemoteDataSourceImpl(
+              apiClient: api,
+              localDataSource: MemoryCache(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(requestedPaths, ['/api/v1/wordbank/due/']);
+    expect(find.text('Saved sentences'), findsNothing);
+
+    await tester.tap(find.text('Persist'));
+    await tester.pumpAndSettle();
+    final history = find.text('Saved sentences');
+    final definition = find.text('Continue');
+    expect(
+      tester.getTopLeft(history).dy,
+      greaterThan(tester.getBottomLeft(definition).dy),
+    );
+    expect(find.text('I persisted to practice.'), findsOneWidget);
+    expect(find.text('Needs correction'), findsOneWidget);
+    expect(find.text('Correction'), findsOneWidget);
+    expect(find.text('I persisted in practicing.'), findsOneWidget);
+    expect(find.text('Use persist in with a gerund.'), findsOneWidget);
+    expect(find.text('Correct usage'), findsOneWidget);
+    expect(find.text('We persisted despite the delay.'), findsOneWidget);
+
+    await tester.tap(find.text('Good'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Develop'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved sentences yet.'), findsOneWidget);
+    expect(find.text('We persisted despite the delay.'), findsNothing);
+    expect(requestedPaths, ['/api/v1/wordbank/due/']);
+  });
+
   testWidgets('a failed save keeps the card and retries before completing', (
     tester,
   ) async {
@@ -228,6 +324,8 @@ void main() {
     expect(find.byType(FlashcardCompletionSummary), findsNothing);
     expect(find.text('Retry saving review'), findsOneWidget);
     api.onPost = (_) async => http.Response(jsonEncode(card.toJson()), 200);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Retry saving review'));
     await tester.pumpAndSettle();
     expect(find.byType(FlashcardCompletionSummary), findsOneWidget);

@@ -1,4 +1,3 @@
-import 'dart:io' show Platform;
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -65,12 +64,7 @@ class IOS26LiquidGlassNavigationBar extends StatefulWidget {
 
 class _IOS26LiquidGlassNavigationBarState
     extends State<IOS26LiquidGlassNavigationBar> {
-  MethodChannel? _channel;
-
-  bool _isIOS(BuildContext context) {
-    return Theme.of(context).platform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-  }
+  IOS26NavigationPlatform? _platform;
 
   @override
   void initState() {
@@ -79,87 +73,53 @@ class _IOS26LiquidGlassNavigationBarState
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_isIOS(context)) {
-      IOS26NavigationPlatform.instance.initialise();
-      IOS26NavigationPlatform.instance.onTabSelected = widget.onSelected;
-      IOS26NavigationPlatform.instance.onTabBarFrameChanged = widget.onGeometryChanged;
-      IOS26NavigationPlatform.instance.configureItems(widget.items);
-      IOS26NavigationPlatform.instance.setSelectedIndex(widget.selectedIndex);
-    }
-  }
-
-  @override
   void didUpdateWidget(covariant IOS26LiquidGlassNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-
-    if (!_isIOS(context)) return;
-
-    if (oldWidget.selectedIndex != widget.selectedIndex) {
-      _channel?.invokeMethod('setSelectedIndex', {'index': widget.selectedIndex});
-      IOS26NavigationPlatform.instance.setSelectedIndex(widget.selectedIndex);
-    }
-
-    if (!_itemsEqual(oldWidget.items, widget.items)) {
-      final payload = widget.items.map((e) => e.toMap()).toList();
-      _channel?.invokeMethod('configureItems', {'items': payload});
-      IOS26NavigationPlatform.instance.configureItems(widget.items);
-    }
 
     if (oldWidget.scrollController != widget.scrollController) {
       oldWidget.scrollController?.removeListener(_onScroll);
       widget.scrollController?.addListener(_onScroll);
+    }
+
+    final platform = _platform;
+    if (platform == null) return;
+
+    final itemsChanged = !_itemsEqual(oldWidget.items, widget.items);
+    if (itemsChanged) {
+      platform.configureItems(widget.items);
+    }
+    if (itemsChanged || oldWidget.selectedIndex != widget.selectedIndex) {
+      platform.setSelectedIndex(widget.selectedIndex);
     }
   }
 
   @override
   void dispose() {
     widget.scrollController?.removeListener(_onScroll);
+    _platform?.dispose();
     super.dispose();
   }
 
   void _onPlatformViewCreated(int id) {
-    final channelName = 'uz.cordialsoft.easyenglish/ios26_liquid_glass_nav_$id';
-    final channel = MethodChannel(channelName);
-    _channel = channel;
-
-    channel.setMethodCallHandler((call) async {
-      switch (call.method) {
-        case 'onTabSelected':
-          final args = call.arguments as Map?;
-          final index = args?['index'] as int? ?? 0;
-          widget.onSelected(index);
-          break;
-        case 'onTabBarFrameChanged':
-          final args = call.arguments as Map?;
-          if (args != null) {
-            final geo = TabBarGeometry.fromMap(args.cast<String, dynamic>());
-            widget.onGeometryChanged?.call(geo);
-            IOS26NavigationPlatform.instance.onTabBarFrameChanged?.call(geo);
-          }
-          break;
-      }
-    });
-
-    IOS26NavigationPlatform.instance.onTabSelected = widget.onSelected;
-    IOS26NavigationPlatform.instance.onTabBarFrameChanged = widget.onGeometryChanged;
+    if (!mounted) return;
+    _platform?.dispose();
+    final platform = IOS26NavigationPlatform.attach(id);
+    _platform = platform;
+    platform.onTabBarFrameChanged = (geo) =>
+        widget.onGeometryChanged?.call(geo);
+    platform.onTabSelected = (index) => widget.onSelected(index);
+    platform.configureItems(widget.items);
+    platform.setSelectedIndex(widget.selectedIndex);
   }
 
   void _onScroll() {
+    final platform = _platform;
+    if (platform == null) return;
     final sc = widget.scrollController;
     if (sc == null || !sc.hasClients) return;
 
     final position = sc.position;
-    final payload = {
-      'tabId': widget.activeTabId,
-      'offset': position.pixels,
-      'contentHeight': position.maxScrollExtent + position.viewportDimension,
-      'viewportHeight': position.viewportDimension,
-    };
-
-    _channel?.invokeMethod('updateScrollOffset', payload);
-    IOS26NavigationPlatform.instance.updateScrollOffset(
+    platform.updateScrollOffset(
       tabId: widget.activeTabId,
       offset: position.pixels,
       contentHeight: position.maxScrollExtent + position.viewportDimension,
@@ -183,12 +143,8 @@ class _IOS26LiquidGlassNavigationBarState
 
   @override
   Widget build(BuildContext context) {
-    final isIOS = _isIOS(context);
-    final isRunningInTest =
-        !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
-
     // ── Native iOS: Render UiKitView ──
-    if (isIOS && !isRunningInTest && !kIsWeb) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
       final itemsPayload = widget.items.map((e) => e.toMap()).toList();
 
       return Align(
@@ -495,18 +451,26 @@ class _IOS26ScrollableContentState extends State<IOS26ScrollableContent> {
   TabBarGeometry? _geometry;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final isIOS = Theme.of(context).platform == TargetPlatform.iOS ||
-        defaultTargetPlatform == TargetPlatform.iOS;
-    if (isIOS) {
-      IOS26NavigationPlatform.instance.onTabBarFrameChanged = (geo) {
-        if (mounted) setState(() => _geometry = geo);
-      };
-      IOS26NavigationPlatform.instance.getTabBarFrame().then((geo) {
-        if (mounted && geo != null) setState(() => _geometry = geo);
-      });
+  void initState() {
+    super.initState();
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+
+    IOS26NavigationPlatform.onActiveTabBarFrameChanged = _updateGeometry;
+    IOS26NavigationPlatform.instance.getTabBarFrame().then((geo) {
+      if (geo != null && _geometry == null) _updateGeometry(geo);
+    });
+  }
+
+  void _updateGeometry(TabBarGeometry geometry) {
+    if (mounted) setState(() => _geometry = geometry);
+  }
+
+  @override
+  void dispose() {
+    if (IOS26NavigationPlatform.onActiveTabBarFrameChanged == _updateGeometry) {
+      IOS26NavigationPlatform.onActiveTabBarFrameChanged = null;
     }
+    super.dispose();
   }
 
   @override

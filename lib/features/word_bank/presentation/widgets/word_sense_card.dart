@@ -5,7 +5,6 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../domain/entities/word_definition_entry.dart';
 
 /// Card component rendering a single sense / meaning of a word,
@@ -51,21 +50,6 @@ class _WordSenseCardState extends State<WordSenseCard> {
       debugPrint('Audio playback error: $e');
     } finally {
       if (mounted) setState(() => _currentlyPlayingUrl = null);
-    }
-  }
-
-  DSBadgeVariant _badgeVariantForCefr(String cefr) {
-    switch (cefr.toUpperCase()) {
-      case 'C2':
-      case 'C1':
-        return DSBadgeVariant.danger;
-      case 'B2':
-      case 'B1':
-        return DSBadgeVariant.warning;
-      case 'A2':
-      case 'A1':
-      default:
-        return DSBadgeVariant.success;
     }
   }
 
@@ -132,13 +116,6 @@ class _WordSenseCardState extends State<WordSenseCard> {
                 ),
               ),
               const SizedBox(width: 8),
-              if (sense.cefrLevel.isNotEmpty) ...[
-                DSBadge(
-                  label: sense.cefrLevel,
-                  variant: _badgeVariantForCefr(sense.cefrLevel),
-                ),
-                const SizedBox(width: 6),
-              ],
               if (sense.grammaticalCode.isNotEmpty) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

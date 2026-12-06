@@ -101,7 +101,6 @@ class WordDefinitionService {
           word: clean,
           partOfSpeech: 'noun',
           guideWord: 'GENERAL',
-          cefrLevel: 'B1',
           grammaticalCode: '[ C or U ]',
           definition:
               'A term denoting a core concept or entity in academic and everyday English.',

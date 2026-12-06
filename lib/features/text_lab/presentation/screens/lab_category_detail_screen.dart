@@ -7,7 +7,6 @@ import '../demos/grammar_diagnostics_demo.dart';
 import '../demos/ielts_reading_demo.dart';
 import '../demos/listening_demo.dart';
 import '../demos/rich_markdown_demo.dart';
-import '../demos/sentence_builder_demo.dart';
 import '../demos/speaking_demo.dart';
 import '../demos/sponsored_ads_demo.dart';
 import '../demos/word_lookup_demo.dart';
@@ -42,7 +41,6 @@ class _LabCategoryDetailScreenState extends State<LabCategoryDetailScreen>
         WritingTask2Demo<LabCategoryDetailScreen>,
         WritingTask1Demo<LabCategoryDetailScreen>,
         IeltsReadingDemo<LabCategoryDetailScreen>,
-        SentenceBuilderDemo<LabCategoryDetailScreen>,
         RichMarkdownDemo<LabCategoryDetailScreen>,
         WordLookupDemo<LabCategoryDetailScreen> {
   int _savedCount = 0;
@@ -217,7 +215,8 @@ class _LabCategoryDetailScreenState extends State<LabCategoryDetailScreen>
           navigateToScreen: _navigateToScreen,
         );
       case LabCategory.sentenceBuilder:
-        return buildSentenceBuilderDemo(isDark);
+      case LabCategory.grammarBreakdown:
+        return const SizedBox.shrink();
       case LabCategory.speakingLab:
         return buildSpeakingDemo(isDark);
       case LabCategory.grammarDiagnostics:

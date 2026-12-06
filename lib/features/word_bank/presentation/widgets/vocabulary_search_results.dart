@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
-import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/button/ds_button.dart';
 import '../../data/datasources/word_search_history_service.dart';
 import '../../data/datasources/word_suggestion_service.dart';
@@ -186,13 +185,6 @@ class VocabularySearchResults extends StatelessWidget {
                               ? palette.darkTextSecondary
                               : palette.lightTextSecondary,
                         ),
-                      ),
-                    ],
-                    if (suggestion.cefrLevel != null) ...[
-                      const SizedBox(width: 8),
-                      DSBadge(
-                        label: suggestion.cefrLevel!,
-                        variant: DSBadgeVariant.neutral,
                       ),
                     ],
                   ],

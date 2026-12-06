@@ -114,7 +114,7 @@ final class LiquidGlassTabBarController: UITabBarController {
             ["id": "home",       "label": "Home",       "sfSymbolName": "house",                 "selectedSfSymbolName": "house.fill",                 "isSearch": false],
             ["id": "practice",   "label": "Practice",   "sfSymbolName": "doc.text",              "selectedSfSymbolName": "doc.text.fill",              "isSearch": false],
             ["id": "vocabulary", "label": "Vocabulary", "sfSymbolName": "character.book.closed", "selectedSfSymbolName": "character.book.closed.fill", "isSearch": false],
-            ["id": "textlab",    "label": "Text Lab",   "sfSymbolName": "quote.bubble",          "selectedSfSymbolName": "quote.bubble.fill",          "isSearch": false],
+            ["id": "textlab",    "label": "Experiment", "sfSymbolName": "flask",                "selectedSfSymbolName": "flask.fill",                "isSearch": false],
             ["id": "profile",    "label": "Profile",    "sfSymbolName": "person",                "selectedSfSymbolName": "person.fill",                "isSearch": false],
         ]
         configureItems(defaults)

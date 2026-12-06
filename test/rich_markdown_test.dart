@@ -1,7 +1,9 @@
 import 'package:easy_english/design_system/components/interactive_text/ds_word_dropdown.dart';
+import 'package:easy_english/design_system/components/rich_markdown/ds_markdown_interactive_builders.dart';
 import 'package:easy_english/design_system/components/rich_markdown/ds_rich_markdown.dart';
 import 'package:easy_english/design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,6 +31,28 @@ void main() {
       expect(find.textContaining('Heading 2'), findsOneWidget);
       expect(find.textContaining('Bold Text'), findsOneWidget);
       expect(find.textContaining('Item 1'), findsOneWidget);
+    });
+
+    testWidgets('headings keep symbols and words in the same text run', (
+      tester,
+    ) async {
+      const title = '📚 Master English Articles: A, An, The & Zero Article';
+      const section = '1. The Indefinite Articles: "A" vs "An"';
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: DSRichMarkdown(
+              '# $title\n\n## $section\n\nBody text.',
+              enableInteractiveWordLookup: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(title, findRichText: true), findsOneWidget);
+      expect(find.text(section, findRichText: true), findsOneWidget);
+      expect(find.byType(DSMarkdownWordChip), findsNWidgets(2));
+      expect(find.text('Body'), findsOneWidget);
     });
 
     testWidgets('renders GitHub callout alert box', (tester) async {
@@ -201,14 +225,66 @@ void main() {
       expect(find.text('Passed'), findsOneWidget);
     });
 
-    testWidgets('themeData dark and light factory constructors work properly', (tester) async {
-      final lightTheme = DSRichMarkdownThemeData.light();
-      final darkTheme = DSRichMarkdownThemeData.dark();
+    test('light and dark themes default to 17px', () {
+      for (final theme in [
+        DSRichMarkdownThemeData.light(),
+        DSRichMarkdownThemeData.dark(),
+      ]) {
+        expect(theme.p.fontSize, 17.0);
+      }
+    });
 
-      expect(lightTheme.p.fontSize, 15.0);
-      expect(darkTheme.p.fontSize, 15.0);
-      expect(lightTheme.codeBlockBackground, isNotNull);
-      expect(darkTheme.codeBlockBackground, isNotNull);
+    testWidgets('tappable words keep normal spacing when highlighted', (
+      tester,
+    ) async {
+      Future<void> pumpMarkdown({required bool wordLookup}) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: DSRichMarkdown(
+                'Two words',
+                key: ValueKey(wordLookup),
+                enableInteractiveWordLookup: wordLookup,
+              ),
+            ),
+          ),
+        );
+      }
+
+      await pumpMarkdown(wordLookup: false);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.text('Two words', findRichText: true),
+      );
+      final firstWord = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 0, extentOffset: 3),
+      ).single;
+      final secondWord = paragraph.getBoxesForSelection(
+        const TextSelection(baseOffset: 4, extentOffset: 9),
+      ).single;
+      final normalGap = secondWord.left - firstWord.right;
+
+      double tappableGap() {
+        final firstWordEnd = tester.getTopRight(find.text('Two')).dx;
+        final secondWordStart = tester.getTopLeft(find.text('words')).dx;
+        return secondWordStart - firstWordEnd;
+      }
+
+      await pumpMarkdown(wordLookup: true);
+      expect(tappableGap(), closeTo(normalGap, 0.01));
+
+      final chip = tester.widget<DSMarkdownWordChip>(
+        find.ancestor(
+          of: find.text('Two'),
+          matching: find.byType(DSMarkdownWordChip),
+        ),
+      );
+      final activeChip = DSWordLookupPopover.activeChipIdNotifier;
+      addTearDown(() => activeChip.value = null);
+      activeChip.value = chip.chipId;
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Text>(find.text('Two')).style?.color, chip.activeColor);
+      expect(tappableGap(), closeTo(normalGap, 0.01));
     });
 
     testWidgets('enableInteractiveWordLookup wraps paragraphs with clickable word tokens', (tester) async {
@@ -235,6 +311,61 @@ void main() {
       await tester.pump();
 
       expect(tappedWord, 'fundamental');
+    });
+
+    testWidgets('list markers sit next to the first line of their labels', (
+      tester,
+    ) async {
+      const markdown = '''
+1. Numbered item with enough text to wrap onto the next line.
+   - Nested bullet item.
+   - [x] Checked item.
+   - [ ] Unchecked item.
+''';
+      bool? checkboxChange;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 280,
+              child: DSRichMarkdown(
+                markdown,
+                onCheckboxChanged: (checked) => checkboxChange = checked,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      double baseline(Finder finder) {
+        final box = tester.renderObject<RenderBox>(finder);
+        return tester.getTopLeft(finder).dy +
+            box.getDryBaseline(box.constraints, TextBaseline.alphabetic)!;
+      }
+
+      for (final (marker, text) in [
+        (find.text('1.'), 'Numbered'),
+        (find.text('•'), 'Nested'),
+        (find.byIcon(Icons.check_box_rounded), 'Checked'),
+        (find.byIcon(Icons.check_box_outline_blank_rounded), 'Unchecked'),
+      ]) {
+        final label = find.textContaining(text, findRichText: true);
+        final gap = tester.getTopLeft(label).dx - tester.getTopRight(marker).dx;
+        expect(gap, closeTo(6, 0.01), reason: text);
+
+        final alignmentBox = text == 'Checked' || text == 'Unchecked'
+            ? find.ancestor(
+                of: marker,
+                matching: find.byWidgetPredicate(
+                  (widget) => widget is Text && widget.textSpan is WidgetSpan,
+                ),
+              )
+            : marker;
+        expect(baseline(alignmentBox), closeTo(baseline(label), 0.01));
+      }
+
+      await tester.tap(find.byIcon(Icons.check_box_outline_blank_rounded));
+      expect(checkboxChange, isTrue);
     });
 
     testWidgets('inline code in checklist and paragraph flows inline without fracturing Wrap rows', (tester) async {
@@ -282,6 +413,43 @@ void main() {
 
       expect(find.byIcon(Icons.check_box_rounded), findsOneWidget);
       expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);
+    });
+
+    testWidgets('inline highlights follow the surrounding text size', (
+      tester,
+    ) async {
+      const markdown = '''
+## Heading ==highlighted== and `inline`
+
+- *Body ==emphasis== and `example`.*
+''';
+      final theme = DSRichMarkdownThemeData.dark(baseFontSize: 19);
+
+      for (final wordLookup in [false, true]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.dark(),
+            home: Scaffold(
+              body: DSRichMarkdown(
+                markdown,
+                key: ValueKey(wordLookup),
+                themeData: theme,
+                enableInteractiveWordLookup: wordLookup,
+              ),
+            ),
+          ),
+        );
+
+        for (final (word, expectedSize) in [
+          ('highlighted', theme.h2.fontSize),
+          ('inline', theme.h2.fontSize),
+          ('emphasis', theme.p.fontSize),
+          ('example', theme.p.fontSize),
+        ]) {
+          final highlighted = tester.widget<Text>(find.text(word));
+          expect(highlighted.style?.fontSize, expectedSize, reason: word);
+        }
+      }
     });
 
     testWidgets('interactive word lookup works on highlighted, table cell, and inline code texts', (tester) async {

@@ -1,3 +1,5 @@
+import 'skill_progress.dart';
+
 class DailyLearningActivity {
   final DateTime date;
   final int durationSeconds;
@@ -24,6 +26,7 @@ class DashboardStats {
   final int learningTimeWeekSeconds;
   final int activityYear;
   final List<DailyLearningActivity> dailyActivity;
+  final SkillProgress? skillProgress;
 
   const DashboardStats({
     required this.learnedGrammarCount,
@@ -31,6 +34,7 @@ class DashboardStats {
     required this.learningTimeWeekSeconds,
     required this.activityYear,
     required this.dailyActivity,
+    this.skillProgress,
   });
 
   factory DashboardStats.fromJson(Map<String, dynamic> json) {
@@ -40,6 +44,10 @@ class DashboardStats {
       learnedVocabularyCount: json['mastered_words_count'] as int? ?? 0,
       learningTimeWeekSeconds: json['learning_time_week_seconds'] as int? ?? 0,
       activityYear: json['activity_year'] as int? ?? DateTime.now().year,
+      skillProgress: switch (json['skill_progress']) {
+        final Map<String, dynamic> progress => SkillProgress.fromJson(progress),
+        _ => null,
+      },
       dailyActivity: rows
           .whereType<Map>()
           .map((row) {

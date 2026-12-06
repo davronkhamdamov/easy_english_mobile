@@ -6,7 +6,7 @@ import '../../../../design_system/components/interactive_text/ds_interactive_tex
 import '../../../../design_system/components/interactive_text/ds_word_dropdown.dart';
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
 
-/// Preset reading articles for the Interactive Text Lab.
+/// Preset reading articles for the Experiment reader.
 class PresetReadingSample {
   final String id;
   final String title;

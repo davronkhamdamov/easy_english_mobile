@@ -1,4 +1,6 @@
 import 'package:easy_english/design_system/components/interactive_text/ds_interactive_text.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/learning_progress_model.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/learning_progress_scene.dart';
 import 'package:easy_english/features/grammar/presentation/screens/grammar_article_screen.dart';
 import 'package:easy_english/features/text_lab/presentation/screens/interactive_text_playground_screen.dart';
 import 'package:flutter/material.dart';
@@ -11,15 +13,86 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: InteractiveTextPlaygroundScreen()),
     );
-    expect(find.text('Learning Activities'), findsOneWidget);
+    expect(find.text('Experiment'), findsOneWidget);
     expect(find.text('Sponsored Ads'), findsNothing);
-    expect(find.textContaining('experiment'), findsNothing);
     await tester.ensureVisible(find.text('Grammar Lessons'));
     await tester.tap(find.text('Grammar Lessons'));
     await tester.pumpAndSettle();
     expect(find.byType(GrammarArticleScreen), findsOneWidget);
     expect(find.byType(LabCategoryDetailScreen), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Experiment compares all progress models with shared samples', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 700));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.dark(),
+        home: const InteractiveTextPlaygroundScreen(),
+      ),
+    );
+
+    await tester.tap(find.text('3D Progress Models'));
+    await tester.pumpAndSettle();
+
+    final glassPyramid = find.byType(GlassPyramidPreview);
+    expect(glassPyramid.hitTestable(), findsOneWidget);
+    expect(find.text('Glass pyramid'), findsOneWidget);
+    expect(find.text('Static preview'), findsOneWidget);
+
+    final scenes = find.byType(LearningProgressScene);
+    expect(
+      tester
+          .widgetList<LearningProgressScene>(scenes)
+          .map((scene) => scene.form),
+      orderedEquals(LearningProgressForm.values),
+    );
+    expect(find.text('Towers'), findsOneWidget);
+    expect(find.text('Pyramids'), findsOneWidget);
+    expect(find.text('Terraces'), findsOneWidget);
+    expect(find.text('14 grammar topics'), findsOneWidget);
+    expect(find.text('48 vocabulary words'), findsOneWidget);
+
+    for (final (label, grammar, words) in [
+      ('Early', 2, 8),
+      ('Advanced', 80, 190),
+    ]) {
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(find.text('$grammar grammar topics'), findsOneWidget);
+      expect(find.text('$words vocabulary words'), findsOneWidget);
+      expect(glassPyramid, findsOneWidget);
+      for (final scene in tester.widgetList<LearningProgressScene>(scenes)) {
+        expect(scene.grammar, grammar);
+        expect(scene.words, words);
+      }
+    }
+
+    await tester.ensureVisible(find.text('Terraces'));
+    await tester.pumpAndSettle();
+    expect(find.text('Terraces').hitTestable(), findsOneWidget);
+
+    await tester.binding.setSurfaceSize(const Size(900, 700));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getTopLeft(find.text('Glass pyramid')).dy,
+      tester.getTopLeft(find.text('Towers')).dy,
+    );
+    final skillPreview = find.text('Preview skill pyramids');
+    await tester.ensureVisible(skillPreview);
+    await tester.tap(skillPreview);
+    await tester.pumpAndSettle();
+    expect(find.text('Skill Progress'), findsOneWidget);
+    expect(find.text('Grammar'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Experiment'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('initial activity opens the real lesson', (tester) async {

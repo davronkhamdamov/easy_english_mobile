@@ -72,7 +72,7 @@ class WordLookupInfo {
 }
 
 /// Intelligent vocabulary dictionary engine combining Open-Source Free Dictionary API
-/// with instant offline fallback & CEFR dataset.
+/// with instant offline fallback.
 class WordLookupDictionaryService {
   static final WordLookupDictionaryService _instance =
       WordLookupDictionaryService._internal();
@@ -189,7 +189,7 @@ class WordLookupDictionaryService {
       id: _wordToIdMap[clean] ?? 'wb_${DateTime.now().millisecondsSinceEpoch}',
       word: displayWord,
       phonetic: info.phonetic,
-      cefrLevel: info.cefrLevel.isNotEmpty ? info.cefrLevel : 'B2',
+      cefrLevel: info.cefrLevel,
       definition: info.definition,
       example: info.example ?? '',
       audioUrl: info.audioUrl,

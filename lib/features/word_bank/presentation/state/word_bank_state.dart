@@ -6,7 +6,6 @@ class WordBankState {
   final List<FlashcardItem> wordItems;
   final List<FlashcardItem> dueFlashcards;
   final String searchQuery;
-  final String selectedCefrFilter;
   final String? errorMessage;
   final String? successMessage;
   final int currentReviewIndex;
@@ -18,7 +17,6 @@ class WordBankState {
     this.wordItems = const [],
     this.dueFlashcards = const [],
     this.searchQuery = '',
-    this.selectedCefrFilter = 'All',
     this.errorMessage,
     this.successMessage,
     this.currentReviewIndex = 0,
@@ -26,13 +24,10 @@ class WordBankState {
   });
 
   List<FlashcardItem> get filteredWordItems {
+    final query = searchQuery.toLowerCase();
     return wordItems.where((item) {
-      final matchesSearch = searchQuery.isEmpty ||
-          item.word.toLowerCase().contains(searchQuery.toLowerCase()) ||
-          item.definition.toLowerCase().contains(searchQuery.toLowerCase());
-      final matchesCefr = selectedCefrFilter == 'All' ||
-          item.cefrLevel.toUpperCase() == selectedCefrFilter.toUpperCase();
-      return matchesSearch && matchesCefr;
+      return item.word.toLowerCase().contains(query) ||
+          item.definition.toLowerCase().contains(query);
     }).toList();
   }
 
@@ -47,7 +42,6 @@ class WordBankState {
     List<FlashcardItem>? wordItems,
     List<FlashcardItem>? dueFlashcards,
     String? searchQuery,
-    String? selectedCefrFilter,
     String? errorMessage,
     String? successMessage,
     int? currentReviewIndex,
@@ -61,10 +55,10 @@ class WordBankState {
       wordItems: wordItems ?? this.wordItems,
       dueFlashcards: dueFlashcards ?? this.dueFlashcards,
       searchQuery: searchQuery ?? this.searchQuery,
-      selectedCefrFilter: selectedCefrFilter ?? this.selectedCefrFilter,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      successMessage:
-          clearSuccess ? null : (successMessage ?? this.successMessage),
+      successMessage: clearSuccess
+          ? null
+          : (successMessage ?? this.successMessage),
       currentReviewIndex: currentReviewIndex ?? this.currentReviewIndex,
       isFlipped: isFlipped ?? this.isFlipped,
     );

@@ -1,5 +1,12 @@
 import 'package:easy_english/features/dashboard/domain/entities/daily_quest.dart';
+import 'package:easy_english/features/dashboard/domain/entities/dashboard_stats.dart';
+import 'package:easy_english/features/dashboard/domain/entities/skill_progress.dart';
+import 'package:easy_english/features/practice/presentation/widgets/ielts_exam_tests_section_widget.dart';
+import 'package:easy_english/features/profile/data/datasources/chatgpt_connection_remote_data_source.dart';
+import 'package:easy_english/features/word_bank/data/repositories/word_bank_repository_impl.dart';
+import 'package:easy_english/features/word_bank/domain/entities/flashcard_item.dart';
 import 'package:easy_english/features/youtube_listening/presentation/screens/youtube_listening_screen.dart';
+import 'package:easy_english/features/grammar/presentation/widgets/grammar_topic_card.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +18,7 @@ import 'package:easy_english/features/dashboard/presentation/screens/yearly_acti
 import 'package:easy_english/features/dashboard/presentation/widgets/daily_quests_streak_card.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/dashboard_stat_cards_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/learning_progress_model.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/grammar_banner_carousel_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/monthly_progress_card_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/new_dashboard_header_widget.dart';
@@ -19,6 +27,7 @@ import 'package:easy_english/features/dashboard/presentation/widgets/quick_actio
 import 'package:easy_english/features/dashboard/presentation/widgets/skill_activity_progress_card_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/widgets/study_time_progress_card_widget.dart';
 import 'package:easy_english/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:easy_english/features/sentence_builder/presentation/screens/sentence_builder_screen.dart';
 import 'package:easy_english/features/word_bank/presentation/screens/vocabulary_screen.dart';
 import 'package:easy_english/features/grammar/domain/entities/grammar_topic.dart';
 import 'package:easy_english/design_system/design_system.dart';
@@ -26,9 +35,129 @@ import 'package:easy_english/design_system/design_system.dart';
 class _UnavailableQuestRepository extends DashboardRepositoryImpl {
   @override
   Future<DailyQuestData> fetchDailyQuestToday() async => throw Exception('Unavailable');
+
+  @override
+  Future<DashboardStats> fetchDashboardStats() async => const DashboardStats(
+    learnedGrammarCount: 3,
+    learnedVocabularyCount: 7,
+    learningTimeWeekSeconds: 0,
+    activityYear: 2026,
+    dailyActivity: [],
+    skillProgress: SkillProgress(
+      assessments: {ProgressSkill.listening: SkillAssessment(foundation: true)},
+      vocabulary: VocabularySkillProgress(correctContextAnswers: 1),
+    ),
+  );
+}
+
+class _HomeWordBankRepository extends WordBankRepositoryImpl {
+  @override
+  Future<List<FlashcardItem>> getDueFlashcards() async => [];
+
+  @override
+  Future<List<FlashcardItem>> getWordBankItems() async => const [
+    FlashcardItem(
+      id: '1',
+      word: 'learn',
+      phonetic: '',
+      cefrLevel: 'A1',
+      definition: 'Gain knowledge.',
+      example: 'I learn every day.',
+    ),
+  ];
+}
+
+class _ChatGptConnection extends ChatGptConnectionRemoteDataSource {
+  _ChatGptConnection(this.linked);
+
+  final bool linked;
+
+  @override
+  Future<bool> isLinked() async => linked;
 }
 
 void main() {
+  testWidgets('Home opens the learner’s six skill pyramids', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: DashboardScreen(
+          repository: _UnavailableQuestRepository(),
+          wordBankRepository: _HomeWordBankRepository(),
+          chatGptConnection: _ChatGptConnection(true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 36 milestones earned'), findsOneWidget);
+
+    await tester.tap(find.text('Overall Progress'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Skill Progress'), findsOneWidget);
+    for (final skill in ProgressSkill.values) {
+      expect(find.text(skill.label), findsOneWidget);
+    }
+    await tester.tap(find.text('Listening'));
+    await tester.pumpAndSettle();
+    final pyramid = tester.getRect(find.byType(GlassPyramidPreview));
+    final image = applyBoxFit(BoxFit.contain, const Size(800, 620), pyramid.size);
+    await tester.tapAt(
+      Offset(
+        pyramid.center.dx,
+        pyramid.center.dy - image.destination.height * .29,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Follow complex academic speech and recognise attitudes or purpose.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Upcoming'), findsNothing);
+
+    final foundation = find.widgetWithText(ChoiceChip, 'Foundation');
+    await tester.ensureVisible(foundation);
+    await tester.tap(foundation);
+    await tester.pumpAndSettle();
+    expect(find.text('Foundation · Earned'), findsOneWidget);
+    expect(
+      find.text('Understand individual words and some familiar phrases.'),
+      findsOneWidget,
+    );
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vocabulary'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vocabulary Progress'), findsOneWidget);
+    final vocabularyGoal = find.text('Use a word accurately in a sentence of your own.');
+    await tester.scrollUntilVisible(vocabularyGoal, 120);
+    expect(vocabularyGoal, findsOneWidget);
+    expect(find.textContaining('Upcoming'), findsNothing);
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.scrollUntilVisible(find.text('Practise using words'), 150);
+    expect(find.text('Practise meanings in context'), findsOneWidget);
+    expect(find.text('Practise using words'), findsOneWidget);
+  });
+
+  testWidgets('Home notice opens the ChatGPT linking option in Profile', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(platform: TargetPlatform.android),
+        home: DashboardScreen(
+          repository: _UnavailableQuestRepository(),
+          wordBankRepository: _HomeWordBankRepository(),
+          chatGptConnection: _ChatGptConnection(false),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link ChatGPT to save practice reports'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Link ChatGPT'));
+    await tester.pumpAndSettle();
+    expect(find.text('One-time link code'), findsOneWidget);
+  });
+
   group('Dashboard Feature Architecture Tests', () {
     late DashboardRemoteDataSource remoteDataSource;
     late DashboardRepositoryImpl repository;
@@ -78,6 +207,73 @@ void main() {
   });
 
   group('Quick Actions Widget Tests', () {
+    testWidgets('Home ends with shortcuts and learning counts', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          home: DashboardScreen(
+            repository: _UnavailableQuestRepository(),
+            wordBankRepository: _HomeWordBankRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final shortcuts = find.byType(QuickActionsGridWidget);
+      final grid = find.descendant(
+        of: shortcuts,
+        matching: find.byType(GridView),
+      );
+      int columns() =>
+          (tester.widget<GridView>(grid).gridDelegate
+                  as SliverGridDelegateWithFixedCrossAxisCount)
+              .crossAxisCount;
+      expect(columns(), 4);
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpAndSettle();
+      expect(columns(), 4);
+
+      final tiles = find.descendant(
+        of: shortcuts,
+        matching: find.byType(QuickActionItemTile),
+      );
+      expect(
+        tester.widgetList<QuickActionItemTile>(tiles).map((tile) => tile.label),
+        [
+          'Sentence Builder',
+          'Word Bank',
+          'Learned Words',
+          'Learned Grammar',
+          'Review Due',
+          'Continue Practice',
+          'Speaking Part 1',
+        ],
+      );
+      expect(
+        tester.widgetList<QuickActionItemTile>(tiles).map((tile) => tile.count),
+        [null, '1', '7', '3', '0', null, null],
+      );
+      expect(find.byType(DashboardStatCardsWidget), findsNothing);
+      expect(
+        tester.getTopLeft(shortcuts).dy,
+        greaterThan(tester.getBottomLeft(find.text('Learning activity')).dy),
+      );
+
+      final sentenceBuilder = find.widgetWithText(
+        QuickActionItemTile,
+        'Sentence Builder',
+      );
+      await tester.ensureVisible(sentenceBuilder);
+      await tester.pumpAndSettle();
+      await tester.tap(sentenceBuilder);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SentenceBuilderScreen), findsOneWidget);
+    });
+
     for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
       testWidgets('YouListen navigation opens a page on $platform', (tester) async {
         await tester.pumpWidget(MaterialApp(
@@ -86,19 +282,9 @@ void main() {
         ));
         await tester.pumpAndSettle();
 
-        if (platform == TargetPlatform.iOS) {
-          final bar = tester.widget<IOS26LiquidGlassNavigationBar>(
-            find.byType(IOS26LiquidGlassNavigationBar),
-          );
-          final index = bar.items.indexWhere((item) => item.label == 'YouListen');
-          expect(index, greaterThanOrEqualTo(0));
-          bar.onSelected(index);
-        } else {
-          await tester.tap(find.descendant(
-            of: find.byType(NavigationBar),
-            matching: find.text('YouListen'),
-          ));
-        }
+        await tester.tap(
+          find.widgetWithText(NavigationDestination, 'YouListen'),
+        );
         await tester.pumpAndSettle();
 
         expect(find.byType(YoutubeListeningScreen), findsOneWidget);
@@ -129,6 +315,41 @@ void main() {
 
       await tester.tap(find.text('Writing'));
       expect(tapped, isTrue);
+    });
+
+    testWidgets('Quick actions top-align single-line and wrapped labels', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: QuickActionsGridWidget(
+              maxLabelLines: 2,
+              modules: [
+                QuickActionModuleData(
+                  key: 'sentence',
+                  label: 'Sentence Builder',
+                  icon: Icons.extension_outlined,
+                ),
+                QuickActionModuleData(
+                  key: 'words',
+                  label: 'Words',
+                  icon: Icons.style_outlined,
+                  count: '0',
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      final sentenceBuilder = tester.getRect(find.text('Sentence Builder'));
+      final words = tester.getRect(find.text('Words'));
+      expect(sentenceBuilder.height, greaterThan(words.height));
+      expect(sentenceBuilder.top, words.top);
     });
 
     testWidgets(
@@ -208,6 +429,12 @@ void main() {
                       category: 'Complex Sentences',
                       orderIndex: 1,
                     ),
+                    GrammarTopic(
+                      id: 't2',
+                      title: 'There Is and There Are',
+                      description: 'Say what you can find in a place.',
+                      cefrLevel: 'A1',
+                    ),
                   ],
                   onSeeAllTap: () => headerTapped = true,
                 ),
@@ -218,6 +445,12 @@ void main() {
 
         expect(find.text('Grammars'), findsOneWidget);
         expect(find.text('Conditionals & Inversion'), findsAtLeastNWidgets(1));
+
+        final cards = find.byType(GrammarTopicCard);
+        expect(cards, findsNWidgets(2));
+        expect(tester.getSize(cards.first).height, tester.getSize(cards.last).height);
+        expect(find.text('Exercise mastery 0%'), findsNWidgets(2));
+        expect(find.text('Read Article'), findsNWidgets(2));
 
         await tester.tap(find.text('Grammars'));
         expect(headerTapped, isTrue);
@@ -444,21 +677,6 @@ void main() {
     );
 
     testWidgets(
-      'DashboardScreen does not render quick actions card',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            home: DashboardScreen(repository: _UnavailableQuestRepository()),
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(find.byType(QuickActionsGridWidget), findsNothing);
-        expect(find.text('Quick actions'), findsNothing);
-      },
-    );
-
-    testWidgets(
       'MonthlyProgressCardWidget renders month labels, glowing dot matrix, gauge and title',
       (WidgetTester tester) async {
         bool cardTapped = false;
@@ -644,48 +862,86 @@ void main() {
       },
     );
 
-    testWidgets(
-      'DashboardScreen renders iOS 26 Liquid Glass Navigation Bar when TargetPlatform.iOS',
-      (WidgetTester tester) async {
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      testWidgets('Dashboard uses a fixed bottom bar on $platform', (
+        tester,
+      ) async {
+        await tester.binding.setSurfaceSize(const Size(400, 700));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final bottomInset = platform == TargetPlatform.iOS ? 34.0 : 0.0;
+        tester.view.padding = FakeViewPadding(
+          bottom: bottomInset * tester.view.devicePixelRatio,
+        );
+        addTearDown(tester.view.resetPadding);
+
         await tester.pumpWidget(
           MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.iOS),
-            home: DashboardScreen(repository: _UnavailableQuestRepository()),
+            theme: ThemeData(platform: platform),
+            home: DashboardScreen(
+              repository: _UnavailableQuestRepository(),
+              wordBankRepository: _HomeWordBankRepository(),
+              chatGptConnection: _ChatGptConnection(true),
+            ),
           ),
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(IOS26LiquidGlassNavigationBar), findsOneWidget);
-        expect(find.byType(NavigationBar), findsNothing);
-      },
-    );
-
-    testWidgets(
-      'DashboardScreen renders Material NavigationBar when TargetPlatform.android',
-      (WidgetTester tester) async {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: ThemeData(platform: TargetPlatform.android),
-            home: DashboardScreen(repository: _UnavailableQuestRepository()),
-          ),
+        final bar = find.byType(NavigationBar);
+        expect(bar, findsOneWidget);
+        expect(
+          tester.widget<Scaffold>(find.byType(Scaffold)).bottomNavigationBar,
+          same(tester.widget<NavigationBar>(bar)),
         );
-        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widgetList<NavigationDestination>(
+                find.descendant(
+                  of: bar,
+                  matching: find.byType(NavigationDestination),
+                ),
+              )
+              .map((destination) => destination.label),
+          [
+            'Home',
+            'Practice',
+            'Vocabulary',
+            'Experiment',
+            'YouListen',
+            'Profile',
+          ],
+        );
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 0);
 
-        expect(find.byType(NavigationBar), findsOneWidget);
-        expect(find.byType(IOS26LiquidGlassNavigationBar), findsNothing);
-        expect(find.text('Home'), findsOneWidget);
-        expect(find.text('Practice'), findsOneWidget);
-        expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vocabulary')), findsOneWidget);
-        expect(find.text('Text Lab'), findsOneWidget);
-        expect(find.text('Profile'), findsOneWidget);
-
-        // Tap Vocabulary tab next to Practice
-        await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('Vocabulary')));
+        final vocabulary = find.widgetWithText(
+          NavigationDestination,
+          'Vocabulary',
+        );
+        expect(
+          tester.getBottomLeft(vocabulary).dy,
+          tester.getBottomLeft(bar).dy - bottomInset,
+        );
+        await tester.tap(vocabulary);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));
+        expect(tester.widget<NavigationBar>(bar).selectedIndex, 2);
         expect(find.byType(VocabularyScreen), findsOneWidget);
-      },
-    );
+
+        final practice = find.widgetWithText(NavigationDestination, 'Practice');
+        await tester.tap(practice);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final practiceTests = find.byType(IeltsExamTestsSectionWidget);
+        final position = Scrollable.of(tester.element(practiceTests)).position;
+        position.jumpTo(position.maxScrollExtent);
+        await tester.pump();
+
+        expect(
+          tester.getTopLeft(bar).dy - tester.getBottomLeft(practiceTests).dy,
+          16,
+        );
+      });
+    }
 
     testWidgets(
       'FloatingPillNavBar renders liquid tabs and handles tap callback',

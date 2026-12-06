@@ -30,11 +30,11 @@ class VocabSenseExplanationCard extends StatelessWidget {
 
     final bannerBg = isCorrect
         ? (isDark
-            ? AppColors.success.withValues(alpha: 0.15)
-            : AppColors.successLight)
+              ? AppColors.success.withValues(alpha: 0.15)
+              : AppColors.successLight)
         : (isDark
-            ? AppColors.danger.withValues(alpha: 0.15)
-            : AppColors.dangerLight);
+              ? AppColors.danger.withValues(alpha: 0.15)
+              : AppColors.dangerLight);
 
     final bannerBorder = isCorrect ? AppColors.success : AppColors.danger;
     final bannerFg = isCorrect ? AppColors.success : AppColors.danger;
@@ -125,24 +125,31 @@ class VocabSenseExplanationCard extends StatelessWidget {
           // Word Header with Audio & Word Bank action
           Row(
             children: [
-              Text(
-                item.word,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 17,
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      item.word,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 17,
+                      ),
+                    ),
+                    if (item.phonetic.isNotEmpty)
+                      Text(
+                        item.phonetic,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark
+                              ? AppColors.darkTextMuted
+                              : AppColors.lightTextMuted,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                item.phonetic,
-                style: TextStyle(
-                  fontSize: 13,
-                  color: isDark
-                      ? AppColors.darkTextMuted
-                      : AppColors.lightTextMuted,
-                ),
-              ),
-              const Spacer(),
               // Audio Play button
               IconButton(
                 visualDensity: VisualDensity.compact,
@@ -171,7 +178,9 @@ class VocabSenseExplanationCard extends StatelessWidget {
 
           // Multiple Meanings Breakdown
           Text(
-            'All Meanings of "${item.word}" in IELTS:',
+            item.senses.length == 1
+                ? 'Meaning in context'
+                : 'Meanings of "${item.word}"',
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.bold,
@@ -191,34 +200,44 @@ class VocabSenseExplanationCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: isTargetSense
                     ? (isDark
-                        ? AppColors.primary.withValues(alpha: 0.15)
-                        : AppColors.lightSurfaceVariant)
+                          ? AppColors.primary.withValues(alpha: 0.15)
+                          : AppColors.lightSurfaceVariant)
                     : (isDark
-                        ? AppColors.pureWhite.withValues(alpha: 0.03)
-                        : AppColors.pitchBlack.withValues(alpha: 0.02)),
+                          ? AppColors.pureWhite.withValues(alpha: 0.03)
+                          : AppColors.pitchBlack.withValues(alpha: 0.02)),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
                   color: isTargetSense
                       ? (isDark
-                          ? AppColors.primary.withValues(alpha: 0.5)
-                          : AppColors.accentSky.withValues(alpha: 0.5))
+                            ? theme.colorScheme.primary.withValues(alpha: 0.5)
+                            : theme.colorScheme.primary.withValues(alpha: 0.35))
                       : (isDark
-                          ? AppColors.darkBorder.withValues(alpha: 0.4)
-                          : AppColors.lightBorder.withValues(alpha: 0.6)),
+                            ? AppColors.darkBorder.withValues(alpha: 0.4)
+                            : AppColors.lightBorder.withValues(alpha: 0.6)),
                 ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: isTargetSense
                               ? AppColors.primary
-                              : (isDark ? AppColors.pureWhite.withValues(alpha: 0.12) : AppColors.pitchBlack.withValues(alpha: 0.12)),
+                              : (isDark
+                                    ? AppColors.pureWhite.withValues(
+                                        alpha: 0.12,
+                                      )
+                                    : AppColors.pitchBlack.withValues(
+                                        alpha: 0.12,
+                                      )),
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
@@ -229,20 +248,25 @@ class VocabSenseExplanationCard extends StatelessWidget {
                             color: isTargetSense
                                 ? AppColors.pureWhite
                                 : (isDark
-                                    ? AppColors.darkTextPrimary
-                                    : AppColors.lightTextPrimary),
+                                      ? AppColors.darkTextPrimary
+                                      : AppColors.lightTextPrimary),
                           ),
                         ),
                       ),
-                      if (isTargetSense) ...[
-                        const SizedBox(width: 6),
+                      if (isTargetSense)
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? AppColors.accentGreenDark
-                                : AppColors.accentGreenLight,
+                                ? theme.colorScheme.primary.withValues(
+                                    alpha: 0.18,
+                                  )
+                                : theme.colorScheme.primary.withValues(
+                                    alpha: 0.1,
+                                  ),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: Text(
@@ -250,13 +274,10 @@ class VocabSenseExplanationCard extends StatelessWidget {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
-                              color: isDark
-                                  ? AppColors.accentGreen
-                                  : AppColors.accentGreenDark,
+                              color: theme.colorScheme.primary,
                             ),
                           ),
                         ),
-                      ],
                     ],
                   ),
                   const SizedBox(height: 5),
@@ -264,8 +285,9 @@ class VocabSenseExplanationCard extends StatelessWidget {
                     sense.definition,
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight:
-                          isTargetSense ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: isTargetSense
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                       color: isDark
                           ? AppColors.darkTextPrimary
                           : AppColors.lightTextPrimary,

@@ -6,7 +6,7 @@ import '../interactive_text/ds_word_dropdown.dart';
 import '../interactive_text/word_lookup_info.dart';
 import 'ds_rich_markdown_theme.dart';
 
-/// Builder for paragraph elements (`<p>`, `<li>`, `h1`-`h6`) that wraps text into clickable [DSMarkdownWordChip]s
+/// Builder for paragraphs and list items that wraps text into clickable [DSMarkdownWordChip]s
 /// when interactive word lookup is enabled.
 ///
 /// Returning a [Text.rich] composed of [WidgetSpan] chips allows `flutter_markdown` to merge all adjacent inline
@@ -40,6 +40,8 @@ class DSInteractiveParagraphBuilder extends MarkdownElementBuilder {
     if (trimmed.isEmpty) return null;
 
     final style = (preferredStyle ?? themeData.p).copyWith(
+      fontSize: themeData.p.fontSize,
+      height: themeData.p.height,
       color: isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary,
     );
 
@@ -302,10 +304,12 @@ class _DSMarkdownWordChipState extends State<DSMarkdownWordChip> {
                 ? widget.activeColor.withValues(alpha: 0.45)
                 : AppColors.transparent,
             width: 0.7,
+            // Keep the highlight border from adding space around each word.
+            strokeAlign: BorderSide.strokeAlignOutside,
           ),
         );
 
-        const padding = EdgeInsets.symmetric(horizontal: 1.2, vertical: 0.5);
+        const padding = EdgeInsets.symmetric(vertical: 0.5);
 
         return MouseRegion(
           cursor: SystemMouseCursors.click,

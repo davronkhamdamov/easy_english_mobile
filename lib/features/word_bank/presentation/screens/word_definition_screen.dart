@@ -118,9 +118,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
         final primaryExample = (primarySense?.examples.isNotEmpty ?? false)
             ? primarySense!.examples.first.fullText
             : '';
-        final cefr = primarySense?.cefrLevel.isNotEmpty == true
-            ? primarySense!.cefrLevel
-            : 'B2';
+        final cefr = primarySense?.cefrLevel ?? '';
         final phonetic = _entry!.ukPhonetic.isNotEmpty
             ? _entry!.ukPhonetic
             : _entry!.usPhonetic;
@@ -163,7 +161,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
           });
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Saved "${_entry!.word}" to IELTS Word Bank!'),
+              content: Text('Saved "${_entry!.word}" to Word Bank!'),
               duration: const Duration(seconds: 2),
               behavior: SnackBarBehavior.floating,
             ),
@@ -206,7 +204,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  'Removed "${_entry!.word}" from IELTS Word Bank.',
+                  'Removed "${_entry!.word}" from Word Bank.',
                 ),
                 duration: const Duration(seconds: 2),
                 behavior: SnackBarBehavior.floating,
@@ -239,7 +237,7 @@ class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
     buffer.writeln('${_entry!.word} (${_entry!.partOfSpeech})');
     buffer.writeln('UK ${_entry!.ukPhonetic} • US ${_entry!.usPhonetic}\n');
     for (final s in _entry!.senses) {
-      buffer.writeln('• ${s.displayTitle} ${s.cefrLevel} ${s.grammaticalCode}');
+      buffer.writeln('• ${s.displayTitle} ${s.grammaticalCode}');
       buffer.writeln('  ${s.definition}');
       for (final ex in s.examples) {
         buffer.writeln('  - ${ex.fullText}');

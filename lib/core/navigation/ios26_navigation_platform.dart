@@ -2,10 +2,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'ios26_navigation_item.dart';
 
-/// Platform channel bridge to the native iOS 26 Liquid Glass tab bar.
-///
-/// This is a singleton — only one native tab bar controller exists at the
-/// iOS window level.
+/// Platform channel bridge to an iOS Liquid Glass platform view.
 ///
 /// ## Flutter → Swift
 /// - [configureItems] / [setSelectedIndex] / [updateScrollOffset]
@@ -16,12 +13,15 @@ import 'ios26_navigation_item.dart';
 /// - `onTabSelected`       → [onTabSelected] callback
 /// - `onTabBarFrameChanged` → [onTabBarFrameChanged] callback
 class IOS26NavigationPlatform {
-  IOS26NavigationPlatform._();
+  IOS26NavigationPlatform._([this._channel]);
 
-  static final IOS26NavigationPlatform instance = IOS26NavigationPlatform._();
+  static final _views = <IOS26NavigationPlatform>[];
+  static final _detached = IOS26NavigationPlatform._();
 
-  static const _channelName = 'uz.cordialsoft.easyenglish/liquid_glass_nav';
-  final MethodChannel _channel = const MethodChannel(_channelName);
+  static IOS26NavigationPlatform get instance => _views.lastOrNull ?? _detached;
+  static ValueChanged<TabBarGeometry>? onActiveTabBarFrameChanged;
+
+  MethodChannel? _channel;
 
   /// Callback invoked when the user taps a tab natively.
   ValueChanged<int>? onTabSelected;
@@ -29,9 +29,6 @@ class IOS26NavigationPlatform {
   /// Callback invoked when the native tab bar geometry changes
   /// (e.g. during minimisation/restore).
   ValueChanged<TabBarGeometry>? onTabBarFrameChanged;
-
-  /// Whether the platform bridge has been initialised.
-  bool _initialised = false;
 
   /// Throttle timer for scroll offset updates (limits to ~30 Hz).
   Timer? _scrollThrottle;
@@ -41,36 +38,47 @@ class IOS26NavigationPlatform {
   // Setup
   // ---------------------------------------------------------------------------
 
-  /// Initialises the method-call handler. Must be called once, typically from
-  /// `initState` of the root navigation widget.
-  void initialise() {
-    if (_initialised) return;
-    _initialised = true;
-
-    _channel.setMethodCallHandler(_handleNativeCall);
+  /// Connects to the method channel after Flutter creates the platform view.
+  static IOS26NavigationPlatform attach(int viewId) {
+    final channel = MethodChannel(
+      'uz.cordialsoft.easyenglish/ios26_liquid_glass_nav_$viewId',
+    );
+    final platform = IOS26NavigationPlatform._(channel);
+    channel.setMethodCallHandler(platform._handleNativeCall);
+    _views.add(platform);
+    return platform;
   }
 
-  /// Disposes the bridge (removes the method-call handler).
+  /// Disconnects the bridge when its platform view is removed.
   void dispose() {
-    _channel.setMethodCallHandler(null);
+    _views.remove(this);
+    _channel?.setMethodCallHandler(null);
+    _channel = null;
+    onTabSelected = null;
+    onTabBarFrameChanged = null;
     _scrollThrottle?.cancel();
-    _initialised = false;
+    _scrollThrottle = null;
+    _pendingScroll = null;
   }
 
   // ---------------------------------------------------------------------------
   // Flutter → Swift
   // ---------------------------------------------------------------------------
 
+  Future<T?> _invokeMethod<T>(String method, [Object? arguments]) async {
+    return await _channel?.invokeMethod<T>(method, arguments);
+  }
+
   /// Sends the full list of navigation items to the native tab bar.
   Future<void> configureItems(List<IOS26NavigationItem> items) {
-    return _channel.invokeMethod('configureItems', {
+    return _invokeMethod<void>('configureItems', {
       'items': items.map((e) => e.toMap()).toList(),
     });
   }
 
   /// Programmatically selects the tab at [index].
   Future<void> setSelectedIndex(int index) {
-    return _channel.invokeMethod('setSelectedIndex', {'index': index});
+    return _invokeMethod<void>('setSelectedIndex', {'index': index});
   }
 
   /// Reports the current Flutter scroll offset to the native tab bar so it
@@ -83,6 +91,7 @@ class IOS26NavigationPlatform {
     required double contentHeight,
     required double viewportHeight,
   }) {
+    if (_channel == null) return;
     _pendingScroll = _ScrollState(tabId, offset, contentHeight, viewportHeight);
 
     _scrollThrottle ??=
@@ -95,7 +104,7 @@ class IOS26NavigationPlatform {
     if (s == null) return;
     _pendingScroll = null;
 
-    _channel.invokeMethod('updateScrollOffset', {
+    _invokeMethod<void>('updateScrollOffset', {
       'tabId': s.tabId,
       'offset': s.offset,
       'contentHeight': s.contentHeight,
@@ -106,23 +115,21 @@ class IOS26NavigationPlatform {
   /// Sets the tab-bar minimise behaviour (`automatic`, `onScrollDown`,
   /// `onScrollUp`, `never`).
   Future<void> setMinimizeBehavior(String behavior) {
-    return _channel.invokeMethod('setMinimizeBehavior', {
-      'behavior': behavior,
-    });
+    return _invokeMethod<void>('setMinimizeBehavior', {'behavior': behavior});
   }
 
   /// Sets or clears the native bottom accessory (e.g. a mini-player).
   /// Pass `null` to remove.
   Future<void> setBottomAccessory({String? label}) {
     if (label == null) {
-      return _channel.invokeMethod('setBottomAccessory', null);
+      return _invokeMethod<void>('setBottomAccessory');
     }
-    return _channel.invokeMethod('setBottomAccessory', {'label': label});
+    return _invokeMethod<void>('setBottomAccessory', {'label': label});
   }
 
   /// Shows or hides the native tab bar.
   Future<void> setTabBarVisible(bool visible, {bool animated = true}) {
-    return _channel.invokeMethod('setTabBarVisible', {
+    return _invokeMethod<void>('setTabBarVisible', {
       'visible': visible,
       'animated': animated,
     });
@@ -130,7 +137,7 @@ class IOS26NavigationPlatform {
 
   /// Returns the current tab bar frame and bottom safe area.
   Future<TabBarGeometry?> getTabBarFrame() async {
-    final result = await _channel.invokeMethod<Map>('getTabBarFrame');
+    final result = await _invokeMethod<Map>('getTabBarFrame');
     if (result == null) return null;
     return TabBarGeometry.fromMap(result.cast<String, dynamic>());
   }
@@ -151,6 +158,7 @@ class IOS26NavigationPlatform {
         if (args != null) {
           final geo = TabBarGeometry.fromMap(args.cast<String, dynamic>());
           onTabBarFrameChanged?.call(geo);
+          if (identical(this, instance)) onActiveTabBarFrameChanged?.call(geo);
         }
     }
   }

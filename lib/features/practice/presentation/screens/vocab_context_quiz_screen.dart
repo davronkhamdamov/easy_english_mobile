@@ -4,6 +4,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/button/ds_button.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
+import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
 import '../../../word_bank/data/repositories/word_bank_repository_impl.dart';
 import '../../../word_bank/domain/entities/flashcard_item.dart';
 import '../../domain/entities/polysemy_vocab_item.dart';
@@ -16,11 +18,15 @@ import '../widgets/vocab_sense_explanation_sheet.dart';
 class VocabContextQuizScreen extends StatefulWidget {
   final String title;
   final List<PolysemyVocabItem> items;
+  final bool showBandEstimate;
+  final Future<void> Function(Map<String, int>)? saveProgress;
 
   const VocabContextQuizScreen({
     super.key,
     required this.title,
     required this.items,
+    this.showBandEstimate = true,
+    this.saveProgress,
   });
 
   @override
@@ -38,6 +44,8 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
 
   bool _isSubmitted = false;
   bool _isFinished = false;
+  bool _savingProgress = false;
+  bool _progressSaveFailed = false;
   int _score = 0;
 
   @override
@@ -83,7 +91,38 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
       setState(() {
         _isFinished = true;
       });
+      _saveProgress();
     }
+  }
+
+  Future<void> _saveProgress() async {
+    final save = widget.saveProgress;
+    if (save == null || _savingProgress) return;
+    setState(() {
+      _savingProgress = true;
+      _progressSaveFailed = false;
+    });
+    try {
+      await save(Map.unmodifiable(_userAnswers));
+    } catch (_) {
+      if (mounted) setState(() => _progressSaveFailed = true);
+    } finally {
+      if (mounted) setState(() => _savingProgress = false);
+    }
+  }
+
+  Widget? get _progressStatus {
+    if (widget.saveProgress == null) return null;
+    if (_savingProgress) return const Text('Saving vocabulary progress…');
+    if (_progressSaveFailed) {
+      return Column(
+        children: [
+          const Text('Could not save vocabulary progress.'),
+          TextButton(onPressed: _saveProgress, child: const Text('Retry save')),
+        ],
+      );
+    }
+    return const Text('Vocabulary progress saved.');
   }
 
   void _restartQuiz() {
@@ -139,77 +178,51 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
     }
   }
 
-  /// Builds the context sentence with the target word highlighted
   Widget _buildContextSentence(
-    String fullSentence,
-    String highlightedSubstring,
+    String sentence,
+    String targetWord,
     bool isDark,
   ) {
-    final lowerSentence = fullSentence.toLowerCase();
-    final lowerTarget = highlightedSubstring.toLowerCase();
-    final matchIndex = lowerSentence.indexOf(lowerTarget);
-
-    if (matchIndex == -1) {
-      return Text(
-        fullSentence,
-        style: TextStyle(
-          fontSize: 15.5,
-          height: 1.5,
-          color: isDark
-              ? AppColors.darkTextPrimary
-              : AppColors.lightTextPrimary,
-        ),
-      );
-    }
-
-    final before = fullSentence.substring(0, matchIndex);
-    final matchedText = fullSentence.substring(
-      matchIndex,
-      matchIndex + highlightedSubstring.length,
-    );
-    final after = fullSentence.substring(
-      matchIndex + highlightedSubstring.length,
-    );
-
-    return RichText(
-      text: TextSpan(
-        style: TextStyle(
-          fontSize: 15.5,
-          height: 1.55,
-          color: isDark
-              ? AppColors.darkTextPrimary
-              : AppColors.lightTextPrimary,
-        ),
-        children: [
-          TextSpan(text: before),
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? AppColors.primary.withValues(alpha: 0.3)
-                    : AppColors.lightSurfaceVariant,
-                borderRadius: BorderRadius.circular(4),
-                border: Border.all(
-                  color: isDark ? AppColors.primary : AppColors.accentIndigo,
-                  width: 1,
-                ),
-              ),
-              child: Text(
-                matchedText,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 15.5,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-          ),
-          TextSpan(text: after),
-        ],
+    final markdownTheme = isDark
+        ? DSRichMarkdownThemeData.dark(baseFontSize: 18)
+        : DSRichMarkdownThemeData.light(baseFontSize: 18);
+    final highlightColor = isDark
+        ? Theme.of(context).colorScheme.primary
+        : AppColors.primary;
+    return DSRichMarkdown(
+      _highlightTarget(sentence, targetWord),
+      enableInteractiveWordLookup: true,
+      themeData: markdownTheme.copyWith(
+        p: markdownTheme.p.copyWith(height: 1.55),
+        blockSpacing: 4,
+        highlightText: highlightColor,
+        highlightBackground: isDark
+            ? highlightColor.withValues(alpha: 0.16)
+            : AppColors.lightSurfaceVariant,
       ),
     );
+  }
+
+  String _highlightTarget(String sentence, String targetWord) {
+    final target = targetWord.trim();
+    if (target.isEmpty) return sentence;
+    final escaped = RegExp.escape(target);
+    final wholeWord = RegExp(
+      '(?<![\\p{L}\\p{N}])$escaped(?![\\p{L}\\p{N}])',
+      caseSensitive: false,
+      unicode: true,
+    );
+    final marked = RegExp(r'==([^=]+)==|<mark>(.*?)</mark>');
+    final alreadyHighlighted = marked
+        .allMatches(sentence)
+        .any((match) => wholeWord.hasMatch(match.group(1) ?? match.group(2)!));
+    if (alreadyHighlighted) return sentence;
+
+    final match =
+        wholeWord.firstMatch(sentence) ??
+        RegExp(escaped, caseSensitive: false).firstMatch(sentence);
+    if (match == null) return sentence;
+    return sentence.replaceRange(match.start, match.end, '==${match[0]}==');
   }
 
   @override
@@ -263,33 +276,41 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                 score: _score,
                 totalQuestions: widget.items.length,
                 items: widget.items,
+                showBandEstimate: widget.showBandEstimate,
                 userAnswers: _userAnswers,
-                onRetry: _restartQuiz,
+                onRetry: _savingProgress ? null : _restartQuiz,
                 onExit: () => Navigator.of(context).pop(),
                 onPlayAudio: _playTts,
+                progressStatus: _progressStatus,
               )
             : SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Question Counter & Badge Row
                     Row(
                       children: [
-                        DSBadge(
-                          label:
-                              'Question ${_currentIndex + 1} of ${widget.items.length}',
-                          variant: DSBadgeVariant.neutral,
+                        Expanded(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            children: [
+                              DSBadge(
+                                label:
+                                    'Question ${_currentIndex + 1} of ${widget.items.length}',
+                                variant: DSBadgeVariant.neutral,
+                              ),
+                              DSBadge(
+                                label:
+                                    currentQuestion.sourceContextType ??
+                                    'IELTS Academic',
+                                variant: DSBadgeVariant.neutral,
+                                isOutlined: true,
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        DSBadge(
-                          label:
-                              currentQuestion.sourceContextType ??
-                              'IELTS Academic',
-                          variant: DSBadgeVariant.neutral,
-                          isOutlined: true,
-                        ),
-                        const Spacer(),
                         IconButton(
                           icon: const Icon(Icons.volume_up_rounded, size: 22),
                           tooltip: 'Listen word pronunciation',
@@ -319,27 +340,29 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Row(
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Text(
                                 currentItem.word,
-                                style: const TextStyle(
-                                  fontSize: 18,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontSize: 25,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: -0.3,
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Text(
-                                currentItem.phonetic,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: isDark
-                                      ? AppColors.darkTextMuted
-                                      : AppColors.lightTextMuted,
+                              if (currentItem.phonetic.isNotEmpty)
+                                Text(
+                                  currentItem.phonetic,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: isDark
+                                        ? AppColors.darkTextMuted
+                                        : AppColors.lightTextMuted,
+                                  ),
                                 ),
-                              ),
-                              const Spacer(),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: 8,
@@ -434,6 +457,8 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                               ? 'Next Word →'
                               : 'See Results',
                           variant: DSButtonVariant.primary,
+                          customBackgroundColor: theme.colorScheme.primary,
+                          customTextColor: theme.colorScheme.onPrimary,
                           onPressed: _nextQuestion,
                         ),
                       ),

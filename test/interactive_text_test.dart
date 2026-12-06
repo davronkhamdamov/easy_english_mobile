@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:easy_english/design_system/design_system.dart';
 import 'package:easy_english/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/learning_progress_model.dart';
+import 'package:easy_english/features/dashboard/presentation/widgets/learning_progress_scene.dart';
 import 'package:easy_english/features/speaking/presentation/screens/speaking_screen.dart';
 import 'package:easy_english/features/writing/presentation/screens/writing_screen.dart';
 import 'package:easy_english/features/word_bank/domain/entities/flashcard_item.dart';
@@ -160,7 +162,8 @@ void main() {
         const MaterialApp(home: InteractiveTextPlaygroundScreen()),
       );
 
-      expect(find.text('Learning Activities'), findsOneWidget);
+      expect(find.text('Experiment'), findsOneWidget);
+      await tester.ensureVisible(find.text('Look Up Words'));
       await tester.tap(find.text('Look Up Words'));
       await tester.pumpAndSettle();
       expect(find.text('Curated Passages'), findsOneWidget);
@@ -192,21 +195,26 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Learning Activities'), findsOneWidget);
+      expect(find.text('Experiment'), findsOneWidget);
       expect(find.byType(SpeakingScreen), findsNothing);
       expect(speakingCard, findsOneWidget);
     });
 
-    testWidgets('DashboardScreen includes Text Lab navigation tab', (WidgetTester tester) async {
-      await tester.pumpWidget(
-        const MaterialApp(
-          home: DashboardScreen(initialIndex: 3),
-        ),
-      );
+    testWidgets(
+      'Home shows the glass pyramid and opens the Experiment hub',
+      (tester) async {
+        await tester.pumpWidget(const MaterialApp(home: DashboardScreen()));
 
-      expect(find.text('Text Lab'), findsWidgets);
-      expect(find.byType(InteractiveTextPlaygroundScreen), findsOneWidget);
-    });
+        expect(find.byType(LearningProgressModel), findsOneWidget);
+        expect(find.bySemanticsLabel('Glass pyramid'), findsOneWidget);
+        expect(find.byType(LearningProgressScene), findsNothing);
+
+        await tester.tap(find.text('Experiment'));
+        await tester.pumpAndSettle();
+        expect(find.text('Experiment'), findsNWidgets(2));
+        expect(find.byType(InteractiveTextPlaygroundScreen), findsOneWidget);
+      },
+    );
 
     testWidgets('YouListen Subtitle segment renders interactive word tokens', (WidgetTester tester) async {
       await tester.pumpWidget(

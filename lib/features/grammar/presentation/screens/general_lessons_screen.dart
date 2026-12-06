@@ -6,6 +6,7 @@ import '../../domain/entities/grammar_topic.dart';
 import '../../domain/repositories/grammar_repository.dart';
 import '../widgets/grammar_topic_card.dart';
 import '../widgets/lesson_category_card.dart';
+import 'grammar_article_screen.dart';
 
 /// Lists categories before opening the lessons in a selected category.
 class GeneralLessonsScreen extends StatefulWidget {
@@ -29,8 +30,11 @@ class _GeneralLessonsScreenState extends State<GeneralLessonsScreen> {
   }
 
   Future<void> _refresh() async {
-    setState(() => _categories = _repository.getLessonCategories());
-    await _categories;
+    final categories = _repository.getLessonCategories();
+    setState(() {
+      _categories = categories;
+    });
+    await categories;
   }
 
   IconData _iconFor(String name) => switch (name.toLowerCase()) {
@@ -137,10 +141,11 @@ class _GeneralLessonCategoryScreenState
   }
 
   Future<void> _refresh() async {
-    setState(
-      () => _topics = widget.repository.getTopicsByType(widget.category.id),
-    );
-    await _topics;
+    final topics = widget.repository.getTopicsByType(widget.category.id);
+    setState(() {
+      _topics = topics;
+    });
+    await topics;
   }
 
   @override
@@ -176,17 +181,22 @@ class _GeneralLessonCategoryScreenState
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.only(top: 8, bottom: 24),
             itemCount: topics.length,
-            itemBuilder: (context, index) => GrammarTopicCard(
-              topic: topics[index],
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => _GeneralLessonDetailScreen(
-                    topic: topics[index],
-                    category: widget.category.name,
+            itemBuilder: (context, index) {
+              final topic = topics[index];
+              return GrammarTopicCard(
+                topic: topic,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => topic.type == 'vocabulary'
+                        ? GrammarArticleScreen(topic: topic)
+                        : _GeneralLessonDetailScreen(
+                            topic: topic,
+                            category: widget.category.name,
+                          ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         );
       },

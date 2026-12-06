@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/datasources/ielts_practice_test_remote_datasource.dart';
-import '../../../text_lab/domain/entities/ielts_test_models.dart';
+import '../../domain/entities/ielts_practice_test.dart';
 import '../../../grammar/presentation/providers/grammar_provider.dart';
 import '../../../grammar/data/repositories/grammar_repository_impl.dart';
 import '../../../grammar/domain/entities/grammar_topic.dart';
@@ -9,9 +9,7 @@ import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
 import '../../../grammar/presentation/widgets/general_lessons_carousel_widget.dart';
 import '../../../dashboard/presentation/widgets/essential_vocabularies_section_widget.dart';
 import '../../../dashboard/presentation/widgets/grammar_banner_carousel_widget.dart';
-import 'practice_test_begin_screen.dart';
 import '../widgets/ielts_exam_tests_section_widget.dart';
-import 'practice_tests_list_screen.dart';
 import 'vocabulary_roadmap_screen.dart';
 
 /// Practice Screen featuring Grammar Roadmap, IELTS vocabulary and practice tests.
@@ -21,12 +19,14 @@ class PracticeScreen extends StatefulWidget {
   final GrammarProvider? grammarProvider;
   final Future<void> Function()? onRefresh;
   final ScrollController? scrollController;
+  final ValueChanged<WidgetBuilder?>? onPracticePaused;
 
   const PracticeScreen({
     super.key,
     this.grammarProvider,
     this.onRefresh,
     this.scrollController,
+    this.onPracticePaused,
   });
 
   @override
@@ -36,7 +36,9 @@ class PracticeScreen extends StatefulWidget {
 class _PracticeScreenState extends State<PracticeScreen> {
   late GrammarProvider _grammarProvider;
   bool _isLocalGrammarProvider = false;
-  List<IeltsArticleTestData> _practiceTests = [];
+  List<IeltsPracticeTest> _practiceTests = [];
+  Future<void>? _practiceTestsLoad;
+  bool _practiceTestsLoadFailed = false;
   List<GrammarTopic> _vocabularyTopics = [];
 
   @override
@@ -48,7 +50,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
       _grammarProvider = GrammarProvider();
       _isLocalGrammarProvider = true;
     }
-    _loadPracticeTests();
+    _practiceTestsLoad = _fetchPracticeTests();
     _loadVocabularyTopics();
   }
 
@@ -82,9 +84,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
       return;
     }
 
-    await _grammarProvider.loadRoadmap(force: true);
-    await _loadPracticeTests();
-    await _loadVocabularyTopics();
+    await Future.wait([
+      _grammarProvider.loadRoadmap(force: true),
+      _loadPracticeTests(),
+      _loadVocabularyTopics(),
+    ]);
 
     if (mounted &&
         _grammarProvider.errorMessage != null &&
@@ -100,13 +104,26 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
   }
 
-  Future<void> _loadPracticeTests() async {
+  Future<void> _loadPracticeTests() {
+    final pendingLoad = _practiceTestsLoad;
+    if (pendingLoad != null) return pendingLoad;
+
+    final load = _fetchPracticeTests();
+    setState(() {
+      _practiceTestsLoad = load;
+      _practiceTestsLoadFailed = false;
+    });
+    return load;
+  }
+
+  Future<void> _fetchPracticeTests() async {
     try {
-      final tests = await IeltsPracticeTestRemoteDataSource()
-          .fetchReadingTests();
+      final tests = await IeltsPracticeTestRemoteDataSource().fetchTests();
       if (mounted) setState(() => _practiceTests = tests);
     } catch (_) {
-      // The dedicated list screen provides the retry/error state.
+      if (mounted) setState(() => _practiceTestsLoadFailed = true);
+    } finally {
+      if (mounted) setState(() => _practiceTestsLoad = null);
     }
   }
 
@@ -156,13 +173,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
           child: SingleChildScrollView(
             controller: widget.scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            // Only iOS overlays its floating navigation bar on the page.
-            padding: EdgeInsets.fromLTRB(
-              0,
-              12,
-              0,
-              theme.platform == TargetPlatform.iOS ? 100 : 16,
-            ),
+            padding: const EdgeInsets.only(top: 12, bottom: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -190,14 +201,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // 4. IELTS Practice Tests Section (Showing tests - not categorized by skill)
                 IeltsExamTestsSectionWidget(
                   testItems: _practiceTests,
-                  horizontalPadding: 16,
-                  onSeeAllTap: () =>
-                      _navigateTo(context, const PracticeTestsListScreen()),
-                  onOpenTest: (test) =>
-                      _navigateTo(context, PracticeTestBeginScreen(test: test)),
+                  onPracticePaused: widget.onPracticePaused,
+                  isLoading: _practiceTestsLoad != null,
+                  onRetry: _practiceTestsLoadFailed ? _loadPracticeTests : null,
                 ),
               ],
             ),

@@ -11,9 +11,11 @@ class VocabQuizSummaryView extends StatelessWidget {
   final int totalQuestions;
   final List<PolysemyVocabItem> items;
   final Map<String, int> userAnswers;
-  final VoidCallback onRetry;
+  final bool showBandEstimate;
+  final VoidCallback? onRetry;
   final VoidCallback onExit;
   final Function(String word) onPlayAudio;
+  final Widget? progressStatus;
 
   const VocabQuizSummaryView({
     super.key,
@@ -21,9 +23,11 @@ class VocabQuizSummaryView extends StatelessWidget {
     required this.totalQuestions,
     required this.items,
     required this.userAnswers,
+    this.showBandEstimate = true,
     required this.onRetry,
     required this.onExit,
     required this.onPlayAudio,
+    this.progressStatus,
   });
 
   double get percentage =>
@@ -39,6 +43,11 @@ class VocabQuizSummaryView extends StatelessWidget {
   }
 
   String get feedbackMessage {
+    if (!showBandEstimate) {
+      return score == totalQuestions
+          ? 'You answered every question correctly.'
+          : 'Review the words you missed and try again.';
+    }
     if (percentage >= 90) {
       return 'Outstanding! You have exceptional mastery over subtle academic connotations and secondary meanings.';
     }
@@ -102,13 +111,19 @@ class VocabQuizSummaryView extends StatelessWidget {
                   : AppColors.lightTextSecondary,
             ),
           ),
+          if (progressStatus case final status?) ...[
+            const SizedBox(height: 8),
+            status,
+          ],
           const SizedBox(height: 24),
 
           // Score & Band Card
           Container(
             padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
             decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurfaceVariant : AppColors.pureWhite,
+              color: isDark
+                  ? AppColors.darkSurfaceVariant
+                  : AppColors.pureWhite,
               borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
               border: Border.all(
                 color: isDark
@@ -117,7 +132,9 @@ class VocabQuizSummaryView extends StatelessWidget {
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.pitchBlack.withValues(alpha: isDark ? 0.25 : 0.05),
+                  color: AppColors.pitchBlack.withValues(
+                    alpha: isDark ? 0.25 : 0.05,
+                  ),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
@@ -149,34 +166,38 @@ class VocabQuizSummaryView extends StatelessWidget {
                     ),
                   ],
                 ),
-                Container(
-                  width: 1,
-                  height: 44,
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
-                ),
-                // Band metric
-                Column(
-                  children: [
-                    Text(
-                      'Band $estimatedBand',
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.accentGreen,
+                if (showBandEstimate) ...[
+                  Container(
+                    width: 1,
+                    height: 44,
+                    color: isDark
+                        ? AppColors.darkBorder
+                        : AppColors.lightBorder,
+                  ),
+                  // Band metric
+                  Column(
+                    children: [
+                      Text(
+                        'Band $estimatedBand',
+                        style: const TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.accentGreen,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Lexical Resource',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark
-                            ? AppColors.darkTextMuted
-                            : AppColors.lightTextMuted,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Lexical Resource',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.darkTextMuted
+                              : AppColors.lightTextMuted,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
@@ -205,7 +226,9 @@ class VocabQuizSummaryView extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 10),
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: isDark ? AppColors.darkSurfaceVariant : AppColors.lightSurface,
+                color: isDark
+                    ? AppColors.darkSurfaceVariant
+                    : AppColors.lightSurface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: isCorrect
@@ -227,7 +250,8 @@ class VocabQuizSummaryView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
+                        Wrap(
+                          spacing: 6,
                           children: [
                             Text(
                               item.word,
@@ -236,7 +260,6 @@ class VocabQuizSummaryView extends StatelessWidget {
                                 fontSize: 15,
                               ),
                             ),
-                            const SizedBox(width: 6),
                             Text(
                               '(${targetSense.partOfSpeech})',
                               style: TextStyle(
