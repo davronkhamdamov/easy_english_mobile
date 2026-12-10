@@ -5,7 +5,7 @@ import '../../../../core/notifications/push_notification_service.dart';
 import '../models/auth_session_model.dart';
 
 abstract class AuthRemoteDataSource {
-  Future<AuthSessionModel> exchangeGoogleToken(String idToken);
+  Future<AuthSessionModel> exchangeFirebaseToken(String idToken);
   Future<void> deleteAccount();
 }
 
@@ -24,7 +24,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<AuthSessionModel> exchangeGoogleToken(String idToken) async {
+  Future<AuthSessionModel> exchangeFirebaseToken(String idToken) async {
     String? fcmToken = PushNotificationService().fcmToken;
     if (fcmToken == null || fcmToken.isEmpty) {
       try {
@@ -42,6 +42,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
       },
     };
 
+    // This gateway route verifies Firebase ID tokens issued for either provider.
     final res = await _apiClient.post('/api/v1/auth/google', bodyMap);
 
     if (res.statusCode == 200) {

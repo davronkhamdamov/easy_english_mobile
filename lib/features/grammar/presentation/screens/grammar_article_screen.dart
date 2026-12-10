@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/network/api_client.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_typography.dart';
 import '../../../../design_system/components/badge/ds_badge.dart';
@@ -39,9 +40,11 @@ class GrammarQuizQuestion {
   final String question;
   final List<String> options;
   final int correctIndex;
+  final String? exerciseId;
   final String explanation;
 
   const GrammarQuizQuestion({
+    this.exerciseId,
     required this.question,
     required this.options,
     required this.correctIndex,
@@ -406,6 +409,11 @@ When presenting opinions, theories, or general consensus without attributing to 
   final bool _enableWordLookup = true;
   final Map<int, int?> _selectedAnswers = {};
   final Map<int, bool> _answeredQuestions = {};
+  bool _submittingKnowledgeCheck = false;
+  bool _savedKnowledgeCheck = false;
+  String? _knowledgeCheckKey;
+  String? _knowledgeCheckError;
+
 
   @override
   void initState() {
@@ -520,11 +528,12 @@ When presenting opinions, theories, or general consensus without attributing to 
       category: topic.category,
       cefrLevel: topic.cefrLevel,
       markdownContent: content,
-      quizQuestions: topic.exercises.map((e) {
+      quizQuestions: topic.exercises.where((e) => e.options.isNotEmpty && e.correctAnswer.trim().isNotEmpty).map((e) {
         final corrIdx = e.options.indexWhere(
           (o) => o.trim().toLowerCase() == e.correctAnswer.trim().toLowerCase(),
         );
         return GrammarQuizQuestion(
+          exerciseId: e.id.isEmpty ? null : e.id,
           question: e.prompt.isNotEmpty ? e.prompt : (e.sentenceWithBlank ?? 'Question'),
           options: e.options,
           correctIndex: corrIdx >= 0 ? corrIdx : 0,
@@ -532,6 +541,30 @@ When presenting opinions, theories, or general consensus without attributing to 
         );
       }).toList(),
     );
+  }
+
+  Future<void> _saveKnowledgeCheck() async {
+    final article = _selectedArticle;
+    final answers = <String, String>{
+      for (var i = 0; i < article.quizQuestions.length; i++)
+        article.quizQuestions[i].exerciseId!:
+            article.quizQuestions[i].options[_selectedAnswers[i]!],
+    };
+    setState(() {
+      _submittingKnowledgeCheck = true;
+      _knowledgeCheckError = null;
+    });
+    try {
+      _knowledgeCheckKey ??= ApiClient.newIdempotencyKey();
+      await GrammarPracticeRemoteDataSource().submitKnowledgeCheck(
+        article.id, answers, idempotencyKey: _knowledgeCheckKey,
+      );
+      if (mounted) setState(() => _savedKnowledgeCheck = true);
+    } catch (_) {
+      if (mounted) setState(() => _knowledgeCheckError = 'Unable to save. Please try again.');
+    } finally {
+      if (mounted) setState(() => _submittingKnowledgeCheck = false);
+    }
   }
 
   void _toggleBookmark() {
@@ -1034,6 +1067,19 @@ When presenting opinions, theories, or general consensus without attributing to 
           );
         }),
       ),
+      if (_selectedArticle.quizQuestions.every((question) => question.exerciseId != null)) ...[
+        if (_knowledgeCheckError != null) Text(_knowledgeCheckError!),
+        if (_savedKnowledgeCheck)
+          const Text('Progress saved.')
+        else
+          FilledButton(
+            onPressed: _submittingKnowledgeCheck ||
+                    _selectedAnswers.length != _selectedArticle.quizQuestions.length
+                ? null
+                : _saveKnowledgeCheck,
+            child: Text(_submittingKnowledgeCheck ? 'Saving…' : 'Save progress'),
+          ),
+      ],
     ],
   );
 }

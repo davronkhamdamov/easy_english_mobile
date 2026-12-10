@@ -2,22 +2,26 @@
 class SectionScoreDetail {
   final double score;
   final String level;
+  final double? band;
 
   const SectionScoreDetail({
     required this.score,
     required this.level,
+    this.band,
   });
 
   factory SectionScoreDetail.fromJson(Map<String, dynamic> json) {
     return SectionScoreDetail(
       score: (json['score'] as num?)?.toDouble() ?? 0.0,
       level: json['level']?.toString() ?? '',
+      band: (json['band'] as num?)?.toDouble(),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'score': score,
     'level': level,
+    if (band != null) 'band': band,
   };
 }
 

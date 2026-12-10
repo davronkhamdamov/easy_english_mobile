@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "807835399839-rdhuc1506h3ce0chdeuglln8rv9q17v5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "uz.cordialsoft.easyenglish",
+            "certificate_hash": "c3ccee28c7bad87615b2a3ec76706231c2abdeff"
+          }
+        },
+        {
           "client_id": "807835399839-upd5ot5revikdm65u3pael2r450d9rq3.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -37,6 +45,13 @@
             {
               "client_id": "807835399839-upd5ot5revikdm65u3pael2r450d9rq3.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "807835399839-l2u7dcpqkdlegfvu3ku4tkm60lqqobrg.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "uz.cordialsoft.easyenglish"
+              }
             }
           ]
         }

@@ -120,9 +120,6 @@ class PushNotificationService {
   Future<void> initialize({String? userId}) async {
     if (_isInitialized) {
       await setAccount(userId);
-      if (_fcmToken != null && userId != null) {
-        await registerDeviceToken(userId: userId, deviceToken: _fcmToken!);
-      }
       return;
     }
 
@@ -151,7 +148,7 @@ class PushNotificationService {
       await androidPlugin?.createNotificationChannel(_channel);
 
       // Initialize flutter_local_notifications
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('ic_easy_english_mark');
       const darwinInit = DarwinInitializationSettings();
       const initSettings = InitializationSettings(
         android: androidInit,
@@ -200,12 +197,9 @@ class PushNotificationService {
           }
         } else {
           _fcmToken = await _messaging.getToken();
-          debugPrint('FCM Token: $_fcmToken');
         }
-      } catch (e) {
-        debugPrint(
-          'Failed to get FCM token directly from Firebase, fallback mock token used: $e',
-        );
+      } catch (_) {
+        debugPrint('Failed to get a Firebase messaging token');
         _fcmToken = null;
       }
 
@@ -216,13 +210,15 @@ class PushNotificationService {
       // Listen for token refreshes
       _messaging.onTokenRefresh.listen((newToken) async {
         _fcmToken = newToken;
-        if (userId != null) {
-          await registerDeviceToken(userId: userId, deviceToken: newToken);
+        final accountId = _activeAccountId;
+        if (accountId != null) {
+          await registerDeviceToken(userId: accountId, deviceToken: newToken);
         }
       });
 
       // Handle Foreground Notifications
       FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+        if (_activeAccountId == null) return;
         final payload = PushNotificationPayload.fromRemoteMessage(message);
         _addReceived(payload);
 
@@ -240,7 +236,6 @@ class PushNotificationService {
                 channelDescription: _channel.description,
                 importance: Importance.high,
                 priority: Priority.high,
-                icon: '@mipmap/ic_launcher',
               ),
               iOS: const DarwinNotificationDetails(),
             ),
@@ -290,8 +285,8 @@ class PushNotificationService {
         'platform': platform,
       });
       return response.statusCode == 200;
-    } catch (e) {
-      debugPrint('Failed to register device token with backend: $e');
+    } catch (_) {
+      debugPrint('Failed to register device token with backend');
       return false;
     }
   }
@@ -378,6 +373,26 @@ class PushNotificationService {
       return;
     }
 
+    if (_activeAccountId != null && _isInitialized) {
+      final oldToken = _fcmToken;
+      _activeAccountId = null;
+      _fcmToken = null;
+      if (oldToken != null && userId == null) {
+        try {
+          await _apiClient.post('/api/v1/notifications/devices/unregister', {
+            'device_token': oldToken,
+          });
+        } catch (_) {
+          debugPrint('Failed to unregister the previous messaging token');
+        }
+      }
+      try {
+        await _messaging.deleteToken();
+      } catch (_) {
+        debugPrint('Failed to invalidate the Firebase messaging token');
+      }
+    }
+
     _activeAccountId = userId;
     _accountLoaded = true;
     _receivedNotifications.clear();
@@ -393,7 +408,18 @@ class PushNotificationService {
     final loadFuture = () async {
       await _restoreLocalState();
 
-      if (_isInitialized) {
+      if (_isInitialized && userId != null) {
+        if (_fcmToken == null) {
+          try {
+            _fcmToken = await _messaging.getToken();
+          } catch (_) {
+            debugPrint('Failed to refresh the Firebase messaging token');
+          }
+        }
+        final token = _fcmToken;
+        if (token != null && _activeAccountId == userId) {
+          await registerDeviceToken(userId: userId, deviceToken: token);
+        }
         for (final entry in _topicSubscriptions.entries) {
           if (entry.value) {
             await subscribeToTopic(entry.key);

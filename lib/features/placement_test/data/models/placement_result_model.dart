@@ -29,11 +29,11 @@ class PlacementResultModel {
     );
 
     return PlacementResultModel(
-      id: json['id'] as String? ?? 'res_${DateTime.now().millisecondsSinceEpoch}',
-      estimatedCefrLevel: json['estimated_cefr_level'] as String? ?? 'B2',
-      estimatedIeltsBand: (json['estimated_ielts_band'] as num?)?.toDouble() ??
-          (json['initial_band_score'] as num?)?.toDouble() ?? 6.5,
-      accuracyPercentage: (json['accuracy_percentage'] as num?)?.toDouble() ?? 75.0,
+      id: json['id']?.toString() ?? 'res_${DateTime.now().millisecondsSinceEpoch}',
+      estimatedCefrLevel: (json['estimated_cefr_level'] ?? json['cefr_equivalent']) as String? ?? 'B2',
+      estimatedIeltsBand: ((json['estimated_ielts_band'] ?? json['overall_band']) as num?)?.toDouble() ??
+          (json['initial_band_score'] as num?)?.toDouble() ?? 0,
+      accuracyPercentage: (json['accuracy_percentage'] as num?)?.toDouble() ?? 0,
       sectionScores: parsedScores,
       recommendedStartingPoint: json['recommended_starting_point'] as String? ??
           json['study_plan_summary'] as String? ??

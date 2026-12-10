@@ -1,16 +1,32 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
-import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../models/youtube_listening_models.dart';
 
 class YoutubeListeningRepository {
-  final String apiBaseUrl;
+  final Uri? _baseUrl;
+  bool get usesBundledCatalog => _baseUrl == null;
 
-  YoutubeListeningRepository({
-    this.apiBaseUrl = 'http://172.20.10.4:9000',
-  });
+  YoutubeListeningRepository({String apiBaseUrl = ''})
+    : _baseUrl = _httpsBase(apiBaseUrl);
+
+  static Uri? _httpsBase(String value) {
+    final url = Uri.tryParse(value.trim());
+    if (url != null && url.scheme == 'https' && url.host.isNotEmpty) {
+      return Uri.parse(url.toString().replaceFirst(RegExp(r'/+$'), ''));
+    }
+    return null;
+  }
+
+  Future<Map<String, dynamic>> _get(String path, {Map<String, String>? query}) async {
+    final uri = Uri.parse('$_baseUrl$path').replace(queryParameters: query);
+    final response = await http.get(uri).timeout(const Duration(seconds: 4));
+    if (response.statusCode != 200) {
+      throw StateError('Listening catalog is unavailable.');
+    }
+    return jsonDecode(response.body) as Map<String, dynamic>;
+  }
 
   // Built-in curated dataset extracted from actual YouTube transcripts in the project
   static const List<Map<String, dynamic>> _curatedSegments = [
@@ -219,28 +235,16 @@ class YoutubeListeningRepository {
   }) async {
     final cleanQuery = query.trim().toLowerCase();
 
-    // 1. Try remote API first if online
-    try {
-      final uri = Uri.parse('$apiBaseUrl/api/search').replace(queryParameters: {
+    if (!usesBundledCatalog) {
+      return SearchResponse.fromJson(await _get('/api/search', query: {
         'q': cleanQuery,
         'page': page.toString(),
         'limit': limit.toString(),
         if (accent != null && accent.isNotEmpty && accent.toUpperCase() != 'ALL')
           'accent': accent.toUpperCase(),
-      });
-
-      final response = await http.get(uri).timeout(const Duration(milliseconds: 2500));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return SearchResponse.fromJson(data);
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[YoutubeListeningRepository] Remote search failed, falling back to local dataset: $e');
-      }
+      }));
     }
 
-    // 2. Fallback to rich curated local dataset
     final filtered = _curatedSegments.where((item) {
       final text = (item['text'] as String).toLowerCase();
       final title = (item['title'] as String).toLowerCase();
@@ -298,21 +302,13 @@ class YoutubeListeningRepository {
   }) async {
     final safeWindow = window.clamp(1, 10);
 
-    // 1. Try remote API
-    try {
-      final uri = Uri.parse('$apiBaseUrl/api/segments/$segmentId/context?window=$safeWindow');
-      final response = await http.get(uri).timeout(const Duration(milliseconds: 3500));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return ContextResponse.fromJson(data);
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[YoutubeListeningRepository] Remote context failed: $e');
-      }
+    if (!usesBundledCatalog) {
+      return ContextResponse.fromJson(await _get(
+        '/api/segments/$segmentId/context',
+        query: {'window': safeWindow.toString()},
+      ));
     }
 
-    // 2. Fallback to local context if segment exists in curated list
     var targetList = _curatedSegments.where((s) => s['id'] == segmentId).toList();
     if (targetList.isEmpty && videoId != null && videoId.isNotEmpty) {
       targetList = _curatedSegments.where((s) => s['video_id'] == videoId).toList();
@@ -377,21 +373,10 @@ class YoutubeListeningRepository {
   }
 
   Future<QuizQuestion> getRandomQuizQuestion() async {
-    // 1. Try remote API
-    try {
-      final uri = Uri.parse('$apiBaseUrl/api/quiz/random');
-      final response = await http.get(uri).timeout(const Duration(milliseconds: 2500));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return QuizQuestion.fromJson(data);
-      }
-    } catch (e) {
-      if (kDebugMode) {
-        debugPrint('[YoutubeListeningRepository] Remote quiz failed: $e');
-      }
+    if (!usesBundledCatalog) {
+      return QuizQuestion.fromJson(await _get('/api/quiz/random'));
     }
 
-    // 2. Generate from curated local dataset
     final random = Random();
     final item = _curatedSegments[random.nextInt(_curatedSegments.length)];
     final text = item['text'] as String;
@@ -418,21 +403,20 @@ class YoutubeListeningRepository {
   }
 
   Future<ListeningStats> getStats() async {
-    try {
-      final uri = Uri.parse('$apiBaseUrl/api/stats');
-      final response = await http.get(uri).timeout(const Duration(milliseconds: 2500));
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        return ListeningStats.fromJson(data);
-      }
-    } catch (_) {}
+    if (!usesBundledCatalog) {
+      return ListeningStats.fromJson(await _get('/api/stats'));
+    }
 
-    return const ListeningStats(
-      totalVideos: 48,
-      totalSegments: 1240,
+    final accents = <String, int>{};
+    for (final segment in _curatedSegments) {
+      final accent = segment['accent'] as String;
+      accents.update(accent, (count) => count + 1, ifAbsent: () => 1);
+    }
+    return ListeningStats(
+      totalVideos: _curatedSegments.map((segment) => segment['video_id']).toSet().length,
+      totalSegments: _curatedSegments.length,
       accents: [
-        {'accent': 'US', 'count': 820},
-        {'accent': 'UK', 'count': 420},
+        for (final entry in accents.entries) {'accent': entry.key, 'count': entry.value},
       ],
     );
   }

@@ -133,10 +133,17 @@ class AuthService {
     } catch (_) {}
   }
 
-  /// Signs in with Google, exchanges token, and updates reactive state.
-  Future<AuthSession?> signInWithGoogle() async {
+  Future<AuthSession?> signInWithGoogle() =>
+      _completeSignIn(_repository.signInWithGoogle);
+
+  Future<AuthSession?> signInWithApple() =>
+      _completeSignIn(_repository.signInWithApple);
+
+  Future<AuthSession?> _completeSignIn(
+    Future<AuthSession?> Function() signIn,
+  ) async {
     try {
-      final session = await _repository.signInWithGoogle();
+      final session = await signIn();
       if (session != null) {
         _currentUser = session.user;
         WordLookupDictionaryService().clearAccountState();
@@ -146,7 +153,7 @@ class AuthService {
       return session;
     } catch (e) {
       if (kDebugMode) {
-        debugPrint('[AuthService] signInWithGoogle failed: $e');
+        debugPrint('[AuthService] Sign-in failed: $e');
       }
       rethrow;
     }

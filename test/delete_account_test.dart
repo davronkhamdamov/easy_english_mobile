@@ -36,6 +36,9 @@ class _Repository implements AuthRepository {
   UserEntity? getCurrentUser() => null;
   @override
   Future<AuthSession?> signInWithGoogle() async => null;
+
+  @override
+  Future<AuthSession?> signInWithApple() async => null;
 }
 
 void main() {

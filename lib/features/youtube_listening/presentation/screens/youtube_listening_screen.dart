@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/network/api_client.dart';
 import '../../data/repositories/youtube_listening_repository.dart';
 import '../widgets/youtube_search_tab.dart';
 
@@ -18,11 +17,8 @@ class _YoutubeListeningScreenState extends State<YoutubeListeningScreen> {
   @override
   void initState() {
     super.initState();
-    // Use ApiClient base URL (fallback to localhost:9000 or default)
     _repository = YoutubeListeningRepository(
-      apiBaseUrl: ApiClient.baseUrl.contains(':8080')
-          ? ApiClient.baseUrl.replaceAll(':8080', ':9000')
-          : 'http://172.20.10.4:9000',
+      apiBaseUrl: const String.fromEnvironment('YOUTUBE_LISTENING_API_URL'),
     );
   }
 
@@ -83,23 +79,7 @@ class _YoutubeListeningScreenState extends State<YoutubeListeningScreen> {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                'PRO',
-                style: TextStyle(
-                  color: theme.colorScheme.surface,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 10,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
+
           ],
         ),
       ),
@@ -107,7 +87,16 @@ class _YoutubeListeningScreenState extends State<YoutubeListeningScreen> {
         behavior: HitTestBehavior.opaque,
         onTap: () => FocusScope.of(context).unfocus(),
         child: SafeArea(
-          child: YoutubeSearchTab(repository: _repository),
+          child: Column(
+            children: [
+              if (_repository.usesBundledCatalog)
+                const Padding(
+                  padding: EdgeInsets.all(8),
+                  child: Text('Searching the bundled clip catalog'),
+                ),
+              Expanded(child: YoutubeSearchTab(repository: _repository)),
+            ],
+          ),
         ),
       ),
     );

@@ -158,7 +158,7 @@ class ApiClient {
     'POST',
     path,
     body: body,
-    idempotencyKey: idempotencyKey ?? _newIdempotencyKey(),
+    idempotencyKey: idempotencyKey ?? newIdempotencyKey(),
   );
 
   Future<http.Response> _request(
@@ -188,7 +188,7 @@ class ApiClient {
     return _handleResponse(await send(), send);
   }
 
-  String _newIdempotencyKey() {
+  static String newIdempotencyKey() {
     final random = Random.secure();
     const digits = '0123456789abcdef';
     return List.generate(
@@ -224,7 +224,7 @@ class ApiClient {
     String? filePath,
     String fileField = 'file',
   }) async {
-    final requestKey = _newIdempotencyKey();
+    final requestKey = newIdempotencyKey();
     Future<http.Response> send() async {
       final request = http.MultipartRequest(
         'POST',

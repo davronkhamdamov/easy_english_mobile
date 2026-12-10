@@ -21,6 +21,21 @@ class GrammarPracticeRemoteDataSource {
     );
   }
 
+  Future<void> submitKnowledgeCheck(
+    String topicId,
+    Map<String, String> answers, {
+    String? idempotencyKey,
+  }) async {
+    final response = await _client.post(
+      '/api/v1/grammar/exercise/submit/',
+      {'topic_id': topicId, 'answers': answers},
+      idempotencyKey: idempotencyKey,
+    );
+    if (response.statusCode != 200) {
+      throw StateError('Could not save the knowledge check.');
+    }
+  }
+
   Future<String> createLaunchPrompt(String lessonId) async {
     final response = await _client.post('/api/v1/chatgpt-practice/sessions/', {
       'grammar_ids': [lessonId],

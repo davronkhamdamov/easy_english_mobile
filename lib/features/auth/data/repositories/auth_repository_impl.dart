@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/auth_session.dart';
 import '../../domain/entities/user_entity.dart';
@@ -22,8 +24,17 @@ class AuthRepositoryImpl implements AuthRepository {
        _apiClient = apiClient ?? ApiClient();
 
   @override
-  Future<AuthSession?> signInWithGoogle() async {
-    final userCredential = await _firebaseAuthDataSource.signInWithGoogle();
+  Future<AuthSession?> signInWithGoogle() =>
+      _exchangeFirebaseSession(_firebaseAuthDataSource.signInWithGoogle());
+
+  @override
+  Future<AuthSession?> signInWithApple() =>
+      _exchangeFirebaseSession(_firebaseAuthDataSource.signInWithApple());
+
+  Future<AuthSession?> _exchangeFirebaseSession(
+    Future<UserCredential?> signIn,
+  ) async {
+    final userCredential = await signIn;
     if (userCredential == null) return null;
 
     final user = userCredential.user;
@@ -34,11 +45,14 @@ class AuthRepositoryImpl implements AuthRepository {
       throw Exception('Failed to retrieve Firebase ID token');
     }
 
-    return await _authRemoteDataSource.exchangeGoogleToken(idToken);
+    return await _authRemoteDataSource.exchangeFirebaseToken(idToken);
   }
 
   @override
-  Future<void> deleteAccount() => _authRemoteDataSource.deleteAccount();
+  Future<void> deleteAccount() async {
+    await _firebaseAuthDataSource.revokeAppleAuthorization();
+    await _authRemoteDataSource.deleteAccount();
+  }
 
   @override
   Future<void> signOut() async {

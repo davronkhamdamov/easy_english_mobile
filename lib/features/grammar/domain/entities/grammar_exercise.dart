@@ -55,7 +55,7 @@ class GrammarExercise {
       topicId: json['topic_id'] as String? ?? json['topicId'] as String? ?? '',
       ruleId: json['rule_id'] as String? ?? json['ruleId'] as String? ?? '',
       type: ExerciseTypeExtension.fromString(json['type'] as String? ?? 'multiple_choice'),
-      prompt: json['prompt'] as String? ?? '',
+      prompt: (json['prompt'] ?? json['question']) as String? ?? '',
       sentenceWithBlank: json['sentence_with_blank'] as String? ?? json['sentenceWithBlank'] as String?,
       options: (json['options'] as List<dynamic>?)?.map((e) => e.toString()).toList() ?? [],
       correctAnswer: json['correct_answer'] as String? ?? json['correctAnswer'] as String? ?? '',

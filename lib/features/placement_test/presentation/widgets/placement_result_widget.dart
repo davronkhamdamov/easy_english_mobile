@@ -130,6 +130,11 @@ class PlacementResultWidget extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+          if (result.sectionScores.isNotEmpty &&
+              !result.sectionScores.containsKey('Listening')) ...[
+            const Text('Listening was unavailable for this diagnostic.'),
+            const SizedBox(height: 12),
+          ],
           ...result.sectionScores.entries.map((entry) {
             final score = entry.value.score;
             final level = entry.value.level;

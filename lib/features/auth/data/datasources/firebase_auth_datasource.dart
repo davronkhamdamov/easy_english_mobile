@@ -1,8 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 abstract class FirebaseAuthDataSource {
   Future<UserCredential?> signInWithGoogle();
+  Future<UserCredential?> signInWithApple();
+  Future<void> revokeAppleAuthorization();
   Future<void> signOut();
   User? get currentUser;
 }
@@ -17,25 +20,64 @@ class FirebaseAuthDataSourceImpl implements FirebaseAuthDataSource {
 
   @override
   Future<UserCredential?> signInWithGoogle() async {
-    await _initializeGoogleSignIn();
-
-    late final GoogleSignInAccount googleUser;
+    debugPrint('[Google sign-in] Requesting Google credentials.');
     try {
-      googleUser = await _googleSignIn.authenticate();
+      await _initializeGoogleSignIn();
+      final googleUser = await _googleSignIn.authenticate();
+      final credential = GoogleAuthProvider.credential(
+        idToken: googleUser.authentication.idToken,
+      );
+      debugPrint(
+        '[Google sign-in] Exchanging Google credentials with Firebase.',
+      );
+      return await _auth.signInWithCredential(credential);
     } on GoogleSignInException catch (error) {
+      // Android can report an OAuth configuration failure as a cancellation.
+      debugPrint('[Google sign-in] Google SDK returned ${error.code.name}.');
       if (error.code == GoogleSignInExceptionCode.canceled ||
           error.code == GoogleSignInExceptionCode.interrupted ||
           error.code == GoogleSignInExceptionCode.uiUnavailable) {
         return null;
       }
       rethrow;
+    } on FirebaseAuthException catch (error) {
+      debugPrint('[Google sign-in] Firebase Auth returned ${error.code}.');
+      rethrow;
+    }
+  }
+
+  @override
+  Future<UserCredential?> signInWithApple() async {
+    try {
+      return await _auth.signInWithProvider(
+        AppleAuthProvider()
+          ..addScope('email')
+          ..addScope('name'),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (error.code == 'canceled') return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<void> revokeAppleAuthorization() async {
+    final user = _auth.currentUser;
+    if (user == null ||
+        !user.providerData.any(
+          (provider) => provider.providerId == 'apple.com',
+        )) {
+      return;
     }
 
-    final AuthCredential credential = GoogleAuthProvider.credential(
-      idToken: googleUser.authentication.idToken,
+    final credential = await user.reauthenticateWithProvider(
+      AppleAuthProvider(),
     );
-
-    return await _auth.signInWithCredential(credential);
+    final code = credential.additionalUserInfo?.authorizationCode;
+    if (code == null || code.isEmpty) {
+      throw StateError('Apple did not return an authorization code.');
+    }
+    await _auth.revokeTokenWithAuthorizationCode(code);
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../design_system/design_system.dart';
@@ -40,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Timer? _autoStepTimer;
   int _currentStep = 0;
 
-  bool _isGoogleLoading = false;
+  bool? _signingInWithApple;
 
   static const List<_OnboardingSlide> _slides = [
     _OnboardingSlide(
@@ -105,17 +106,22 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleGoogleClick() async {
-    if (_isGoogleLoading) return;
-    if (widget.onGooglePressed != null) {
-      widget.onGooglePressed!();
+  Future<void> _signIn({required bool withApple}) async {
+    if (_signingInWithApple != null) return;
+    final onPressed = withApple
+        ? widget.onApplePressed
+        : widget.onGooglePressed;
+    if (onPressed != null) {
+      onPressed();
       return;
     }
-    setState(() => _isGoogleLoading = true);
+    setState(() => _signingInWithApple = withApple);
     try {
-      final session = await AuthService().signInWithGoogle();
+      final auth = AuthService();
+      final session = await (withApple
+          ? auth.signInWithApple()
+          : auth.signInWithGoogle());
       if (mounted) {
-        setState(() => _isGoogleLoading = false);
         if (session != null) {
           final userName = session.user.fullName.isNotEmpty
               ? session.user.fullName
@@ -130,17 +136,28 @@ class _LoginScreenState extends State<LoginScreen> {
           if (Navigator.of(context).canPop()) {
             Navigator.of(context).pop();
           }
+        } else if (!withApple &&
+            !kIsWeb &&
+            defaultTargetPlatform == TargetPlatform.android) {
+          DSSnackbar.show(
+            context,
+            message: 'Google sign-in didn’t finish. Please try again.',
+            variant: DSSnackbarVariant.warning,
+          );
         }
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _isGoogleLoading = false);
         DSSnackbar.show(
           context,
-          message: 'Could not sign in. Check your connection and try again.',
+          message: withApple
+              ? 'Could not sign in. Check your connection and try again.'
+              : 'Google sign-in failed. Please try again.',
           variant: DSSnackbarVariant.danger,
         );
       }
+    } finally {
+      if (mounted) setState(() => _signingInWithApple = null);
     }
   }
 
@@ -253,26 +270,30 @@ class _LoginScreenState extends State<LoginScreen> {
                             size: DSButtonSize.lg,
                             fullWidth: true,
                             isPill: true,
-                            isLoading: _isGoogleLoading,
+                            isLoading: _signingInWithApple == false,
+                            disabled: _signingInWithApple == true,
                             leftIcon: const FaIcon(
                               FontAwesomeIcons.google,
                               size: 20.0,
                             ),
-                            onPressed: _handleGoogleClick,
+                            onPressed: () => _signIn(withApple: false),
                           ),
 
                           AppSpacing.gapVerticalSm,
 
-                          // Only offer Apple sign-in when an implementation is supplied.
-                          if (widget.onApplePressed != null)
+                          if (widget.onApplePressed != null ||
+                              (!kIsWeb &&
+                                  defaultTargetPlatform == TargetPlatform.iOS))
                             DSButton(
                               text: 'Continue with Apple',
                               variant: DSButtonVariant.socialApple,
                               size: DSButtonSize.lg,
                               fullWidth: true,
                               isPill: true,
+                              isLoading: _signingInWithApple == true,
+                              disabled: _signingInWithApple == false,
                               leftIcon: const Icon(Icons.apple, size: 22.0),
-                              onPressed: widget.onApplePressed,
+                              onPressed: () => _signIn(withApple: true),
                             ),
 
                           AppSpacing.gapVerticalLg,

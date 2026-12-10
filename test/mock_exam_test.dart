@@ -241,10 +241,10 @@ void main() {
 
       expect(find.text('Mock Exam Performance Report'), findsOneWidget);
       expect(find.text('7.5'), findsOneWidget);
-      expect(find.text('PRACTICE BAND SCORE'), findsOneWidget);
+      expect(find.text('READING AND LISTENING ESTIMATE'), findsOneWidget);
       expect(find.textContaining('CEFR'), findsNothing);
       expect(
-        find.text('This is a practice score, not an official IELTS result or a prediction of your exam score.'),
+        find.text('Writing and Speaking are pending evaluation.'),
         findsOneWidget,
       );
       expect(find.textContaining('try a full timed practice test'), findsOneWidget);

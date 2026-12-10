@@ -120,5 +120,6 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/logo/app_icon_1024.png"
+  image_path_ios: "assets/logo/app_icon_ios_1024.png"
   remove_alpha_ios: true
 

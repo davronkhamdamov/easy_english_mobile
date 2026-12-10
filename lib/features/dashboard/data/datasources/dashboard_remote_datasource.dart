@@ -25,10 +25,8 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
   @override
   Future<DashboardStats> fetchDashboardStats() async {
-    final offsetMinutes = DateTime.now().timeZoneOffset.inMinutes;
-    final response = await _apiClient.get(
-      '/api/v1/dashboard/overview/?timezone_offset_minutes=$offsetMinutes',
-    );
+    // The dashboard and daily quests use the same UTC day boundary.
+    final response = await _apiClient.get('/api/v1/dashboard/overview/');
     if (response.statusCode != 200) {
       throw Exception(
         'Failed to fetch dashboard statistics: ${response.statusCode}',
@@ -180,7 +178,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
   }
 
   AchievementMotivationOverviewModel _buildLocalFallbackMotivation() {
-    final todayDate = DateTime.now();
+    final todayDate = DateTime.now().toUtc();
     final todayWeekday = todayDate.weekday; // 1 = Mon, 7 = Sun
     final daysNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -222,7 +220,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
   @override
   Future<bool> activateStreakFreeze() async {
     try {
-      final response = await _apiClient.post('/api/v1/daily-quest/freeze', {});
+      final response = await _apiClient.post('/api/v1/daily-quest/freeze/', {});
       if (response.statusCode == 200) {
         return true;
       }
@@ -239,7 +237,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
   @override
   Future<DailyQuestResponseModel> fetchDailyQuestToday() async {
-    final response = await _apiClient.get('/api/v1/daily-quest/today');
+    final response = await _apiClient.get('/api/v1/daily-quest/today/');
     if (response.statusCode != 200) {
       throw Exception('Could not load daily quest.');
     }
@@ -250,7 +248,7 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
 
   @override
   Future<DailyQuestResponseModel> completeDailyQuest() async {
-    final response = await _apiClient.post('/api/v1/daily-quest/complete', {});
+    final response = await _apiClient.post('/api/v1/daily-quest/complete/', {});
     if (response.statusCode != 200) {
       throw Exception('Could not verify daily quest completion.');
     }

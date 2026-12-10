@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../auth/data/auth_service.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../notification/presentation/notifications_screen.dart';
@@ -192,7 +193,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           title: const Text('Delete account?'),
           content: const Text(
             'This permanently deletes your Easy English account and signs you '
-            'out. This action cannot be undone. Your Google account is not deleted.',
+            'out. This action cannot be undone.',
           ),
           actions: [
             TextButton(
@@ -274,6 +275,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    const url = String.fromEnvironment(
+      'PRIVACY_POLICY_URL',
+      defaultValue: 'https://easy-english.uz/policy',
+    );
+    final uri = Uri.tryParse(url);
+    if (uri != null &&
+        uri.scheme == 'https' &&
+        uri.host.isNotEmpty &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      return;
+    }
+    if (mounted) {
+      DSSnackbar.show(
+        context,
+        message: 'Privacy policy is unavailable.',
+        variant: DSSnackbarVariant.danger,
+      );
+    }
   }
 
   void _showHelpCenter() {
@@ -520,6 +542,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.help_outline_rounded,
                     title: 'Help Center',
                     onTap: _showHelpCenter,
+                    theme: theme,
+                  ),
+                  _buildDivider(theme),
+                  _buildProfileTile(
+                    icon: Icons.privacy_tip_outlined,
+                    title: 'Privacy Policy',
+                    onTap: _openPrivacyPolicy,
                     theme: theme,
                   ),
                   _buildDivider(theme),

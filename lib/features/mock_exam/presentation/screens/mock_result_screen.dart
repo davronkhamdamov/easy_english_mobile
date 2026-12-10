@@ -54,7 +54,7 @@ class MockResultScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text(
-                    'PRACTICE BAND SCORE',
+                    'READING AND LISTENING ESTIMATE',
                     style: theme.textTheme.labelMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       letterSpacing: 1.2,
@@ -63,12 +63,14 @@ class MockResultScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    result.overallBandScore.toStringAsFixed(1),
+                    result.overallBandScore > 0
+                        ? result.overallBandScore.toStringAsFixed(1)
+                        : '—',
                     style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.bold, color: theme.colorScheme.onPrimaryContainer),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'This is a practice score, not an official IELTS result or a prediction of your exam score.',
+                    'Writing and Speaking are pending evaluation.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onPrimaryContainer,
@@ -86,8 +88,8 @@ class MockResultScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                     children: [
-                      _badge(theme, 'Reading', result.readingBandScore.toStringAsFixed(1)),
-                      _badge(theme, 'Listening', result.listeningBandScore.toStringAsFixed(1)),
+                      _badge(theme, 'Reading', result.readingBandScore > 0 ? result.readingBandScore.toStringAsFixed(1) : '—'),
+                      _badge(theme, 'Listening', result.listeningBandScore > 0 ? result.listeningBandScore.toStringAsFixed(1) : '—'),
                       _badge(theme, 'Correct', '${result.correctCount}/${result.totalQuestions}'),
                     ],
                   ),

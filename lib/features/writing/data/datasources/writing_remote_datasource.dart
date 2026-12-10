@@ -9,13 +9,13 @@ class WritingRemoteDatasource {
   WritingRemoteDatasource({ApiClient? client})
       : _client = client ?? ApiClient();
 
-  /// Submits IELTS essay for AI evaluation (POST /api/v1/writing/evaluate/)
+  /// Submits IELTS essay for AI evaluation (POST /api/v1/ai/evaluate-writing)
   Future<WritingEvaluationModel> evaluateEssay({
     required String essayText,
     required String prompt,
     String taskType = 'task2',
   }) async {
-    final response = await _client.post('/api/v1/writing/evaluate/', {
+    final response = await _client.post('/api/v1/ai/evaluate-writing', {
       'essay_text': essayText,
       'prompt': prompt,
       'task_type': taskType,

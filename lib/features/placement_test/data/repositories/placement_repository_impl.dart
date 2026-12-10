@@ -24,7 +24,7 @@ class PlacementRepositoryImpl implements PlacementRepository {
     required int totalTimeSeconds,
   }) async {
     final payload = {
-      'answers': answers,
+      'user_answers': answers,
       'total_time_seconds': totalTimeSeconds,
     };
     final model = await _remoteDatasource.submitPlacementTest(payload);

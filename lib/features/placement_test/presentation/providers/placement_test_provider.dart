@@ -74,21 +74,26 @@ class PlacementTestProvider extends ChangeNotifier {
     isCompleted: _state.result != null,
     remainingSeconds: (600 - _state.elapsedSeconds).clamp(0, 600),
   );
-  EstimatedBandScore? get calculatedScore => _state.result != null
-      ? EstimatedBandScore(
-          overallBand: _state.result!.estimatedIeltsBand,
-          grammarBand: _state.result!.estimatedIeltsBand,
-          vocabularyBand: _state.result!.estimatedIeltsBand,
-          readingBand: _state.result!.estimatedIeltsBand,
-          listeningBand: _state.result!.estimatedIeltsBand,
-          cefrEquivalent: 'CEFR ${_state.result!.estimatedCefrLevel}',
-          skillBreakdown: _state.result!.sectionScores.map(
-            (k, v) => MapEntry(k, v.score / 10.0),
-          ),
-          strengths: const ['Completed Diagnostic Assessment'],
-          weaknesses: _state.result!.weakAreas,
-        )
-      : null;
+  EstimatedBandScore? get calculatedScore {
+    final result = _state.result;
+    if (result == null) return null;
+
+    final bands = <String, double>{
+      for (final entry in result.sectionScores.entries)
+        entry.key: ?entry.value.band,
+    };
+    return EstimatedBandScore(
+      overallBand: result.estimatedIeltsBand,
+      grammarBand: bands['Grammar'] ?? 0,
+      vocabularyBand: bands['Vocabulary'] ?? 0,
+      readingBand: bands['Reading'] ?? 0,
+      listeningBand: bands['Listening'] ?? 0,
+      cefrEquivalent: result.estimatedCefrLevel,
+      skillBreakdown: bands,
+      strengths: const [],
+      weaknesses: result.weakAreas,
+    );
+  }
   StudyPlanRecommendation? get studyPlan => _state.result != null
       ? StudyPlanRecommendation.generate(
           bandScore: calculatedScore!,
