@@ -7,6 +7,7 @@ import '../../../core/notifications/push_notification_service.dart';
 import '../../../design_system/components/interactive_text/word_lookup_info.dart';
 import '../../../design_system/components/snackbar/ds_snackbar.dart';
 import '../domain/entities/auth_session.dart';
+import '../domain/entities/telegram_membership_status.dart';
 import '../domain/entities/user_entity.dart';
 import '../domain/repositories/auth_repository.dart';
 import 'repositories/auth_repository_impl.dart';
@@ -35,6 +36,14 @@ class AuthService {
 
   AuthRepository _repository;
   UserEntity? _currentUser;
+  TelegramMembershipStatus? _loginMembership;
+
+  TelegramMembershipStatus? takeLoginMembership() {
+    final status = _loginMembership;
+    _loginMembership = null;
+    return status;
+  }
+
   bool _expiring = false;
   final ApiClient _apiClient = ApiClient();
 
@@ -121,6 +130,7 @@ class AuthService {
 
   Future<void> _clearSessionData() async {
     _currentUser = null;
+    _loginMembership = null;
     WordLookupDictionaryService().clearAccountState();
     try {
       await PushNotificationService().setAccount(null);
@@ -146,6 +156,7 @@ class AuthService {
       final session = await signIn();
       if (session != null) {
         _currentUser = session.user;
+        _loginMembership = session.telegramMembership;
         WordLookupDictionaryService().clearAccountState();
         await PushNotificationService().setAccount(session.user.id);
         authStatus.value = AuthStatus.authenticated;

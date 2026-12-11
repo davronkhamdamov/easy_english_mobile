@@ -1,25 +1,22 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../../../../design_system/design_system.dart';
 import '../../data/auth_service.dart';
+import '../widgets/login_welcome_artwork.dart';
 
 class _OnboardingSlide {
-  final IconData icon;
+  final DSHeroIllustrationVariant illustration;
   final String title;
   final String subtitle;
 
   const _OnboardingSlide({
-    required this.icon,
+    required this.illustration,
     required this.title,
     required this.subtitle,
   });
 }
 
-/// Clean, production-grade Login / Welcome Screen built entirely using
-/// reusable Design System components without one-time or inline components.
-/// Features a fully responsive swipeable, auto-stepping hero onboarding section with dynamic content.
 class LoginScreen extends StatefulWidget {
   final VoidCallback? onGooglePressed;
   final VoidCallback? onApplePressed;
@@ -40,24 +37,43 @@ class _LoginScreenState extends State<LoginScreen> {
   late final PageController _pageController;
   Timer? _autoStepTimer;
   int _currentStep = 0;
+  bool _reduceMotion = false;
 
   bool? _signingInWithApple;
 
   static const List<_OnboardingSlide> _slides = [
     _OnboardingSlide(
-      icon: Icons.headphones_outlined,
-      title: 'Better sound. Better focus.',
-      subtitle: 'Plug in, tune out, and stay in the zone.',
-    ),
-    _OnboardingSlide(
-      icon: Icons.auto_awesome_outlined,
+      illustration: DSHeroIllustrationVariant.aiPractice,
       title: 'Personalized AI Practice.',
       subtitle: 'Adaptive IELTS exercises tailored to your level.',
     ),
     _OnboardingSlide(
-      icon: Icons.trending_up_rounded,
+      illustration: DSHeroIllustrationVariant.progress,
       title: 'Track Your Progress.',
-      subtitle: 'Real-time band score estimates & instant feedback.',
+      subtitle: 'See words learned, grammar topics completed, and IELTS bands.',
+    ),
+    _OnboardingSlide(
+      illustration: DSHeroIllustrationVariant.vocabulary,
+      title: 'Build Your Vocabulary.',
+      subtitle:
+          'Save words to your Word Bank and practise them with flashcards.',
+    ),
+    _OnboardingSlide(
+      illustration: DSHeroIllustrationVariant.grammarBreakdown,
+      title: 'Grammar Breakdown',
+      subtitle:
+          'Break down sentences and practise grammar topics you’ve learned.',
+    ),
+    _OnboardingSlide(
+      illustration: DSHeroIllustrationVariant.wordLookups,
+      title: 'Word Lookups',
+      subtitle: 'Tap unfamiliar words to see their meanings as you read.',
+    ),
+    _OnboardingSlide(
+      illustration: DSHeroIllustrationVariant.youListen,
+      title: 'YouListen',
+      subtitle:
+          'Practise listening with real videos and interactive subtitles.',
     ),
   ];
 
@@ -65,11 +81,18 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: 0);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
     _startAutoStepTimer();
   }
 
   void _startAutoStepTimer() {
     _autoStepTimer?.cancel();
+    if (_reduceMotion) return;
     _autoStepTimer = Timer.periodic(
       const Duration(seconds: 3, milliseconds: 500),
       (_) {
@@ -81,10 +104,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _goToPage(int pageIndex) {
-    if (_currentStep != pageIndex) {
-      setState(() => _currentStep = pageIndex);
-    }
-    if (_pageController.hasClients) {
+    if (!_pageController.hasClients) return;
+    if (_reduceMotion) {
+      _pageController.jumpToPage(pageIndex);
+    } else {
       _pageController.animateToPage(
         pageIndex,
         duration: const Duration(milliseconds: 400),
@@ -93,8 +116,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  void _onManualSwipe(int nextIndex) {
-    _autoStepTimer?.cancel();
+  void _onPageChanged(int nextIndex) {
     setState(() => _currentStep = nextIndex);
     _startAutoStepTimer();
   }
@@ -163,148 +185,255 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final backgroundColor = isDark
-        ? AppColors.darkBackground
-        : AppColors.lightBackground;
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final accent = isDark ? AppColors.accentGreen : AppColors.accentGreenDark;
+    final showApple =
+        widget.onApplePressed != null ||
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Top Hero Section: Fully Swipeable Onboarding PageView with Drag & Touch Handlers
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onHorizontalDragEnd: (details) {
-                          if (details.primaryVelocity != null) {
-                            if (details.primaryVelocity! < -150) {
-                              // Swipe Left -> Next Slide
-                              final nextStep =
-                                  (_currentStep + 1) % _slides.length;
-                              _goToPage(nextStep);
-                            } else if (details.primaryVelocity! > 150) {
-                              // Swipe Right -> Previous Slide
-                              final prevStep =
-                                  (_currentStep - 1 + _slides.length) %
-                                  _slides.length;
-                              _goToPage(prevStep);
-                            }
-                          }
-                        },
-                        child: SizedBox(
-                          height: 360.0,
-                          child: PageView.builder(
-                            controller: _pageController,
-                            physics: const BouncingScrollPhysics(
-                              parent: AlwaysScrollableScrollPhysics(),
-                            ),
-                            onPageChanged: _onManualSwipe,
-                            itemCount: _slides.length,
-                            itemBuilder: (context, index) {
-                              final slide = _slides[index];
-                              return Container(
-                                color: AppColors.transparent,
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Expanded(
-                                      child: DSHeroIllustration(height: 230.0),
-                                    ),
-                                    AppSpacing.gapVerticalSm,
-                                    // Reusable DS Auth Header with Dynamic Slide Icon, Title, and Subtitle
-                                    DSAuthHeader(
-                                      iconData: slide.icon,
-                                      iconSize: 32.0,
-                                      title: slide.title,
-                                      subtitle: slide.subtitle,
-                                    ),
-                                  ],
-                                ),
-                              );
-                            },
-                          ),
+    final sheetHeight = MediaQuery.sizeOf(context).height * 0.45;
+    final slideProgress = Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 240),
+        child: DSSegmentedProgressIndicator(
+          totalSegments: _slides.length,
+          activeSegments: _currentStep + 1,
+          autoStep: false,
+          showCompletedSegments: false,
+          activeColor: accent,
+          inactiveColor: colors.onSurfaceVariant.withValues(alpha: 0.62),
+          height: 4,
+          gap: 8,
+          padding: EdgeInsets.zero,
+          onStepChanged: (step) => _goToPage(step - 1),
+        ),
+      ),
+    );
+
+    final sheet = Material(
+      color: colors.surface,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minHeight: sheetHeight),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.lg,
+              AppSpacing.xs,
+              AppSpacing.lg,
+              AppSpacing.lg,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    slideProgress,
+                    Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 300),
+                        child: IndexedStack(
+                          alignment: Alignment.topCenter,
+                          index: _currentStep,
+                          children: [
+                            for (final slide in _slides)
+                              _LoginSlideCopy(slide: slide),
+                          ],
                         ),
                       ),
-
-                      // Bottom Anchored Section: Synced Segmented Progress Indicator & Action Buttons
-                      Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          AppSpacing.gapVerticalMd,
-
-                          // Synced 3-Segment Progress Indicator
-                          DSSegmentedProgressIndicator(
-                            totalSegments: _slides.length,
-                            activeSegments: _currentStep + 1,
-                            autoStep: false,
-                            height: 4.5,
-                            gap: 12.0,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.sm,
-                              vertical: AppSpacing.xs,
-                            ),
-                            onStepChanged: (step) {
-                              _goToPage(step - 1);
-                            },
-                          ),
-
-                          AppSpacing.gapVerticalMd,
-
-                          // Google Auth Button (DSButton socialGoogle)
-                          DSButton(
-                            text: 'Continue with Google',
-                            variant: DSButtonVariant.socialGoogle,
-                            size: DSButtonSize.lg,
-                            fullWidth: true,
-                            isPill: true,
-                            isLoading: _signingInWithApple == false,
-                            disabled: _signingInWithApple == true,
-                            leftIcon: const FaIcon(
-                              FontAwesomeIcons.google,
-                              size: 20.0,
-                            ),
-                            onPressed: () => _signIn(withApple: false),
-                          ),
-
-                          AppSpacing.gapVerticalSm,
-
-                          if (widget.onApplePressed != null ||
-                              (!kIsWeb &&
-                                  defaultTargetPlatform == TargetPlatform.iOS))
-                            DSButton(
-                              text: 'Continue with Apple',
-                              variant: DSButtonVariant.socialApple,
-                              size: DSButtonSize.lg,
-                              fullWidth: true,
-                              isPill: true,
-                              isLoading: _signingInWithApple == true,
-                              disabled: _signingInWithApple == false,
-                              leftIcon: const Icon(Icons.apple, size: 22.0),
-                              onPressed: () => _signIn(withApple: true),
-                            ),
-
-                          AppSpacing.gapVerticalLg,
-                        ],
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.lg),
+                  child: _LoginActions(
+                    showApple: showApple,
+                    signingInWithApple: _signingInWithApple,
+                    onGooglePressed: () => _signIn(withApple: false),
+                    onApplePressed: () => _signIn(withApple: true),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+
+    return Scaffold(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 472),
+          child: ColoredBox(
+            color: isDark ? const Color(0xFF16281B) : const Color(0xFFE5F1DB),
+            child: SafeArea(
+              left: false,
+              right: false,
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            // Reserve space for artwork before the page scrolls.
+                            height: 152,
+                            child: LoginWelcomeArtwork(
+                              controller: _pageController,
+                              illustrations: [
+                                for (final slide in _slides) slide.illustration,
+                              ],
+                              currentIndex: _currentStep,
+                              accentColor: accent,
+                              onPageChanged: _onPageChanged,
+                            ),
+                          ),
+                        ),
+                        sheet,
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoginSlideCopy extends StatelessWidget {
+  final _OnboardingSlide slide;
+
+  const _LoginSlideCopy({required this.slide});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            slide.title,
+            textAlign: TextAlign.center,
+            style: AppTypography.display.copyWith(
+              color: colors.onSurface,
+              letterSpacing: -1.1,
+              height: 1.08,
+            ),
+          ),
+        ),
+        AppSpacing.gapVerticalSm,
+        Text(
+          slide.subtitle,
+          textAlign: TextAlign.center,
+          style: AppTypography.bodyMd.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
+class _LoginActions extends StatelessWidget {
+  final bool showApple;
+  final bool? signingInWithApple;
+  final VoidCallback onGooglePressed;
+  final VoidCallback onApplePressed;
+
+  const _LoginActions({
+    required this.showApple,
+    required this.signingInWithApple,
+    required this.onGooglePressed,
+    required this.onApplePressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isSigningIn = signingInWithApple != null;
+    final buttonStyle = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size.fromHeight(54)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      ),
+      textStyle: WidgetStatePropertyAll(
+        theme.textTheme.labelLarge?.merge(
+          AppTypography.button.copyWith(fontSize: AppTypography.fontMd),
+        ),
+      ),
+      shape: const WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(16)),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OutlinedButton.icon(
+          onPressed: isSigningIn ? null : onGooglePressed,
+          style: buttonStyle.merge(
+            OutlinedButton.styleFrom(
+              foregroundColor: colors.onSurface,
+              backgroundColor: colors.surface,
+              side: BorderSide(color: colors.outline),
+            ),
+          ),
+          icon: signingInWithApple == false
+              ? const _LoginProgress(provider: 'Google')
+              : const DSGoogleLogo(size: 20),
+          label: const Text(
+            'Continue with Google',
+            textAlign: TextAlign.center,
+          ),
+        ),
+        if (showApple) ...[
+          AppSpacing.gapVerticalSm,
+          FilledButton.icon(
+            onPressed: isSigningIn ? null : onApplePressed,
+            style: buttonStyle,
+            icon: signingInWithApple == true
+                ? const _LoginProgress(provider: 'Apple')
+                : const Icon(Icons.apple, size: 22),
+            label: const Text(
+              'Continue with Apple',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LoginProgress extends StatelessWidget {
+  final String provider;
+
+  const _LoginProgress({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: SizedBox.square(
+        dimension: 20,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          semanticsLabel: 'Signing in with $provider',
         ),
       ),
     );

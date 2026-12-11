@@ -203,10 +203,6 @@ class PushNotificationService {
         _fcmToken = null;
       }
 
-      if (_fcmToken != null && userId != null) {
-        await registerDeviceToken(userId: userId, deviceToken: _fcmToken!);
-      }
-
       // Listen for token refreshes
       _messaging.onTokenRefresh.listen((newToken) async {
         _fcmToken = newToken;
@@ -264,11 +260,16 @@ class PushNotificationService {
           await subscribeToTopic(topic);
         }
       }
-
-      _isInitialized = true;
     } catch (e) {
       debugPrint('Error initializing PushNotificationService: $e');
-      _isInitialized = true;
+    }
+    _isInitialized = true;
+
+    // Authentication may have completed while push was initializing.
+    final accountId = _activeAccountId;
+    final token = _fcmToken;
+    if (accountId != null && token != null) {
+      await registerDeviceToken(userId: accountId, deviceToken: token);
     }
   }
 

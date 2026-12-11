@@ -179,7 +179,10 @@ class _AuthWrapperState extends State<AuthWrapper> {
               ),
             );
           case AuthStatus.authenticated:
-            return const TelegramMembershipGate(child: DashboardScreen());
+            return TelegramMembershipGate(
+              consumeLoginMembership: AuthService.instance.takeLoginMembership,
+              child: const DashboardScreen(),
+            );
           case AuthStatus.unauthenticated:
             return const LoginScreen();
         }

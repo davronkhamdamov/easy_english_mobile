@@ -1,5 +1,6 @@
 import '../widgets/learning_progress_model.dart';
 import '../../../../design_system/components/loading/test_loading_skeleton.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
 import '../../../grammar/presentation/screens/grammar_roadmap_screen.dart';
@@ -65,7 +66,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   WidgetBuilder? _pausedPractice;
   late int _currentIndex;
 
-  static const _destinations = [
+  static const _allDestinations = [
     NavigationDestination(
       icon: Icon(Icons.home_outlined),
       selectedIcon: Icon(Icons.home_rounded),
@@ -98,6 +99,11 @@ class _DashboardScreenState extends State<DashboardScreen>
     ),
   ];
 
+  static const _visibleTabIndices = [0, 1, 2, if (!kReleaseMode) 3, 4, 5];
+  static final _destinations = [
+    for (final index in _visibleTabIndices) _allDestinations[index],
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -106,7 +112,7 @@ class _DashboardScreenState extends State<DashboardScreen>
     _wordBankRepository =
         widget.wordBankRepository ?? WordBankDI.createRepository();
     final initialIndex = widget.initialIndex;
-    _currentIndex = initialIndex >= 0 && initialIndex < _destinations.length
+    _currentIndex = _visibleTabIndices.contains(initialIndex)
         ? initialIndex
         : 0;
 
@@ -451,8 +457,8 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _currentIndex,
-        onDestinationSelected: _selectTab,
+        selectedIndex: _visibleTabIndices.indexOf(_currentIndex),
+        onDestinationSelected: (index) => _selectTab(_visibleTabIndices[index]),
         destinations: _destinations,
         labelTextStyle: theme.platform == TargetPlatform.iOS
             ? WidgetStateProperty.resolveWith(

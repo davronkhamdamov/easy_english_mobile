@@ -13,6 +13,7 @@ class DSSegmentedProgressIndicator extends StatefulWidget {
   final ValueChanged<int>? onStepChanged;
   final Color? activeColor;
   final Color? inactiveColor;
+  final bool showCompletedSegments;
   final double height;
   final double gap;
   final EdgeInsetsGeometry padding;
@@ -27,6 +28,7 @@ class DSSegmentedProgressIndicator extends StatefulWidget {
     this.onStepChanged,
     this.activeColor,
     this.inactiveColor,
+    this.showCompletedSegments = true,
     this.height = 4.5,
     this.gap = 10.0,
     this.padding = const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
@@ -86,6 +88,9 @@ class _DSSegmentedProgressIndicatorState
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final animationDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : AppAnimations.normal;
     final effectiveActiveColor = widget.activeColor ?? AppColors.accentGreen;
     final effectiveInactiveColor =
         widget.inactiveColor ??
@@ -97,40 +102,41 @@ class _DSSegmentedProgressIndicatorState
       padding: widget.padding,
       child: Row(
         children: List.generate(widget.totalSegments, (index) {
-          final isActive = index < effectiveCount;
+          final isCurrent = index + 1 == effectiveCount;
+          final isActive =
+              isCurrent ||
+              (widget.showCompletedSegments && index < effectiveCount);
+          final onTap = widget.onStepChanged == null && !widget.autoStep
+              ? null
+              : () {
+                  setState(() => _currentActiveCount = index + 1);
+                  widget.onStepChanged?.call(index + 1);
+                };
           return Expanded(
-            child: GestureDetector(
-              onTap: () {
-                setState(() {
-                  _currentActiveCount = index + 1;
-                });
-                widget.onStepChanged?.call(_currentActiveCount);
-              },
-              child: MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: AnimatedContainer(
-                  duration: AppAnimations.normal,
-                  curve: Curves.easeInOut,
-                  margin: EdgeInsets.only(
-                    right: index == widget.totalSegments - 1 ? 0 : widget.gap,
-                  ),
-                  height: widget.height,
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? effectiveActiveColor
-                        : effectiveInactiveColor,
-                    borderRadius: BorderRadius.circular(widget.height / 2),
-                    boxShadow: isActive
-                        ? [
-                            BoxShadow(
-                              color: effectiveActiveColor.withValues(
-                                alpha: 0.4,
-                              ),
-                              blurRadius: 6.0,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
+            child: Semantics(
+              label: 'Step ${index + 1} of ${widget.totalSegments}',
+              selected: isCurrent,
+              button: onTap != null,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: BorderRadius.circular(8),
+                child: SizedBox(
+                  height: onTap == null ? widget.height : 48,
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: AnimatedContainer(
+                      duration: animationDuration,
+                      curve: Curves.easeInOut,
+                      margin: EdgeInsets.symmetric(horizontal: widget.gap / 2),
+                      width: double.infinity,
+                      height: widget.height,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? effectiveActiveColor
+                            : effectiveInactiveColor,
+                        borderRadius: BorderRadius.circular(widget.height / 2),
+                      ),
+                    ),
                   ),
                 ),
               ),

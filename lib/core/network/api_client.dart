@@ -179,7 +179,13 @@ class ApiClient {
         return await (() async {
           final response = await client.send(request);
           return http.Response.fromStream(response);
-        })().timeout(requestTimeout);
+        })().timeout(
+          requestTimeout,
+          onTimeout: () => throw TimeoutException(
+            '$method ${request.url.origin}${request.url.path} did not respond',
+            requestTimeout,
+          ),
+        );
       } finally {
         client.close();
       }

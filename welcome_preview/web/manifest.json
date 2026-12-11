@@ -1,0 +1,35 @@
+{
+    "name": "Easy English Welcome Preview",
+    "short_name": "Easy English Preview",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#FAFCF8",
+    "theme_color": "#48782B",
+    "description": "A standalone gallery of welcome layouts for Easy English.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

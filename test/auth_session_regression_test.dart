@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:easy_english/core/network/api_client.dart';
+import 'package:easy_english/core/notifications/push_notification_service.dart';
 import 'package:easy_english/features/auth/data/auth_service.dart';
 import 'package:easy_english/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:easy_english/features/auth/data/datasources/auth_remote_datasource.dart';
@@ -9,9 +13,16 @@ import 'package:easy_english/features/auth/domain/entities/user_entity.dart';
 import 'package:easy_english/features/auth/domain/repositories/auth_repository.dart';
 import 'package:easy_english/features/auth/presentation/screens/login_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+// ignore: depend_on_referenced_packages
+import 'package:firebase_core_platform_interface/test.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 class _FailingFirebaseSource implements FirebaseAuthDataSource {
   bool failAppleRevocation = false;
@@ -182,4 +193,88 @@ void main() {
       expect(service.authStatus.value, AuthStatus.unauthenticated);
     },
   );
+
+  test('sign-in keeps a cached push token in device registration', () async {
+    setupFirebaseCoreMocks();
+    await Firebase.initializeApp();
+    AndroidFlutterLocalNotificationsPlugin.registerWith();
+    const messaging = MethodChannel('plugins.flutter.io/firebase_messaging');
+    const localNotifications = MethodChannel(
+      'dexterous.com/flutter/local_notifications',
+    );
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final tokenCached = Completer<void>();
+    final finishInitialization = Completer<void>();
+    messenger.setMockMethodCallHandler(messaging, (call) async {
+      if (call.method == 'Messaging#getInitialMessage') {
+        tokenCached.complete();
+        await finishInitialization.future;
+        return null;
+      }
+      return switch (call.method) {
+        'Messaging#requestPermission' => <String, int>{
+          'authorizationStatus': 1,
+        },
+        'Messaging#getToken' => {'token': 'cached-push-token'},
+        _ => null,
+      };
+    });
+    messenger.setMockMethodCallHandler(localNotifications, (call) async {
+      return switch (call.method) {
+        'initialize' || 'requestNotificationsPermission' => true,
+        _ => null,
+      };
+    });
+    addTearDown(() {
+      messenger.setMockMethodCallHandler(messaging, null);
+      messenger.setMockMethodCallHandler(localNotifications, null);
+    });
+
+    final pushService = PushNotificationService();
+    addTearDown(
+      () => http.runWithClient(
+        () => pushService.setAccount(null),
+        () => MockClient((_) async => http.Response('{}', 200)),
+      ),
+    );
+    final requests = <http.Request>[];
+    await http.runWithClient(
+      () async {
+        final initialization = pushService.initialize();
+        try {
+          await Future.any([tokenCached.future, initialization]);
+          expect(pushService.fcmToken, 'cached-push-token');
+
+          final session = await AuthRemoteDataSourceImpl()
+              .exchangeFirebaseToken('firebase-token');
+          await pushService.setAccount(session.user.id);
+        } finally {
+          finishInitialization.complete();
+          await initialization;
+        }
+      },
+      () => MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/auth/google') {
+          return http.Response(
+            '{"access_token":"access","user":{"id":"account"}}',
+            200,
+          );
+        }
+        return http.Response('{}', 200);
+      }),
+    );
+    expect(requests.map((request) => request.url.path), [
+      '/api/v1/auth/google',
+      '/api/v1/notifications/devices',
+    ]);
+    expect(jsonDecode(requests[0].body), {'id_token': 'firebase-token'});
+    expect(requests[1].headers['Authorization'], 'Bearer access');
+    expect(jsonDecode(requests[1].body), {
+      'user_id': 'account',
+      'device_token': 'cached-push-token',
+      'platform': 'android',
+    });
+  });
 }

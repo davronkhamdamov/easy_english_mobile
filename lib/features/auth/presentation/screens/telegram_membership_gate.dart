@@ -6,16 +6,19 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/network/api_client.dart';
 import '../../data/auth_service.dart';
+import '../../domain/entities/telegram_membership_status.dart';
 
 class TelegramMembershipGate extends StatefulWidget {
   const TelegramMembershipGate({
     super.key,
     required this.child,
     this.apiClient,
+    this.consumeLoginMembership,
   });
 
   final Widget child;
   final ApiClient? apiClient;
+  final TelegramMembershipStatus? Function()? consumeLoginMembership;
 
   @override
   State<TelegramMembershipGate> createState() => _TelegramMembershipGateState();
@@ -38,7 +41,14 @@ class _TelegramMembershipGateState extends State<TelegramMembershipGate>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _check();
+    final initialStatus = widget.consumeLoginMembership?.call();
+    if (initialStatus == null) {
+      _check();
+    } else {
+      _allowed = initialStatus.allowed;
+      _linked = initialStatus.linked;
+      _statusLoaded = true;
+    }
     _scheduleRechecks();
   }
 

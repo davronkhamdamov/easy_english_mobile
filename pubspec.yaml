@@ -58,6 +58,7 @@ dependencies:
   google_mobile_ads: ^9.2.0
   markdown: ^7.3.1
   flutter_markdown_plus: ^1.0.12
+  lottie: ^3.5.1
 
 dev_dependencies:
   flutter_test:
@@ -86,6 +87,7 @@ flutter:
 
   # Assets bundled with the application
   assets:
+    - assets/animations/welcome/
     - assets/data/
     - assets/logo/
     - assets/models/
