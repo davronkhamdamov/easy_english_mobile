@@ -78,8 +78,11 @@ class AuthService {
   /// Verifies active authentication session. Requires BOTH a valid user AND a valid backend token.
   Future<bool> checkAuth() async {
     try {
-      final user = _repository.getCurrentUser();
-      if (user == null) {
+      final appReviewSession = await _apiClient.isAppReviewSession();
+      final firebaseUser = appReviewSession
+          ? null
+          : _repository.getCurrentUser();
+      if (firebaseUser == null && !appReviewSession) {
         await _clearSessionData();
         authStatus.value = AuthStatus.unauthenticated;
         return false;
@@ -103,7 +106,13 @@ class AuthService {
       }
 
       final accountId = await _apiClient.getUserId();
-      if (accountId == null || accountId.isEmpty) {
+      final user = appReviewSession
+          ? await _repository.getAppReviewUser()
+          : firebaseUser;
+      if (accountId == null ||
+          accountId.isEmpty ||
+          user == null ||
+          (appReviewSession && user.id != accountId)) {
         await _clearSessionData();
         authStatus.value = AuthStatus.unauthenticated;
         return false;
@@ -148,6 +157,9 @@ class AuthService {
 
   Future<AuthSession?> signInWithApple() =>
       _completeSignIn(_repository.signInWithApple);
+
+  Future<AuthSession?> signInForAppReview(String email, String password) =>
+      _completeSignIn(() => _repository.signInForAppReview(email, password));
 
   Future<AuthSession?> _completeSignIn(
     Future<AuthSession?> Function() signIn,

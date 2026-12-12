@@ -31,6 +31,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthSession?> signInWithApple() =>
       _exchangeFirebaseSession(_firebaseAuthDataSource.signInWithApple());
 
+  @override
+  Future<AuthSession> signInForAppReview(String email, String password) =>
+      _authRemoteDataSource.signInForAppReview(email, password);
+
+  @override
+  Future<UserEntity?> getAppReviewUser() =>
+      _authRemoteDataSource.getAppReviewUser();
+
   Future<AuthSession?> _exchangeFirebaseSession(
     Future<UserCredential?> signIn,
   ) async {

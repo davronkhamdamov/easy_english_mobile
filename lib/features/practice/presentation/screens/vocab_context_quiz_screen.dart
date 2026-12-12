@@ -4,12 +4,12 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../design_system/components/badge/ds_badge.dart';
 import '../../../../design_system/components/button/ds_button.dart';
+import '../../../../design_system/components/choice/ds_choice_option_tile.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
 import '../../../word_bank/data/repositories/word_bank_repository_impl.dart';
 import '../../../word_bank/domain/entities/flashcard_item.dart';
 import '../../domain/entities/polysemy_vocab_item.dart';
-import '../widgets/vocab_option_tile.dart';
 import '../widgets/vocab_quiz_summary_view.dart';
 import '../widgets/vocab_sense_explanation_sheet.dart';
 
@@ -34,6 +34,8 @@ class VocabContextQuizScreen extends StatefulWidget {
 }
 
 class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
+  static final _optionPrefix = RegExp(r'^[A-D]\)\s*');
+
   final AudioPlayer _audioPlayer = AudioPlayer();
   final WordBankRepositoryImpl _wordBankRepo = WordBankRepositoryImpl();
 
@@ -423,13 +425,16 @@ class _VocabContextQuizScreenState extends State<VocabContextQuizScreen> {
                       final isCorrect =
                           index == currentQuestion.correctOptionIndex;
 
-                      return VocabOptionTile(
-                        optionText: option,
+                      return DSChoiceOptionTile(
+                        text: option.replaceFirst(_optionPrefix, ''),
                         index: index,
                         isSelected: isSelected,
-                        isSubmitted: _isSubmitted,
-                        isCorrect: isCorrect,
-                        onTap: () => _selectOption(index),
+                        result: switch ((_isSubmitted, isCorrect, isSelected)) {
+                          (true, true, _) => DSChoiceOptionResult.correct,
+                          (true, false, true) => DSChoiceOptionResult.incorrect,
+                          _ => null,
+                        },
+                        onTap: _isSubmitted ? null : () => _selectOption(index),
                       );
                     }),
 

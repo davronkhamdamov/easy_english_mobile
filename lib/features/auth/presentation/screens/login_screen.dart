@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
 import '../../data/auth_service.dart';
 import '../widgets/login_welcome_artwork.dart';
+import 'app_review_sign_in_screen.dart';
 
 class _OnboardingSlide {
   final DSHeroIllustrationVariant illustration;
@@ -191,6 +192,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final showApple =
         widget.onApplePressed != null ||
         (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+    final showAppReview =
+        !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
     final sheetHeight = MediaQuery.sizeOf(context).height * 0.45;
     final slideProgress = Center(
@@ -256,6 +259,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     signingInWithApple: _signingInWithApple,
                     onGooglePressed: () => _signIn(withApple: false),
                     onApplePressed: () => _signIn(withApple: true),
+                    onAppReviewPressed: showAppReview
+                        ? () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const AppReviewSignInScreen(),
+                            ),
+                          )
+                        : null,
                   ),
                 ),
               ],
@@ -351,12 +361,14 @@ class _LoginActions extends StatelessWidget {
   final bool? signingInWithApple;
   final VoidCallback onGooglePressed;
   final VoidCallback onApplePressed;
+  final VoidCallback? onAppReviewPressed;
 
   const _LoginActions({
     required this.showApple,
     required this.signingInWithApple,
     required this.onGooglePressed,
     required this.onApplePressed,
+    required this.onAppReviewPressed,
   });
 
   @override
@@ -415,6 +427,11 @@ class _LoginActions extends StatelessWidget {
             ),
           ),
         ],
+        if (onAppReviewPressed != null)
+          TextButton(
+            onPressed: isSigningIn ? null : onAppReviewPressed,
+            child: const Text('App Review sign-in'),
+          ),
       ],
     );
   }

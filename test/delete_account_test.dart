@@ -39,6 +39,13 @@ class _Repository implements AuthRepository {
 
   @override
   Future<AuthSession?> signInWithApple() async => null;
+
+  @override
+  Future<AuthSession> signInForAppReview(String email, String password) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserEntity?> getAppReviewUser() async => null;
 }
 
 void main() {

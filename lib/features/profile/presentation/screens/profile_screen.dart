@@ -2,15 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../auth/data/auth_service.dart';
 import '../../../../design_system/design_system.dart';
-import '../../../notification/presentation/notifications_screen.dart';
+import '../../data/repositories/profile_repository_impl.dart';
+import '../../domain/repositories/profile_repository.dart';
 import '../widgets/color_palette_selector_sheet.dart';
 import '../widgets/chatgpt_link_dialog.dart';
+import 'feedback_screen.dart';
 
 /// Full-featured Profile Screen styled with the global monochrome design system.
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.chatGptLinked});
+  const ProfileScreen({super.key, this.chatGptLinked, this.repository});
 
   final bool? chatGptLinked;
+  final ProfileRepository? repository;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -19,6 +22,22 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
   bool _deletingAccount = false;
+
+  Future<void> _openFeedback() async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => FeedbackScreen(
+          repository: widget.repository ?? ProfileRepositoryImpl(),
+        ),
+      ),
+    );
+    if (sent != true || !mounted) return;
+    DSSnackbar.show(
+      context,
+      message: 'Feedback sent. Thank you!',
+      variant: DSSnackbarVariant.success,
+    );
+  }
 
   String _getThemeLabel(ThemeMode mode) {
     switch (mode) {
@@ -506,20 +525,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     onTap: _showColorPaletteSelectorModal,
                     theme: theme,
                   ),
-                  _buildDivider(theme),
-                  _buildProfileTile(
-                    icon: Icons.notifications_none_rounded,
-                    title: 'Notifications',
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const NotificationsScreen(),
-                        ),
-                      );
-                    },
-                    theme: theme,
-                  ),
                 ],
               ),
             ),
@@ -542,6 +547,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: Icons.help_outline_rounded,
                     title: 'Help Center',
                     onTap: _showHelpCenter,
+                    theme: theme,
+                  ),
+                  _buildDivider(theme),
+                  _buildProfileTile(
+                    icon: Icons.feedback_outlined,
+                    title: 'Send feedback',
+                    onTap: _openFeedback,
                     theme: theme,
                   ),
                   _buildDivider(theme),

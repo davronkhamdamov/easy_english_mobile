@@ -862,6 +862,73 @@ void main() {
       },
     );
 
+    for (final theme in [AppTheme.lightThemeFor(), AppTheme.darkThemeFor()]) {
+      testWidgets(
+        'YearlyActivityScreen and home card match in ${theme.brightness.name} mode',
+        (tester) async {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: YearlyActivityScreen(
+                year: '2026',
+                dailyActivity: [
+                  DailyLearningActivity(
+                    date: DateTime(2026, 1, 2),
+                    durationSeconds: 60,
+                    activityCount: 1,
+                  ),
+                ],
+              ),
+            ),
+          );
+
+          final january = tester.widget<Wrap>(
+            find.descendant(
+              of: find.byType(GridView),
+              matching: find.byType(Wrap),
+            ).first,
+          );
+          final fills = january.children
+              .whereType<Container>()
+              .take(2)
+              .map((tile) => (tile.decoration! as BoxDecoration).color!);
+          final background = theme.scaffoldBackgroundColor;
+          final contrasts = fills.map((fill) {
+            final tileLuminance = Color.alphaBlend(fill, background)
+                .computeLuminance();
+            final backgroundLuminance = background.computeLuminance();
+            final (lighter, darker) = theme.brightness == Brightness.dark
+                ? (tileLuminance, backgroundLuminance)
+                : (backgroundLuminance, tileLuminance);
+            return (lighter + 0.05) / (darker + 0.05);
+          }).toList();
+
+          expect(january.children.first, isA<SizedBox>());
+          expect(contrasts.first, greaterThan(1.25));
+          expect(contrasts.last, greaterThan(contrasts.first));
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: const Scaffold(body: SkillActivityProgressCardWidget()),
+            ),
+          );
+          final firstRow = tester.widget<Row>(
+            find.descendant(
+              of: find.byType(SkillActivityProgressCardWidget),
+              matching: find.byType(Row),
+            ).first,
+          );
+          final cardTile = firstRow.children.first as Container;
+          final cardFill = (cardTile.decoration! as BoxDecoration).color!;
+          expect(
+            Color.alphaBlend(cardFill, theme.colorScheme.surface),
+            Color.alphaBlend(fills.first, background),
+          );
+        },
+      );
+    }
+
     for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
       testWidgets('Dashboard uses a fixed bottom bar on $platform', (
         tester,

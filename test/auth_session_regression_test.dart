@@ -7,6 +7,7 @@ import 'package:easy_english/features/auth/data/auth_service.dart';
 import 'package:easy_english/features/auth/data/datasources/firebase_auth_datasource.dart';
 import 'package:easy_english/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:easy_english/features/auth/data/models/auth_session_model.dart';
+import 'package:easy_english/features/auth/data/models/user_model.dart';
 import 'package:easy_english/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:easy_english/features/auth/domain/entities/auth_session.dart';
 import 'package:easy_english/features/auth/domain/entities/user_entity.dart';
@@ -62,6 +63,13 @@ class _DeletionRemote implements AuthRemoteDataSource {
   @override
   Future<AuthSessionModel> exchangeFirebaseToken(String idToken) =>
       throw StateError('Canceled sign-in must not exchange a token');
+
+  @override
+  Future<AuthSessionModel> signInForAppReview(String email, String password) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserModel?> getAppReviewUser() async => null;
 }
 
 class _SessionRepository implements AuthRepository {
@@ -78,6 +86,13 @@ class _SessionRepository implements AuthRepository {
   Future<AuthSession?> signInWithApple() async => null;
 
   @override
+  Future<AuthSession> signInForAppReview(String email, String password) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserEntity?> getAppReviewUser() async => user;
+
+  @override
   Future<void> signOut() async => user = null;
 
   @override
@@ -90,6 +105,76 @@ void main() {
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
   });
+
+  test(
+    'App Review sign-in uses the password endpoint and marks the session',
+    () async {
+      final api = ApiClient();
+      final source = AuthRemoteDataSourceImpl(apiClient: api);
+      final session = await http.runWithClient(
+        () => source.signInForAppReview(
+          ' reviewer@example.com ',
+          'test-password',
+        ),
+        () => MockClient((request) async {
+          expect(request.url.path, '/api/v1/auth/login');
+          expect(jsonDecode(request.body), {
+            'email': 'reviewer@example.com',
+            'password': 'test-password',
+          });
+          return http.Response(
+            jsonEncode({
+              'access_token': 'access',
+              'refresh_token': 'refresh',
+              'user': {'id': 'review-user', 'email': 'reviewer@example.com'},
+            }),
+            200,
+          );
+        }),
+      );
+      expect(session.user.id, 'review-user');
+      expect(await api.getUserId(), 'review-user');
+      expect(await api.isAppReviewSession(), isTrue);
+      await api.clearTokens();
+      expect(await api.isAppReviewSession(), isFalse);
+    },
+  );
+
+  test(
+    'an App Review session cannot restore a different backend user',
+    () async {
+      final api = ApiClient();
+      final service = AuthService(
+        repository: _SessionRepository(
+          const UserEntity(
+            id: 'other-user',
+            email: 'reviewer@example.com',
+            fullName: 'Reviewer',
+            role: 'user',
+          ),
+        ),
+      );
+      addTearDown(() => AuthService(repository: AuthRepositoryImpl()));
+      final payload = base64Url.encode(
+        utf8.encode(
+          jsonEncode({
+            'exp':
+                DateTime.now()
+                    .add(const Duration(hours: 1))
+                    .millisecondsSinceEpoch ~/
+                1000,
+          }),
+        ),
+      );
+      await api.saveTokens(
+        accessToken: 'header.$payload.signature',
+        userId: 'review-user',
+        appReviewSession: true,
+      );
+      expect(await service.checkAuth(), isFalse);
+      expect(await api.isAppReviewSession(), isFalse);
+    },
+  );
 
   testWidgets(
     'Android shows retry feedback when Google returns without a session',
@@ -112,6 +197,40 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets(
+    'iOS login opens the review account form and validates both fields',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: LoginScreen()));
+      final review = find.text('App Review sign-in');
+      await tester.ensureVisible(review);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextFormField, 'Email'), findsOneWidget);
+      final password = find.widgetWithText(TextFormField, 'Password');
+      expect(password, findsOneWidget);
+      expect(
+        tester
+            .widget<EditableText>(
+              find.descendant(
+                of: password,
+                matching: find.byType(EditableText),
+              ),
+            )
+            .obscureText,
+        isTrue,
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter your review account email.'), findsOneWidget);
+      expect(find.text('Enter your review account password.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS}),
   );
 
   test('canceling Apple sign-in does not exchange a token', () async {

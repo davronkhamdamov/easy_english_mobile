@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:easy_english/design_system/components/choice/ds_choice_option_tile.dart';
 import 'package:easy_english/design_system/components/loading/test_loading_skeleton.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -101,8 +102,14 @@ void main() {
                               'question_type': 'multiple_choice',
                               'options': [
                                 'A: First option',
-                                'B: Second option',
+                                'B : Second option',
                               ],
+                            },
+                            {
+                              'id': 'q3',
+                              'prompt': 'When does the library close?',
+                              'question_type': 'multiple_choice',
+                              'options': ['Up to 8:30 p.m.', '9:00 p.m.'],
                             },
                           ],
                         },
@@ -147,10 +154,10 @@ void main() {
       screen.initialTest!.markdownContent,
       contains('The assigned passage text.'),
     );
-    expect(screen.initialTest!.questions.map((q) => q.id), ['q1', 'q2']);
+    expect(screen.initialTest!.questions.map((q) => q.id), ['q1', 'q2', 'q3']);
     expect(screen.allowTestSwitch, isFalse);
     expect(find.byTooltip('Select IELTS Passage'), findsNothing);
-    await tester.tap(find.text('Answer Questions (2)'));
+    await tester.tap(find.text('Answer Questions (3)'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit IELTS Test'));
     await tester.pumpAndSettle();
@@ -166,9 +173,26 @@ void main() {
 
     await tester.enterText(find.byType(TextField), '  My answer  ');
     await tester.testTextInput.receiveAction(TextInputAction.done);
-    final option = find.text('B: Second option');
+    final option = find.widgetWithText(DSChoiceOptionTile, 'Second option');
     await tester.ensureVisible(option);
+    expect(
+      find.descendant(of: option, matching: find.text('B')),
+      findsOneWidget,
+    );
     await tester.tap(option);
+    await tester.pumpAndSettle();
+
+    final plainOption = find.widgetWithText(
+      DSChoiceOptionTile,
+      'Up to 8:30 p.m.',
+    );
+    await tester.ensureVisible(plainOption);
+    expect(
+      find.descendant(of: plainOption, matching: find.text('A')),
+      findsOneWidget,
+    );
+    expect(find.text('Up to 8'), findsNothing);
+    await tester.tap(plainOption);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Submit IELTS Test'));
     await tester.pumpAndSettle();
@@ -177,7 +201,8 @@ void main() {
     expect(submissions.single['exam_paper_id'], quest.paperId);
     expect(submissions.single['user_answers'], {
       'q1': 'My answer',
-      'q2': 'B: Second option',
+      'q2': 'B : Second option',
+      'q3': 'Up to 8:30 p.m.',
     });
     expect(
       find.text('Could not save your answers. Please try again.'),

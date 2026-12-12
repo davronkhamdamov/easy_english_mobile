@@ -9,6 +9,7 @@ export '../core/theme/app_typography.dart';
 export 'components/badge/ds_badge.dart';
 export 'components/button/ds_button.dart';
 export 'components/card/ds_card.dart';
+export 'components/choice/ds_choice_option_tile.dart';
 export 'components/dialog/ds_dialog.dart';
 export 'components/footer/ds_auth_footer.dart';
 export 'components/header/ds_auth_header.dart';

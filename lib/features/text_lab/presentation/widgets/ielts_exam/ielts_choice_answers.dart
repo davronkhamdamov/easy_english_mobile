@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../../core/theme/app_colors.dart';
+import '../../../../../design_system/components/choice/ds_choice_option_tile.dart';
 import '../../../domain/entities/ielts_test_models.dart';
 
 class IeltsSingleChoiceAnswer extends StatelessWidget {
@@ -19,123 +20,40 @@ class IeltsSingleChoiceAnswer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return question.type == IeltsQuestionType.multipleChoiceSingle
-        ? _buildMultipleChoice(context, isDark)
-        : _buildGivenChoices(context, isDark);
+        ? _buildMultipleChoice()
+        : _buildGivenChoices(context);
   }
 
-  Widget _buildMultipleChoice(BuildContext context, bool isDark) {
-    final theme = Theme.of(context);
-    final primaryColor = theme.colorScheme.primary;
-
+  Widget _buildMultipleChoice() {
     return Column(
-      children: question.options.map((optionString) {
-        final optionLetter = optionString.split(':').first.trim();
-        final isSelected = selectedOption == optionLetter;
-        final isCorrect = question.correctAnswer == optionLetter;
-
-        Color borderCol = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-        Color bgCol = isDark
-            ? AppColors.darkSurfaceVariant
-            : AppColors.pureWhite;
-
-        if (submitted) {
-          if (isCorrect) {
-            borderCol = AppColors.success;
-            bgCol = AppColors.success.withValues(alpha: 0.12);
-          } else if (isSelected && !isCorrect) {
-            borderCol = AppColors.danger;
-            bgCol = AppColors.danger.withValues(alpha: 0.12);
-          }
-        } else if (isSelected) {
-          borderCol = primaryColor;
-          bgCol = primaryColor.withValues(alpha: 0.12);
-        }
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 8),
-          child: InkWell(
-            onTap: submitted ? null : () => onSelected(optionLetter),
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: bgCol,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: borderCol,
-                  width: isSelected ? 1.5 : 1,
-                ),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 26,
-                    height: 26,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSelected
-                          ? primaryColor
-                          : (isDark
-                                ? AppColors.pureWhite.withValues(alpha: 0.12)
-                                : AppColors.pitchBlack.withValues(alpha: 0.05)),
-                    ),
-                    child: Text(
-                      optionLetter,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected
-                            ? (isDark
-                                  ? AppColors.pitchBlack
-                                  : AppColors.pureWhite)
-                            : (isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      optionString,
-                      style: TextStyle(
-                        fontSize: 14,
-                        height: 1.35,
-                        color: isDark
-                            ? AppColors.darkTextPrimary
-                            : AppColors.lightTextPrimary,
-                      ),
-                    ),
-                  ),
-                  if (submitted) ...[
-                    if (isCorrect)
-                      const Icon(
-                        Icons.check_circle_rounded,
-                        color: AppColors.success,
-                        size: 20,
-                      )
-                    else if (isSelected)
-                      const Icon(
-                        Icons.cancel_rounded,
-                        color: AppColors.danger,
-                        size: 20,
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        );
-      }).toList(),
+      children: [
+        for (final (index, rawOption) in question.options.indexed)
+          _buildOption(index, IeltsChoiceOption.parse(rawOption)),
+      ],
     );
   }
 
-  Widget _buildGivenChoices(BuildContext context, bool isDark) {
+  Widget _buildOption(int index, IeltsChoiceOption option) {
+    final isSelected = selectedOption == option.value;
+    final isCorrect = question.correctAnswer == option.value;
+    return DSChoiceOptionTile(
+      index: index,
+      label: option.label?.toUpperCase(),
+      text: option.text,
+      isSelected: isSelected,
+      result: switch ((submitted, isCorrect, isSelected)) {
+        (true, true, _) => DSChoiceOptionResult.correct,
+        (true, false, true) => DSChoiceOptionResult.incorrect,
+        _ => null,
+      },
+      onTap: submitted ? null : () => onSelected(option.value),
+    );
+  }
+
+  Widget _buildGivenChoices(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final primaryColor = theme.colorScheme.primary;
     final isYesNo = question.type == IeltsQuestionType.yesNoNotGiven;
     final options = isYesNo
@@ -221,7 +139,6 @@ class IeltsMultiChoiceAnswer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
     final primaryColor = theme.colorScheme.primary;
     final expectedSet = Set<String>.from(question.correctAnswer as List);
@@ -243,82 +160,31 @@ class IeltsMultiChoiceAnswer extends StatelessWidget {
             ),
           ),
         ),
-        ...question.options.map((optionString) {
-          final optionLetter = optionString.split(':').first.trim();
-          final isSelected = selectedOptions.contains(optionLetter);
-          final isCorrect = expectedSet.contains(optionLetter);
-
-          Color borderCol = isDark
-              ? AppColors.darkBorder
-              : AppColors.lightBorder;
-          Color bgCol = isDark
-              ? AppColors.darkSurfaceVariant
-              : AppColors.pureWhite;
-
-          if (submitted) {
-            if (isCorrect && isSelected) {
-              borderCol = AppColors.success;
-              bgCol = AppColors.success.withValues(alpha: 0.12);
-            } else if (isCorrect && !isSelected) {
-              borderCol = AppColors.warning;
-              bgCol = AppColors.warning.withValues(alpha: 0.08);
-            } else if (isSelected && !isCorrect) {
-              borderCol = AppColors.danger;
-              bgCol = AppColors.danger.withValues(alpha: 0.12);
-            }
-          } else if (isSelected) {
-            borderCol = primaryColor;
-            bgCol = primaryColor.withValues(alpha: 0.12);
-          }
-
-          return Container(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: InkWell(
-              onTap: submitted ? null : () => onToggle(optionLetter, maxPicks),
-              borderRadius: BorderRadius.circular(10),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: bgCol,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(
-                    color: borderCol,
-                    width: isSelected ? 1.5 : 1,
-                  ),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      isSelected
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      color: isSelected ? primaryColor : AppColors.mutedGrey,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        optionString,
-                        style: TextStyle(
-                          fontSize: 14,
-                          height: 1.35,
-                          color: isDark
-                              ? AppColors.darkTextPrimary
-                              : AppColors.lightTextPrimary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        }),
+        for (final (index, rawOption) in question.options.indexed)
+          _buildOption(index, IeltsChoiceOption.parse(rawOption), expectedSet),
       ],
+    );
+  }
+
+  Widget _buildOption(
+    int index,
+    IeltsChoiceOption option,
+    Set<String> expected,
+  ) {
+    final isSelected = selectedOptions.contains(option.value);
+    final isCorrect = expected.contains(option.value);
+    return DSChoiceOptionTile(
+      index: index,
+      label: option.label?.toUpperCase(),
+      text: option.text,
+      isSelected: isSelected,
+      result: switch ((submitted, isCorrect, isSelected)) {
+        (true, true, true) => DSChoiceOptionResult.correct,
+        (true, true, false) => DSChoiceOptionResult.missed,
+        (true, false, true) => DSChoiceOptionResult.incorrect,
+        _ => null,
+      },
+      onTap: submitted ? null : () => onToggle(option.value, expected.length),
     );
   }
 }

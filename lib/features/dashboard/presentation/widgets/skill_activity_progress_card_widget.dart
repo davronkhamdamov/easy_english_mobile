@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/dashboard_stats.dart';
+import '../activity_heatmap_colors.dart';
 
 /// Activity Progress Card ("Card 5" / Last progress card from image).
 /// Features top title and a full-width monochrome activity matrix of squares.
@@ -68,7 +69,7 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
                 const SizedBox(height: 16),
 
                 // Main Content: Full-width Monochrome Activity Squares Matrix
-                _buildActivityGrid(theme, isDark),
+                _buildActivityGrid(theme),
               ],
             ),
           ),
@@ -77,7 +78,7 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
     );
   }
 
-  Widget _buildActivityGrid(ThemeData theme, bool isDark) {
+  Widget _buildActivityGrid(ThemeData theme) {
     final today = DateTime.now();
     final lastMonday = DateTime(
       today.year,
@@ -90,25 +91,17 @@ class SkillActivityProgressCardWidget extends StatelessWidget {
         '${entry.date.year}-${entry.date.month}-${entry.date.day}':
             entry.intensityLevel,
     };
-    final inactive = isDark
-        ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45)
-        : theme.colorScheme.outline.withValues(alpha: 0.15);
     final rows = List.generate(7, (weekday) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: List.generate(17, (week) {
           final date = start.add(Duration(days: week * 7 + weekday));
           final level = levels['${date.year}-${date.month}-${date.day}'] ?? 0;
-          final color = level == 0
-              ? inactive
-              : theme.colorScheme.primary.withValues(
-                  alpha: const [0.0, 0.25, 0.45, 0.7, 1.0][level],
-                );
           return Container(
             width: 14,
             height: 14,
             decoration: BoxDecoration(
-              color: color,
+              color: activityHeatmapColor(theme, level),
               borderRadius: BorderRadius.circular(3),
             ),
           );

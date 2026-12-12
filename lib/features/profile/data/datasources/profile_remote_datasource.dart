@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../../../../core/network/api_client.dart';
+import '../../domain/entities/feedback_category.dart';
 import '../models/user_profile_model.dart';
 
 class ProfileRemoteDatasource {
@@ -7,6 +8,22 @@ class ProfileRemoteDatasource {
 
   ProfileRemoteDatasource({ApiClient? client})
     : _client = client ?? ApiClient();
+
+  Future<void> submitFeedback({
+    required FeedbackCategory category,
+    required String title,
+    required String message,
+    required String idempotencyKey,
+  }) async {
+    final response = await _client.post('/api/v1/feedback/', {
+      'category': category.name,
+      'title': title,
+      'message': message,
+    }, idempotencyKey: idempotencyKey);
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception('Feedback submission failed (${response.statusCode})');
+    }
+  }
 
   /// Get Current User Profile (GET /api/v1/user/profile)
   Future<UserProfileModel> fetchProfile() async {

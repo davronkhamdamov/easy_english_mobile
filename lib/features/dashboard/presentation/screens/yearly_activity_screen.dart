@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/dashboard_stats.dart';
+import '../activity_heatmap_colors.dart';
 
 /// Full-screen 12-Month Activity Heatmap Screen inspired by habit tracking apps.
 /// Displays month-by-month activity grids (3x4 layout) for the full year.
@@ -36,7 +37,6 @@ class YearlyActivityScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     final bgColor = theme.scaffoldBackgroundColor;
     final textPrimaryColor = theme.colorScheme.onSurface;
@@ -103,16 +103,8 @@ class YearlyActivityScreen extends StatelessWidget {
                   mainAxisSpacing: 24,
                   childAspectRatio: 0.82,
                 ),
-                itemBuilder: (context, monthIndex) {
-                  final monthName = _months[monthIndex];
-                  return _buildMonthBlock(
-                    context,
-                    theme,
-                    monthIndex,
-                    monthName,
-                    isDark,
-                  );
-                },
+                itemBuilder: (context, monthIndex) =>
+                    _buildMonthBlock(theme, monthIndex),
               ),
               const SizedBox(height: 30),
             ],
@@ -122,22 +114,14 @@ class YearlyActivityScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMonthBlock(
-    BuildContext context,
-    ThemeData theme,
-    int monthIndex,
-    String monthName,
-    bool isDark,
-  ) {
-    final textPrimaryColor = theme.colorScheme.onSurface;
-
+  Widget _buildMonthBlock(ThemeData theme, int monthIndex) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          monthName,
+          _months[monthIndex],
           style: TextStyle(
-            color: textPrimaryColor,
+            color: theme.colorScheme.onSurface,
             fontSize: 15,
             fontWeight: FontWeight.bold,
           ),
@@ -174,7 +158,7 @@ class YearlyActivityScreen extends StatelessWidget {
                     width: tileSize.clamp(6.0, 14.0),
                     height: tileSize.clamp(6.0, 14.0),
                     decoration: BoxDecoration(
-                      color: _getHeatmapColor(theme, level, isDark),
+                      color: activityHeatmapColor(theme, level),
                       borderRadius: BorderRadius.circular(2.5),
                     ),
                   );
@@ -184,17 +168,6 @@ class YearlyActivityScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Color _getHeatmapColor(ThemeData theme, int level, bool isDark) {
-    if (level == 0) {
-      return isDark
-          ? theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35)
-          : theme.colorScheme.outline.withValues(alpha: 0.15);
-    }
-    return theme.colorScheme.primary.withValues(
-      alpha: const [0.0, 0.25, 0.45, 0.7, 1.0][level],
     );
   }
 }

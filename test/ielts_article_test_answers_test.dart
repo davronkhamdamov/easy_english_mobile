@@ -1,3 +1,4 @@
+import 'package:easy_english/design_system/components/choice/ds_choice_option_tile.dart';
 import 'package:easy_english/design_system/components/interactive_text/word_lookup_info.dart';
 import 'package:easy_english/design_system/components/rich_markdown/ds_rich_markdown.dart';
 import 'package:easy_english/features/text_lab/domain/entities/ielts_test_models.dart';
@@ -88,12 +89,20 @@ void main() {
       await tester.tap(find.text('Answer Questions (5)'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('A: Rivers'));
+      final rivers = find.widgetWithText(DSChoiceOptionTile, 'Rivers');
+      final lakes = find.widgetWithText(DSChoiceOptionTile, 'Lakes');
+      final streams = find.widgetWithText(DSChoiceOptionTile, 'Streams');
+      expect(
+        find.descendant(of: rivers, matching: find.text('A')),
+        findsOneWidget,
+      );
+      expect(find.text('A: Rivers'), findsNothing);
+      await tester.tap(rivers);
       await tester.pump();
       expect(find.text('1 of 5 question sections completed'), findsOneWidget);
-      await tester.tap(find.text('B: Lakes'));
+      await tester.tap(lakes);
       await tester.pump();
-      await tester.tap(find.text('C: Streams'));
+      await tester.tap(streams);
       await tester.pumpAndSettle();
       expect(
         find.text('You can only select up to 2 options for this question.'),
@@ -131,6 +140,17 @@ void main() {
       expect(find.text('IELTS BAND ESTIMATE: 7.0'), findsOneWidget);
       await tester.tap(find.text('Review Answers'));
       await tester.pumpAndSettle();
+      final reviewedRivers = tester.widget<DSChoiceOptionTile>(rivers);
+      expect(reviewedRivers.result, DSChoiceOptionResult.correct);
+      expect(reviewedRivers.onTap, isNull);
+      expect(
+        tester.widget<DSChoiceOptionTile>(lakes).result,
+        DSChoiceOptionResult.incorrect,
+      );
+      expect(
+        tester.widget<DSChoiceOptionTile>(streams).result,
+        DSChoiceOptionResult.missed,
+      );
       expect(tester.widget<TextField>(find.byType(TextField)).enabled, isFalse);
       expect(
         tester.widget<DropdownButton<String>>(firstHeading).onChanged,

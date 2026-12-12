@@ -77,6 +77,27 @@ class FeatureMatchItem {
   });
 }
 
+/// A multiple-choice option with an optional authored letter prefix.
+class IeltsChoiceOption {
+  const IeltsChoiceOption._({required this.label, required this.text});
+
+  static final _prefix = RegExp(r'^([A-Za-z])\s*[:.)]\s*');
+
+  factory IeltsChoiceOption.parse(String option) {
+    final raw = option.trim();
+    final prefix = _prefix.firstMatch(raw);
+    return IeltsChoiceOption._(
+      label: prefix?.group(1),
+      text: prefix == null ? raw : raw.substring(prefix.end),
+    );
+  }
+
+  final String? label;
+  final String text;
+
+  String get value => label ?? text;
+}
+
 /// Question model supporting all IELTS test formats.
 class IeltsTestQuestion {
   final String id;

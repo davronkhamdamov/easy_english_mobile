@@ -1,3 +1,4 @@
+import '../../domain/entities/feedback_category.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_remote_datasource.dart';
 import '../models/user_profile_model.dart';
@@ -7,6 +8,21 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   ProfileRepositoryImpl({ProfileRemoteDatasource? remoteDatasource})
     : _remoteDatasource = remoteDatasource ?? ProfileRemoteDatasource();
+
+  @override
+  Future<void> submitFeedback({
+    required FeedbackCategory category,
+    required String title,
+    required String message,
+    required String idempotencyKey,
+  }) {
+    return _remoteDatasource.submitFeedback(
+      category: category,
+      title: title,
+      message: message,
+      idempotencyKey: idempotencyKey,
+    );
+  }
 
   @override
   Future<UserProfileModel> fetchProfile() {

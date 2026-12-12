@@ -108,10 +108,14 @@ class ApiClient {
       await _storage.read(key: 'refresh_token');
   Future<String?> getUserId() async => await _storage.read(key: 'user_id');
 
+  Future<bool> isAppReviewSession() async =>
+      await _storage.read(key: 'app_review_session') == 'true';
+
   Future<void> saveTokens({
     required String accessToken,
     String? refreshToken,
     String? userId,
+    bool appReviewSession = false,
   }) async {
     await _storage.write(key: 'access_token', value: accessToken);
     if (refreshToken != null && refreshToken.isNotEmpty) {
@@ -120,10 +124,20 @@ class ApiClient {
     if (userId != null && userId.isNotEmpty) {
       await _storage.write(key: 'user_id', value: userId);
     }
+    if (appReviewSession) {
+      await _storage.write(key: 'app_review_session', value: 'true');
+    } else {
+      await _storage.delete(key: 'app_review_session');
+    }
   }
 
   Future<void> clearTokens() async {
-    for (final key in ['access_token', 'refresh_token', 'user_id']) {
+    for (final key in [
+      'access_token',
+      'refresh_token',
+      'user_id',
+      'app_review_session',
+    ]) {
       await _storage.delete(key: key);
     }
   }

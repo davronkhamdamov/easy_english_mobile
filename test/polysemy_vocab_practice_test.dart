@@ -3,11 +3,11 @@ import 'dart:convert';
 import 'package:easy_english/core/network/api_client.dart';
 import 'package:easy_english/core/theme/app_colors.dart';
 import 'package:easy_english/core/theme/app_theme.dart';
+import 'package:easy_english/design_system/components/choice/ds_choice_option_tile.dart';
 import 'package:easy_english/design_system/components/rich_markdown/ds_rich_markdown.dart';
 import 'package:easy_english/features/practice/data/datasources/vocabulary_test_remote_datasource.dart';
 import 'package:easy_english/features/practice/presentation/screens/vocab_context_quiz_screen.dart';
 import 'package:easy_english/features/practice/presentation/widgets/vocabulary_lesson_tests.dart';
-import 'package:easy_english/features/practice/presentation/widgets/vocab_option_tile.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -204,8 +204,13 @@ void main() {
     );
     expect(quiz.items.single.questions.single.highlightedWord, 'runs');
     expect(quiz.items.single.senses.single.definition, 'Manage');
-    expect(find.byType(VocabOptionTile), findsNWidgets(4));
-    await tester.tap(find.text('Manage'));
+    expect(find.byType(DSChoiceOptionTile), findsNWidgets(4));
+    final manage = find.widgetWithText(DSChoiceOptionTile, 'Manage');
+    expect(
+      find.descendant(of: manage, matching: find.text('B')),
+      findsOneWidget,
+    );
+    await tester.tap(manage);
     await tester.pumpAndSettle();
     expect(
       find.text('Here, runs means manages the laboratory.'),

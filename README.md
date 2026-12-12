@@ -11,6 +11,17 @@ Start with the navigation guide, then read the current implementation and tests 
 - [Word Bank and Vocabulary](lib/features/word_bank/README.md)
 - [Learning Activities and Text Lab](lib/features/text_lab/README.md)
 
+## iOS distribution
+
+Sign in to Xcode with access to Apple Developer team `H49BTTJH5V`. In App Store Connect, use the iOS app record for `uz.cordialsoft.easyenglish`. Set `IOS_BUILD_NUMBER` to a build number higher than the latest build for the version in App Store Connect.
+
+```sh
+flutter build ipa --release --build-number="$IOS_BUILD_NUMBER" \
+  --export-options-plist=ios/ExportOptions.plist
+```
+
+Upload the IPA from `build/ios/ipa/` with Transporter, or open the archive in `build/ios/archive/` and use **Distribute App → App Store Connect** in Xcode Organizer. [Apple’s upload instructions](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/)
+
 ## 🏛️ Architecture Overview
 
 ```

@@ -11,9 +11,11 @@ class AdMobService {
 
   static bool _isInitialized = false;
 
+  static bool get isSupported => !kIsWeb && Platform.isAndroid;
+
   /// Initializes the Google Mobile Ads SDK.
   static Future<void> initialize() async {
-    if (_isInitialized) return;
+    if (!isSupported || _isInitialized) return;
     try {
       await MobileAds.instance.initialize();
       _isInitialized = true;
@@ -43,80 +45,35 @@ class AdMobService {
   static const String testAndroidBannerId =
       'ca-app-pub-3940256099942544/6300978111';
 
-  /// Banner Ad Unit ID
-  static String get bannerAdUnitId {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useTestAds ? testAndroidBannerId : productionAndroidBannerId;
-    } else if (Platform.isIOS) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/2934735716'
-          : const String.fromEnvironment('ADMOB_IOS_BANNER_ID');
-    }
-    return '';
-  }
+  static String get bannerAdUnitId => !isSupported
+      ? ''
+      : useTestAds
+      ? testAndroidBannerId
+      : productionAndroidBannerId;
 
-  /// Interstitial Ad Unit ID (Full Screen Ad)
-  static String get interstitialAdUnitId {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/1033173712'
-          : const String.fromEnvironment('ADMOB_ANDROID_INTERSTITIAL_ID');
-    } else if (Platform.isIOS) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/4411468910'
-          : const String.fromEnvironment('ADMOB_IOS_INTERSTITIAL_ID');
-    }
-    return '';
-  }
+  static String get interstitialAdUnitId => !isSupported
+      ? ''
+      : useTestAds
+      ? 'ca-app-pub-3940256099942544/1033173712'
+      : const String.fromEnvironment('ADMOB_ANDROID_INTERSTITIAL_ID');
 
-  /// Rewarded Video Ad Unit ID (User earns reward/tokens for watching)
-  static String get rewardedAdUnitId {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/5224354917'
-          : const String.fromEnvironment('ADMOB_ANDROID_REWARDED_ID');
-    } else if (Platform.isIOS) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/1712485313'
-          : const String.fromEnvironment('ADMOB_IOS_REWARDED_ID');
-    }
-    return '';
-  }
+  static String get rewardedAdUnitId => !isSupported
+      ? ''
+      : useTestAds
+      ? 'ca-app-pub-3940256099942544/5224354917'
+      : const String.fromEnvironment('ADMOB_ANDROID_REWARDED_ID');
 
-  /// App Open Ad Unit ID (Shows on app launch / foreground resume)
-  static String get appOpenAdUnitId {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/9257395921'
-          : const String.fromEnvironment('ADMOB_ANDROID_APP_OPEN_ID');
-    } else if (Platform.isIOS) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/5575463023'
-          : const String.fromEnvironment('ADMOB_IOS_APP_OPEN_ID');
-    }
-    return '';
-  }
+  static String get appOpenAdUnitId => !isSupported
+      ? ''
+      : useTestAds
+      ? 'ca-app-pub-3940256099942544/9257395921'
+      : const String.fromEnvironment('ADMOB_ANDROID_APP_OPEN_ID');
 
-  /// Rewarded Interstitial Ad Unit ID (Unskippable full screen rewarded format)
-  static String get rewardedInterstitialAdUnitId {
-    if (kIsWeb) return '';
-    if (Platform.isAndroid) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/5354046379'
-          : const String.fromEnvironment(
-              'ADMOB_ANDROID_REWARDED_INTERSTITIAL_ID',
-            );
-    } else if (Platform.isIOS) {
-      return useTestAds
-          ? 'ca-app-pub-3940256099942544/6978759866'
-          : const String.fromEnvironment('ADMOB_IOS_REWARDED_INTERSTITIAL_ID');
-    }
-    return '';
-  }
+  static String get rewardedInterstitialAdUnitId => !isSupported
+      ? ''
+      : useTestAds
+      ? 'ca-app-pub-3940256099942544/5354046379'
+      : const String.fromEnvironment('ADMOB_ANDROID_REWARDED_INTERSTITIAL_ID');
 
   // ==========================================
   // INTERSTITIAL ADS HELPER
@@ -128,7 +85,6 @@ class AdMobService {
   /// Preloads an interstitial ad to be shown later without delay.
   static void loadInterstitialAd() {
     if (interstitialAdUnitId.isEmpty) return;
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_interstitialAd != null || _isInterstitialLoading) return;
 
     _isInterstitialLoading = true;
@@ -202,7 +158,6 @@ class AdMobService {
   /// Preloads a rewarded video ad.
   static void loadRewardedAd() {
     if (rewardedAdUnitId.isEmpty) return;
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_rewardedAd != null || _isRewardedLoading) return;
 
     _isRewardedLoading = true;
@@ -276,7 +231,6 @@ class AdMobService {
   /// Preloads a rewarded interstitial ad.
   static void loadRewardedInterstitialAd() {
     if (rewardedInterstitialAdUnitId.isEmpty) return;
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_rewardedInterstitialAd != null || _isRewardedInterstitialLoading) {
       return;
     }
@@ -365,7 +319,6 @@ class AdMobService {
   /// Preloads an App Open ad.
   static void loadAppOpenAd() {
     if (appOpenAdUnitId.isEmpty) return;
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) return;
     if (_appOpenAd != null || _isAppOpenLoading) return;
 
     _isAppOpenLoading = true;
@@ -460,11 +413,6 @@ class _AdMobBannerWidgetState extends State<AdMobBannerWidget> {
   }
 
   void _loadBannerAd() {
-    if (kIsWeb || (!Platform.isAndroid && !Platform.isIOS)) {
-      setState(() => _isAdFailed = true);
-      return;
-    }
-
     final adUnitId = AdMobService.bannerAdUnitId;
     if (adUnitId.isEmpty) {
       setState(() => _isAdFailed = true);

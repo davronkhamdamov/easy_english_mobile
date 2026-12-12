@@ -148,14 +148,12 @@ class _DailyQuestScreenState extends State<DailyQuestScreen> {
           final question = section.allQuestions.firstWhere(
             (q) => q.id == answer.key,
           );
-          final index = answer.value.length == 1
-              ? answer.value.codeUnitAt(0) - 65
-              : -1;
-          final value =
-              question.questionType == QuestionType.multipleChoice &&
-                  index >= 0 &&
-                  index < question.options.length
-              ? question.options[index]
+          final value = question.questionType == QuestionType.multipleChoice
+              ? question.options.firstWhere(
+                  (option) =>
+                      IeltsChoiceOption.parse(option).value == answer.value,
+                  orElse: () => answer.value,
+                )
               : answer.value;
           _provider.recordAnswer(answer.key, value);
         }

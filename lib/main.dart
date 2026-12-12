@@ -18,7 +18,6 @@ void main() async {
   final initialPalette = await ThemeController.loadPalette();
   final themeController = ThemeController(initialMode, initialPalette);
 
-  // Initialize Google Mobile Ads SDK for real ad monetization
   AdMobService.initialize().catchError((e) {
     debugPrint('AdMobService init error: $e');
   });

@@ -24,6 +24,14 @@ end
 
 require File.expand_path(File.join('packages', 'flutter_tools', 'bin', 'podhelper'), flutter_root)
 
+# The Flutter dependency is shared with Android. Keep its native SDK out of iOS.
+module IOSPluginFilter
+  def flutter_get_plugins_list(dependencies, platform)
+    super.reject { |plugin| platform == 'ios' && plugin['name'] == 'google_mobile_ads' }
+  end
+end
+singleton_class.prepend(IOSPluginFilter)
+
 flutter_ios_podfile_setup
 
 target 'Runner' do

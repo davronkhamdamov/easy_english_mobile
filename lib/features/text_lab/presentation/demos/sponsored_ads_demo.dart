@@ -7,6 +7,8 @@ import '../../../../design_system/components/button/ds_button.dart';
 
 mixin SponsoredAdsDemo<T extends StatefulWidget> on State<T> {
   Widget buildSponsoredAdsDemo(bool isDark) {
+    if (!AdMobService.isSupported) return const SizedBox.shrink();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
