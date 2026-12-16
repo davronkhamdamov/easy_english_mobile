@@ -3,8 +3,8 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:markdown/markdown.dart' as md;
 
 import '../../../../design_system/components/interactive_text/word_lookup_info.dart';
-import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../../../design_system/components/rich_markdown/ds_rich_markdown_theme.dart';
+import '../../../grammar/presentation/widgets/lesson_grammar_markdown.dart';
 import '../../../word_bank/data/repositories/word_bank_repository_impl.dart';
 import '../../../word_bank/domain/entities/flashcard_item.dart';
 import '../../../word_bank/domain/repositories/word_bank_repository.dart';
@@ -13,6 +13,7 @@ class VocabularyLessonArticle extends StatefulWidget {
   const VocabularyLessonArticle({
     super.key,
     required this.markdown,
+    this.lessonId,
     required this.cefrLevel,
     required this.theme,
     this.enableWordLookup = false,
@@ -21,6 +22,7 @@ class VocabularyLessonArticle extends StatefulWidget {
   });
 
   final String markdown;
+  final String? lessonId;
   final String cefrLevel;
   final DSRichMarkdownThemeData theme;
   final bool enableWordLookup;
@@ -97,10 +99,11 @@ class _VocabularyLessonArticleState extends State<VocabularyLessonArticle> {
   }
 
   @override
-  Widget build(BuildContext context) => DSRichMarkdown(
+  Widget build(BuildContext context) => LessonGrammarMarkdown(
     widget.markdown,
+    lessonId: widget.lessonId,
     themeData: widget.theme,
-    enableInteractiveWordLookup: widget.enableWordLookup,
+    enableWordLookup: widget.enableWordLookup,
     showLineNumbers: true,
     onTapLink: widget.onTapLink,
     onWordSaved: (info, isSaved) {

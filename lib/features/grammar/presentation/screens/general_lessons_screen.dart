@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../design_system/components/rich_markdown/ds_rich_markdown.dart';
 import '../../data/repositories/grammar_repository_impl.dart';
 import '../../domain/entities/grammar_lesson_category.dart';
 import '../../domain/entities/grammar_topic.dart';
 import '../../domain/repositories/grammar_repository.dart';
 import '../widgets/grammar_topic_card.dart';
 import '../widgets/lesson_category_card.dart';
+import '../widgets/lesson_grammar_markdown.dart';
 import 'grammar_article_screen.dart';
 
 /// Lists categories before opening the lessons in a selected category.
@@ -258,7 +258,7 @@ class _GeneralLessonDetailScreen extends StatelessWidget {
           Text(topic.description, style: Theme.of(context).textTheme.bodyLarge),
         ],
         const SizedBox(height: 16),
-        DSRichMarkdown(topic.markdownContent),
+        LessonGrammarMarkdown(topic.markdownContent, lessonId: topic.id),
       ],
     ),
   );

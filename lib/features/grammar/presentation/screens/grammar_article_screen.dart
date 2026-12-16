@@ -14,6 +14,7 @@ import '../../../practice/presentation/widgets/practice_history_section.dart';
 import '../../../practice/presentation/widgets/vocabulary_lesson_tests.dart';
 import '../../data/datasources/grammar_practice_remote_datasource.dart';
 import '../../domain/entities/grammar_topic.dart';
+import '../widgets/lesson_grammar_markdown.dart';
 import 'grammar_exercise_screen.dart';
 
 /// Article model for grammar lessons.
@@ -746,16 +747,18 @@ When presenting opinions, theories, or general consensus without attributing to 
             if (widget.topic?.type == 'vocabulary')
               VocabularyLessonArticle(
                 markdown: _selectedArticle.markdownContent,
+                lessonId: widget.topic?.id,
                 cefrLevel: _selectedArticle.cefrLevel,
                 theme: markdownTheme,
                 enableWordLookup: _enableWordLookup,
                 onTapLink: _showArticleLink,
               )
             else
-              DSRichMarkdown(
+              LessonGrammarMarkdown(
                 _selectedArticle.markdownContent,
+                lessonId: widget.topic?.id,
                 themeData: markdownTheme,
-                enableInteractiveWordLookup: _enableWordLookup,
+                enableWordLookup: _enableWordLookup,
                 showLineNumbers: true,
                 onTapLink: _showArticleLink,
               ),
