@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:audioplayers/audioplayers.dart';
+import '../../../core/audio/pronunciation_player.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
@@ -43,7 +44,7 @@ class DSWordDropdownCard extends StatefulWidget {
 }
 
 class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final PronunciationPlayer _audioPlayer = PronunciationPlayer();
   bool _isPlayingAudio = false;
   bool _isSyncing = false;
   late bool _isSaved;
@@ -83,13 +84,14 @@ class _DSWordDropdownCardState extends State<DSWordDropdownCard> {
       final clean = WordLookupDictionaryService.cleanToken(
         widget.info!.cleanWord,
       );
-      final url =
-          widget.info!.audioUrl ??
-          'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(clean)}&type=1';
-      await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(clean, audioUrl: widget.info!.audioUrl);
     } catch (e) {
       debugPrint('Audio playback error: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Pronunciation audio is unavailable.')),
+        );
+      }
     }
   }
 

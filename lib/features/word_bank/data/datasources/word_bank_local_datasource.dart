@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -14,32 +15,90 @@ class WordBankLocalDataSource {
   String get _databaseName =>
       'word_bank_${base64Url.encode(utf8.encode(accountId))}.db';
   static const _tableName = 'word_bank_items';
-  static final Map<String, Database> _databases = {};
+  static final Map<String, Future<Database>> _databases = {};
+  static int _generation = 0;
+  final int _cacheGeneration = _generation;
+  static int get generation => _generation;
 
   Future<Database> get _db async {
-    return _databases[_databaseName] ??= await openDatabase(
+    if (_cacheGeneration != _generation) {
+      throw StateError('The word bank cache has been cleared.');
+    }
+    final opening = _databases.putIfAbsent(
       _databaseName,
-      version: 1,
-      onCreate: (db, version) async {
-        await db.execute('''
+      () => openDatabase(
+        _databaseName,
+        version: 1,
+        onCreate: (db, version) async {
+          await db.execute('''
           CREATE TABLE $_tableName (
             id TEXT PRIMARY KEY,
             normalized_word TEXT NOT NULL,
             payload TEXT NOT NULL
           )
         ''');
-        await db.execute(
-          'CREATE INDEX word_bank_normalized_word_idx '
-          'ON $_tableName(normalized_word)',
-        );
-        await db.execute('''
+          await db.execute(
+            'CREATE INDEX word_bank_normalized_word_idx '
+            'ON $_tableName(normalized_word)',
+          );
+          await db.execute('''
           CREATE TABLE word_bank_cache_meta (
             cache_key TEXT PRIMARY KEY,
             fetched_at INTEGER NOT NULL
           )
         ''');
-      },
+        },
+      ),
     );
+    try {
+      final db = await opening;
+      if (_cacheGeneration != _generation) {
+        throw StateError('The word bank cache has been cleared.');
+      }
+      return db;
+    } catch (_) {
+      if (identical(_databases[_databaseName], opening)) {
+        _databases.remove(_databaseName);
+      }
+      rethrow;
+    }
+  }
+
+  /// Removes downloaded personal word banks, including caches from older sessions.
+  static Future<void> clearCaches() async {
+    _generation++;
+    final openDatabases = Map.of(_databases);
+    _databases.clear();
+    final databaseNames = openDatabases.keys.toSet();
+    for (final opening in openDatabases.values) {
+      try {
+        await (await opening).close();
+      } catch (_) {
+        // Try deleting the database file even if opening or closing failed.
+      }
+    }
+
+    Object? cleanupError;
+    try {
+      final directory = Directory(await getDatabasesPath());
+      if (await directory.exists()) {
+        final pattern = RegExp(r'^word_bank_[A-Za-z0-9_-]+={0,2}\.db$');
+        await for (final file in directory.list(followLinks: false)) {
+          final name = file.uri.pathSegments.last;
+          if (file is File && pattern.hasMatch(name)) databaseNames.add(name);
+        }
+      }
+    } catch (error) {
+      cleanupError = error;
+    }
+    for (final name in databaseNames) {
+      try {
+        await deleteDatabase(name);
+      } catch (error) {
+        cleanupError ??= error;
+      }
+    }
+    if (cleanupError != null) throw cleanupError;
   }
 
   Future<List<FlashcardItemModel>> getItems() async {

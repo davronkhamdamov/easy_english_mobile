@@ -36,8 +36,8 @@ class AuthRepositoryImpl implements AuthRepository {
       _authRemoteDataSource.signInForAppReview(email, password);
 
   @override
-  Future<UserEntity?> getAppReviewUser() =>
-      _authRemoteDataSource.getAppReviewUser();
+  Future<UserEntity?> fetchCurrentUser() =>
+      _authRemoteDataSource.fetchCurrentUser();
 
   Future<AuthSession?> _exchangeFirebaseSession(
     Future<UserCredential?> signIn,

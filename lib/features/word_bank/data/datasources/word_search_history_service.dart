@@ -57,6 +57,9 @@ class WordSearchHistoryService {
 
   static const String _storageKey = 'easy_english_vocab_search_history';
   final List<WordSearchHistoryItem> _memoryCache = [];
+  int _generation = 0;
+
+  int get generation => _generation;
 
   List<WordSearchHistoryItem> get currentHistory =>
       List.unmodifiable(_memoryCache);
@@ -64,8 +67,10 @@ class WordSearchHistoryService {
   /// Loads search history from storage into memory cache.
   Future<List<WordSearchHistoryItem>> loadHistory() async {
     if (!enablePersistence) return List.unmodifiable(_memoryCache);
+    final generation = _generation;
     try {
       final jsonStr = await storage.read(key: _storageKey);
+      if (generation != _generation) return currentHistory;
       if (jsonStr != null && jsonStr.isNotEmpty) {
         final decoded = jsonDecode(jsonStr);
         if (decoded is List) {
@@ -125,8 +130,14 @@ class WordSearchHistoryService {
 
   /// Clears all search history.
   Future<void> clearHistory() async {
+    _generation++;
     _memoryCache.clear();
-    await _persist();
+    if (!enablePersistence) return;
+    try {
+      await storage.delete(key: _storageKey);
+    } catch (_) {
+      // The in-memory history is cleared even if storage is unavailable.
+    }
   }
 
   Future<void> _persist() async {

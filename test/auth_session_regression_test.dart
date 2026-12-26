@@ -13,6 +13,10 @@ import 'package:easy_english/features/auth/domain/entities/auth_session.dart';
 import 'package:easy_english/features/auth/domain/entities/user_entity.dart';
 import 'package:easy_english/features/auth/domain/repositories/auth_repository.dart';
 import 'package:easy_english/features/auth/presentation/screens/login_screen.dart';
+import 'package:easy_english/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:easy_english/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:easy_english/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:easy_english/features/profile/presentation/screens/profile_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 // ignore: depend_on_referenced_packages
@@ -69,11 +73,14 @@ class _DeletionRemote implements AuthRemoteDataSource {
       throw UnimplementedError();
 
   @override
-  Future<UserModel?> getAppReviewUser() async => null;
+  Future<UserModel?> fetchCurrentUser() async => null;
 }
 
 class _SessionRepository implements AuthRepository {
   UserEntity? user;
+  UserEntity? savedUser;
+  int signOutCalls = 0;
+  Future<void> Function()? delete;
   _SessionRepository(this.user);
 
   @override
@@ -90,13 +97,77 @@ class _SessionRepository implements AuthRepository {
       throw UnimplementedError();
 
   @override
-  Future<UserEntity?> getAppReviewUser() async => user;
+  Future<UserEntity?> fetchCurrentUser() async => savedUser ?? user;
 
   @override
-  Future<void> signOut() async => user = null;
+  Future<void> signOut() async {
+    signOutCalls++;
+    user = null;
+  }
 
   @override
-  Future<void> deleteAccount() async {}
+  Future<void> deleteAccount() async => await delete?.call();
+}
+
+class _ProfileApi extends ApiClient {
+  String fullName = 'Saved Name';
+  int status = 503;
+  String? avatarUrl;
+  final edits = <Map<String, dynamic>>[];
+
+  http.Response get _profile => http.Response(
+    jsonEncode({
+      'id': 'profile-user',
+      'full_name': fullName,
+      'bio': 'Current bio',
+      'avatar_url': ?avatarUrl,
+    }),
+    200,
+  );
+
+  @override
+  Future<http.Response> patch(String path, Map<String, dynamic> body) async {
+    expect(path, '/api/v1/user/profile');
+    edits.add(body);
+    if (status != 200) return http.Response('{}', status);
+    if (body['full_name'] case final String name) fullName = name;
+    if (body.containsKey('avatar_image')) {
+      avatarUrl = 'https://example.test/api/v1/user/avatars/avatar';
+    }
+    return _profile;
+  }
+}
+
+Future<AuthService> _restoreProfileSession() async {
+  const providerUser = UserEntity(
+    id: 'firebase-user',
+    email: 'learner@example.com',
+    fullName: 'Google Name',
+    role: 'student',
+  );
+  final sessions = _SessionRepository(providerUser)
+    ..savedUser = const UserEntity(
+      id: 'profile-user',
+      email: 'learner@example.com',
+      fullName: 'Saved Name',
+      role: 'student',
+    );
+  final service = AuthService(repository: sessions);
+  addTearDown(() async {
+    await service.signOut();
+    AuthService(repository: AuthRepositoryImpl());
+  });
+  final expiry = DateTime.now().add(const Duration(hours: 1));
+  final payload = base64Url.encode(
+    utf8.encode(jsonEncode({'exp': expiry.millisecondsSinceEpoch ~/ 1000})),
+  );
+  await ApiClient().saveTokens(
+    accessToken: 'header.$payload.signature',
+    refreshToken: 'refresh',
+    userId: 'profile-user',
+  );
+  expect(await service.checkAuth(), isTrue);
+  return service;
 }
 
 void main() {
@@ -104,6 +175,112 @@ void main() {
 
   setUp(() {
     FlutterSecureStorage.setMockInitialValues({});
+  });
+
+  testWidgets('profile restores and edits the saved name, with retry', (
+    tester,
+  ) async {
+    final service = await _restoreProfileSession();
+    final api = _ProfileApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ProfileScreen(
+          repository: ProfileRepositoryImpl(
+            remoteDatasource: ProfileRemoteDatasource(client: api),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Saved Name'), findsOneWidget);
+    expect(find.text('Google Name'), findsNothing);
+    await tester.tap(find.byTooltip('Edit profile'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditProfileScreen), findsOneWidget);
+    expect(find.byType(AlertDialog), findsNothing);
+
+    final name = find.byType(TextField);
+    await tester.enterText(name, '  ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your full name.'), findsOneWidget);
+    expect(api.edits, isEmpty);
+
+    await tester.enterText(name, '  New Name  ');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Could not save your profile. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('  New Name  '), findsOneWidget);
+    expect(service.currentUser?.fullName, 'Saved Name');
+
+    api.status = 200;
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(api.edits, [
+      {'full_name': 'New Name'},
+      {'full_name': 'New Name'},
+    ]);
+    expect(find.text('New Name'), findsOneWidget);
+    expect(find.text('Profile saved.'), findsOneWidget);
+    expect(service.currentUser?.fullName, 'New Name');
+  });
+
+  testWidgets('profile editor previews and saves only the changed avatar', (
+    tester,
+  ) async {
+    final service = await _restoreProfileSession();
+    final api = _ProfileApi()..status = 200;
+    const image =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJ'
+        'AAAADUlEQVR4nGMwSpryHwAEGgIoB92dGAAAAABJRU5ErkJggg==';
+    final repository = ProfileRepositoryImpl(
+      remoteDatasource: ProfileRemoteDatasource(client: api),
+    );
+    int picks = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push<bool>(
+                MaterialPageRoute(
+                  builder: (_) => EditProfileScreen(
+                    user: service.currentUser!,
+                    repository: repository,
+                    pickAvatar: () async =>
+                        ++picks == 1 ? null : base64Decode(image),
+                  ),
+                ),
+              ),
+              child: const Text('Open editor'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open editor'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Change photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+    expect(api.edits, isEmpty);
+
+    await tester.tap(find.text('Change photo'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsOneWidget);
+    expect(api.edits, isEmpty);
+
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EditProfileScreen), findsNothing);
+    expect(api.edits, [
+      {'avatar_image': image},
+    ]);
+    expect(service.currentUser?.fullName, 'Saved Name');
+    expect(service.currentUser?.avatarUrl, api.avatarUrl);
   });
 
   test(
@@ -313,7 +490,7 @@ void main() {
     },
   );
 
-  test('sign-in keeps a cached push token in device registration', () async {
+  test('push registration and cleanup follow the session', () async {
     setupFirebaseCoreMocks();
     await Firebase.initializeApp();
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -395,5 +572,64 @@ void main() {
       'device_token': 'cached-push-token',
       'platform': 'android',
     });
+
+    final repository = _SessionRepository(null);
+    final service = AuthService(repository: repository);
+    addTearDown(() => AuthService(repository: AuthRepositoryImpl()));
+    final api = ApiClient();
+    await api.saveTokens(
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      userId: 'account',
+    );
+    service.authStatus.value = AuthStatus.authenticated;
+    requests.clear();
+    await http.runWithClient(
+      () => service.signOut(),
+      () => MockClient((request) async {
+        requests.add(request);
+        return http.Response('', 401);
+      }),
+    );
+    expect(requests.map((request) => request.url.path), [
+      '/api/v1/notifications/devices/unregister',
+      '/api/v1/auth/refresh',
+    ]);
+    expect(repository.signOutCalls, 1);
+    expect(service.authStatus.value, AuthStatus.unauthenticated);
+    expect(await api.getAccessToken(), isNull);
+
+    await api.saveTokens(
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      userId: 'account',
+    );
+    await http.runWithClient(
+      () => pushService.setAccount('account'),
+      () => MockClient((_) async => http.Response('{}', 200)),
+    );
+    expect(pushService.fcmToken, 'cached-push-token');
+    repository.delete = AuthRemoteDataSourceImpl().deleteAccount;
+    service.authStatus.value = AuthStatus.authenticated;
+    requests.clear();
+    await http.runWithClient(
+      () => service.deleteAccount(),
+      () => MockClient((request) async {
+        requests.add(request);
+        if (request.url.path == '/api/v1/user/account') {
+          // Background requests may fail as soon as the account is disabled.
+          ApiClient.onAuthExpiredCallback?.call(message: 'Session expired');
+          return http.Response('', 200);
+        }
+        return http.Response('', 401);
+      }),
+    );
+    expect(requests.map((request) => request.url.path), [
+      '/api/v1/user/account',
+    ]);
+    expect(repository.signOutCalls, 2);
+    expect(service.authStatus.value, AuthStatus.unauthenticated);
+    expect(await api.getAccessToken(), isNull);
+    expect(pushService.fcmToken, isNull);
   });
 }

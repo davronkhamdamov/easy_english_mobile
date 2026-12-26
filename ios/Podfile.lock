@@ -25,14 +25,14 @@ PODS:
   - Firebase/Messaging (12.19.3):
     - Firebase/CoreOnly
     - FirebaseMessaging (~> 12.19.0)
-  - firebase_auth (7.1.0):
+  - firebase_auth (7.2.0):
     - Firebase/Auth (= 12.19.3)
     - firebase_core
     - Flutter
-  - firebase_core (5.2.0):
+  - firebase_core (5.3.0):
     - Firebase/CoreOnly (= 12.19.3)
     - Flutter
-  - firebase_messaging (17.1.0):
+  - firebase_messaging (17.2.0):
     - Firebase/Messaging (= 12.19.3)
     - firebase_core
     - Flutter
@@ -120,6 +120,8 @@ PODS:
   - GTMSessionFetcher/Core (5.3.1)
   - GTMSessionFetcher/Full (5.3.1):
     - GTMSessionFetcher/Core
+  - image_picker_ios (0.0.1):
+    - Flutter
   - nanopb (3.30910.0):
     - nanopb/decode (= 3.30910.0)
     - nanopb/encode (= 3.30910.0)
@@ -154,6 +156,7 @@ DEPENDENCIES:
   - flutter_local_notifications (from `.symlinks/plugins/flutter_local_notifications/ios`)
   - flutter_secure_storage_darwin (from `.symlinks/plugins/flutter_secure_storage_darwin/darwin`)
   - google_sign_in_ios (from `.symlinks/plugins/google_sign_in_ios/darwin`)
+  - image_picker_ios (from `.symlinks/plugins/image_picker_ios/ios`)
   - record_darwin (from `.symlinks/plugins/record_darwin/darwin`)
   - speech_to_text (from `.symlinks/plugins/speech_to_text/darwin`)
   - sqflite_darwin (from `.symlinks/plugins/sqflite_darwin/darwin`)
@@ -202,6 +205,8 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/flutter_secure_storage_darwin/darwin"
   google_sign_in_ios:
     :path: ".symlinks/plugins/google_sign_in_ios/darwin"
+  image_picker_ios:
+    :path: ".symlinks/plugins/image_picker_ios/ios"
   record_darwin:
     :path: ".symlinks/plugins/record_darwin/darwin"
   speech_to_text:
@@ -220,9 +225,9 @@ SPEC CHECKSUMS:
   CwlCatchException: 7acc161b299a6de7f0a46a6ed741eae2c8b4d75a
   CwlCatchExceptionSupport: 54ccab8d8c78907b57f99717fb19d4cc3bce02dc
   Firebase: e3c5ab38229ae085490d02398d97b9f5374bbe6e
-  firebase_auth: 4ad937c83288c4881e7630880cc68b816fae3238
-  firebase_core: 3dfbdbe1869428da5f0f89dc721c4ab9998357ac
-  firebase_messaging: ce26daf5b0a5b59b3819f438a39daf858a361ed5
+  firebase_auth: 3be2eb6517170fe6d4621219bddb9c4672de259b
+  firebase_core: 29466b1eb4af615017a09f99de6c959c2bb74ba4
+  firebase_messaging: 0fe5cdae45e916750c50585382dadf86f107ba02
   FirebaseAppCheckInterop: bd4b791ffaed7ae719304af6369d243ddee5e4a0
   FirebaseAuth: 8c38236f67e5e3dd6aacf3e0c46b3eed31e9c820
   FirebaseAuthInterop: f1ad187a0052276ad49a990538accfdf36fc595d
@@ -240,6 +245,7 @@ SPEC CHECKSUMS:
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
   GTMAppAuth: d5a53b9611d30bb40d92293f72f12c3ac3a08321
   GTMSessionFetcher: a6d2b2aa203485893d4511ff64642dc811f7c09f
+  image_picker_ios: e0ece4aa2a75771a7de3fa735d26d90817041326
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   PromisesSwift: 217dea0fd5d2ad65222a109c48698add13cc1c5b

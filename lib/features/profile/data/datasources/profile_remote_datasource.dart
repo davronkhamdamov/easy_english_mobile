@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import '../../../../core/network/api_client.dart';
 import '../../domain/entities/feedback_category.dart';
 import '../models/user_profile_model.dart';
@@ -8,6 +9,22 @@ class ProfileRemoteDatasource {
 
   ProfileRemoteDatasource({ApiClient? client})
     : _client = client ?? ApiClient();
+
+  Future<UserProfileModel> editProfile({
+    String? fullName,
+    Uint8List? avatarImage,
+  }) async {
+    final response = await _client.patch('/api/v1/user/profile', {
+      'full_name': ?fullName,
+      if (avatarImage != null) 'avatar_image': base64Encode(avatarImage),
+    });
+    if (response.statusCode != 200) {
+      throw StateError('Profile edit failed (${response.statusCode}).');
+    }
+    return UserProfileModel.fromJson(
+      jsonDecode(response.body) as Map<String, dynamic>,
+    );
+  }
 
   Future<void> submitFeedback({
     required FeedbackCategory category,

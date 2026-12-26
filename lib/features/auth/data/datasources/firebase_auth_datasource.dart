@@ -70,14 +70,22 @@ class FirebaseAuthDataSourceImpl implements FirebaseAuthDataSource {
       return;
     }
 
-    final credential = await user.reauthenticateWithProvider(
-      AppleAuthProvider(),
-    );
-    final code = credential.additionalUserInfo?.authorizationCode;
-    if (code == null || code.isEmpty) {
-      throw StateError('Apple did not return an authorization code.');
+    var step = 'reauthentication';
+    try {
+      final credential = await user.reauthenticateWithProvider(
+        AppleAuthProvider(),
+      );
+      final code = credential.additionalUserInfo?.authorizationCode;
+      if (code == null || code.isEmpty) {
+        debugPrint('[Account deletion] Apple authorization code was missing.');
+        throw StateError('Apple did not return an authorization code.');
+      }
+      step = 'token revocation';
+      await _auth.revokeTokenWithAuthorizationCode(code);
+    } on FirebaseAuthException catch (error) {
+      debugPrint('[Account deletion] Apple $step failed: ${error.code}.');
+      rethrow;
     }
-    await _auth.revokeTokenWithAuthorizationCode(code);
   }
 
   @override

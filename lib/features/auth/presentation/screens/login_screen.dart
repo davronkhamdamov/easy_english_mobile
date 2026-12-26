@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../../../design_system/design_system.dart';
+import '../../../word_bank/presentation/screens/guest_flashcards_screen.dart';
 import '../../data/auth_service.dart';
 import '../widgets/login_welcome_artwork.dart';
 import 'app_review_sign_in_screen.dart';
@@ -184,6 +185,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _openGuestFlashcards() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => const GuestFlashcardsScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -257,6 +264,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: _LoginActions(
                     showApple: showApple,
                     signingInWithApple: _signingInWithApple,
+                    onGuestPressed: _openGuestFlashcards,
                     onGooglePressed: () => _signIn(withApple: false),
                     onApplePressed: () => _signIn(withApple: true),
                     onAppReviewPressed: showAppReview
@@ -359,6 +367,7 @@ class _LoginSlideCopy extends StatelessWidget {
 class _LoginActions extends StatelessWidget {
   final bool showApple;
   final bool? signingInWithApple;
+  final VoidCallback onGuestPressed;
   final VoidCallback onGooglePressed;
   final VoidCallback onApplePressed;
   final VoidCallback? onAppReviewPressed;
@@ -366,6 +375,7 @@ class _LoginActions extends StatelessWidget {
   const _LoginActions({
     required this.showApple,
     required this.signingInWithApple,
+    required this.onGuestPressed,
     required this.onGooglePressed,
     required this.onApplePressed,
     required this.onAppReviewPressed,
@@ -396,6 +406,12 @@ class _LoginActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        FilledButton(
+          onPressed: isSigningIn ? null : onGuestPressed,
+          style: buttonStyle,
+          child: const Text('Try flashcards', textAlign: TextAlign.center),
+        ),
+        AppSpacing.gapVerticalSm,
         OutlinedButton.icon(
           onPressed: isSigningIn ? null : onGooglePressed,
           style: buttonStyle.merge(

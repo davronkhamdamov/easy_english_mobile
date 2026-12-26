@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -48,7 +48,7 @@ class WordDefinitionScreen extends StatefulWidget {
 class _WordDefinitionScreenState extends State<WordDefinitionScreen> {
   late final WordDefinitionService _service;
   late final WordBankRepository _repository;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final PronunciationPlayer _audioPlayer = PronunciationPlayer();
 
   WordDefinitionEntry? _entry;
   bool _isLoading = true;

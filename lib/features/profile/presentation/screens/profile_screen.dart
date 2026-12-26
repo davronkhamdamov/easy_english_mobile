@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../auth/data/auth_service.dart';
+import '../../../auth/domain/entities/user_entity.dart';
 import '../../../../design_system/design_system.dart';
 import '../../data/repositories/profile_repository_impl.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../widgets/color_palette_selector_sheet.dart';
 import '../widgets/chatgpt_link_dialog.dart';
+import 'edit_profile_screen.dart';
 import 'feedback_screen.dart';
 
 /// Full-featured Profile Screen styled with the global monochrome design system.
@@ -22,6 +24,23 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   final AuthService _authService = AuthService();
   bool _deletingAccount = false;
+
+  Future<void> _editProfile(UserEntity user) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EditProfileScreen(
+          user: user,
+          repository: widget.repository ?? ProfileRepositoryImpl(),
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return;
+    DSSnackbar.show(
+      context,
+      message: 'Profile saved.',
+      variant: DSSnackbarVariant.success,
+    );
+  }
 
   Future<void> _openFeedback() async {
     final sent = await Navigator.of(context).push<bool>(
@@ -229,10 +248,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (confirmed != true || !mounted) return;
       await _authService.deleteAccount();
-      if (mounted) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
-    } catch (_) {
+    } catch (error) {
+      debugPrint('[Account deletion] Failed: ${error.runtimeType}.');
       if (mounted) {
         DSSnackbar.show(
           context,
@@ -240,8 +257,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           variant: DSSnackbarVariant.danger,
         );
       }
+      return;
     } finally {
       if (mounted) setState(() => _deletingAccount = false);
+    }
+    if (mounted) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
     }
   }
 
@@ -362,17 +383,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final googleUser = _authService.currentUser;
-    final displayName = googleUser?.displayName.trim().isNotEmpty == true
-        ? googleUser!.displayName
-        : 'Your profile';
-    final email = googleUser?.email ?? '';
-    final photoUrl = googleUser?.photoURL;
-
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final cardColor = theme.colorScheme.surface;
-    final textColor = theme.colorScheme.onSurface;
     final subtextColor = theme.colorScheme.onSurfaceVariant;
 
     return Scaffold(
@@ -394,63 +406,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. User Header Profile Card (Direct from Google Account)
-            Container(
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withValues(alpha: 0.3),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.pitchBlack.withValues(
-                      alpha: isDark ? 0.2 : 0.04,
-                    ),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  // Google Avatar Photo
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    backgroundImage: photoUrl != null && photoUrl.isNotEmpty
-                        ? NetworkImage(photoUrl)
-                        : null,
-                    child: photoUrl == null || photoUrl.isEmpty
-                        ? Icon(Icons.person, size: 38, color: textColor)
-                        : null,
-                  ),
-                  const SizedBox(width: 16),
-
-                  // Name and Email from Google Account
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          displayName,
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: textColor,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          email,
-                          style: TextStyle(fontSize: 14, color: subtextColor),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            ValueListenableBuilder<UserEntity?>(
+              valueListenable: _authService.userChanges,
+              builder: (context, user, _) => _buildProfileHeader(theme, user),
             ),
             const SizedBox(height: 24),
 
@@ -615,6 +573,80 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 32),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildProfileHeader(ThemeData theme, UserEntity? user) {
+    final displayName = user?.displayName.trim() ?? '';
+    final photoUrl = user?.photoURL;
+    final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.colorScheme.outline.withValues(alpha: 0.3),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.pitchBlack.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.2 : 0.04,
+            ),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            backgroundImage: hasPhoto ? NetworkImage(photoUrl) : null,
+            child: hasPhoto
+                ? null
+                : Icon(
+                    Icons.person,
+                    size: 38,
+                    color: theme.colorScheme.onSurface,
+                  ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName.isEmpty ? 'Your profile' : displayName,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: theme.colorScheme.onSurface,
+                  ),
+                ),
+                if (user != null && user.email.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    user.email,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (user != null)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              tooltip: 'Edit profile',
+              onPressed: () => _editProfile(user),
+            ),
+        ],
       ),
     );
   }

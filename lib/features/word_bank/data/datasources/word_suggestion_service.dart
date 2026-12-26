@@ -47,9 +47,11 @@ class WordSuggestionService {
 
   /// In-memory cache for recent API queries to avoid redundant network roundtrips.
   final Map<String, List<WordSuggestion>> _cache = {};
+  int _cacheGeneration = 0;
 
   /// Clears in-memory query cache (useful in tests or when refreshing).
   void clearCache() {
+    _cacheGeneration++;
     _cache.clear();
   }
 
@@ -57,6 +59,7 @@ class WordSuggestionService {
   /// Queries Datamuse words API with wildcard & rich metadata (definitions + part of speech),
   /// with fallbacks to Datamuse sug and Wiktionary OpenSearch.
   Future<List<WordSuggestion>> getSuggestions(String query) async {
+    final generation = _cacheGeneration;
     final clean = query.trim().toLowerCase();
     if (clean.isEmpty) return const [];
 
@@ -86,7 +89,7 @@ class WordSuggestionService {
             if (results.length >= 8) break;
           }
           if (results.isNotEmpty) {
-            _cache[clean] = results;
+            if (generation == _cacheGeneration) _cache[clean] = results;
             return results;
           }
         }
@@ -121,7 +124,7 @@ class WordSuggestionService {
             if (results.length >= 8) break;
           }
           if (results.isNotEmpty) {
-            _cache[clean] = results;
+            if (generation == _cacheGeneration) _cache[clean] = results;
             return results;
           }
         }
@@ -156,7 +159,7 @@ class WordSuggestionService {
               if (results.length >= 8) break;
             }
             if (results.isNotEmpty) {
-              _cache[clean] = results;
+              if (generation == _cacheGeneration) _cache[clean] = results;
               return results;
             }
           }

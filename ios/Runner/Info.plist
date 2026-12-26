@@ -47,6 +47,8 @@
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>This app requires microphone access to record audio for IELTS speaking practice and AI band score evaluation.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo for your Easy English profile.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>This app requires speech recognition to transcribe your spoken answers for IELTS practice.</string>
 	<key>UIApplicationSceneManifest</key>

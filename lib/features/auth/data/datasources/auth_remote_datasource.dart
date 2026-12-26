@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+
 import '../../../../core/network/api_client.dart';
 import '../models/auth_session_model.dart';
 import '../models/user_model.dart';
@@ -6,7 +8,7 @@ import '../models/user_model.dart';
 abstract class AuthRemoteDataSource {
   Future<AuthSessionModel> exchangeFirebaseToken(String idToken);
   Future<AuthSessionModel> signInForAppReview(String email, String password);
-  Future<UserModel?> getAppReviewUser();
+  Future<UserModel?> fetchCurrentUser();
   Future<void> deleteAccount();
 }
 
@@ -20,6 +22,9 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   Future<void> deleteAccount() async {
     final response = await _apiClient.delete('/api/v1/user/account');
     if (response.statusCode != 200 && response.statusCode != 204) {
+      debugPrint(
+        '[Account deletion] Server returned HTTP ${response.statusCode}.',
+      );
       throw Exception('Unable to delete account. Please try again.');
     }
   }
@@ -55,7 +60,7 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<UserModel?> getAppReviewUser() async {
+  Future<UserModel?> fetchCurrentUser() async {
     final response = await _apiClient.get('/api/v1/users/me');
     if (response.statusCode != 200) return null;
     return UserModel.fromJson(

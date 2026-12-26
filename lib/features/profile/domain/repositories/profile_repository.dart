@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../data/models/user_profile_model.dart';
 import '../entities/feedback_category.dart';
 
@@ -13,6 +15,10 @@ abstract class ProfileRepository {
     String? fullName,
     String? bio,
     String? avatarUrl,
+  });
+  Future<UserProfileModel> editProfile({
+    String? fullName,
+    Uint8List? avatarImage,
   });
   Future<void> submitFeedback({
     required FeedbackCategory category,

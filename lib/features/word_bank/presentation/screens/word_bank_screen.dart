@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -23,7 +23,7 @@ class WordBankScreen extends StatefulWidget {
 
 class _WordBankScreenState extends State<WordBankScreen> {
   late final WordBankProvider _provider;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final PronunciationPlayer _audioPlayer = PronunciationPlayer();
   final Set<String> _selectedIds = {};
   bool _isSelecting = false;
 
@@ -97,10 +97,7 @@ class _WordBankScreenState extends State<WordBankScreen> {
   Future<void> _playTts(String word) async {
     try {
       final cleanText = word.replaceAll(RegExp(r'[^\w\s\-]'), '');
-      final url =
-          'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(cleanText)}&type=1';
-      await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(cleanText);
     } catch (e) {
       debugPrint('TTS Error: $e');
     }

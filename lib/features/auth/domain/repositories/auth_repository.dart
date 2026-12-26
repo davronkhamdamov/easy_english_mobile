@@ -5,7 +5,7 @@ abstract class AuthRepository {
   Future<AuthSession?> signInWithGoogle();
   Future<AuthSession?> signInWithApple();
   Future<AuthSession> signInForAppReview(String email, String password);
-  Future<UserEntity?> getAppReviewUser();
+  Future<UserEntity?> fetchCurrentUser();
   Future<void> signOut();
   Future<void> deleteAccount();
   UserEntity? getCurrentUser();

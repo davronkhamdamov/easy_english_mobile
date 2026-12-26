@@ -154,6 +154,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
     _debounceTimer?.cancel();
     final cleanWord = query.trim();
     if (cleanWord.isEmpty) return;
+    final historyGeneration = _historyService.generation;
 
     setState(() {
       _loadingWord = cleanWord.toLowerCase();
@@ -161,6 +162,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
 
     try {
       final entry = await _definitionService.getDefinition(cleanWord);
+      if (!mounted || historyGeneration != _historyService.generation) return;
       final hasRealSense =
           entry.senses.isNotEmpty &&
           !entry.senses.any(
@@ -178,7 +180,7 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
         );
         final updatedHistory = await _historyService.loadHistory();
 
-        if (mounted) {
+        if (mounted && historyGeneration == _historyService.generation) {
           setState(() {
             _loadingWord = null;
             _searchHistory = updatedHistory;
@@ -224,13 +226,17 @@ class _VocabularyScreenState extends State<VocabularyScreen> {
 
   Future<void> _clearHistory() async {
     await _historyService.clearHistory();
-    setState(() => _searchHistory = []);
+    if (!mounted) return;
+    setState(() {
+      _searchHistory = [];
+      _loadingWord = null;
+    });
   }
 
   Future<void> _removeHistoryItem(String word) async {
     await _historyService.removeItem(word);
     final updated = await _historyService.loadHistory();
-    setState(() => _searchHistory = updated);
+    if (mounted) setState(() => _searchHistory = updated);
   }
 
   @override

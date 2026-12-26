@@ -22,9 +22,16 @@ class WordDefinitionService {
   http.Client get _client => _httpClient ?? http.Client();
 
   final Map<String, WordDefinitionEntry> _cache = {};
+  int _cacheGeneration = 0;
+
+  void clearCache() {
+    _cacheGeneration++;
+    _cache.clear();
+  }
 
   /// Retrieves full definition entry for a word.
   Future<WordDefinitionEntry> getDefinition(String rawWord) async {
+    final generation = _cacheGeneration;
     final clean = WordLookupDictionaryService.cleanToken(rawWord);
     if (clean.isEmpty) {
       return _buildEmptyEntry(rawWord);
@@ -43,7 +50,7 @@ class WordDefinitionService {
       if (dynamicEntry != null) {
         final isSaved = WordLookupDictionaryService().isWordSaved(clean);
         final resolved = dynamicEntry.copyWith(isSaved: isSaved);
-        _cache[clean] = resolved;
+        if (generation == _cacheGeneration) _cache[clean] = resolved;
         return resolved;
       }
     } catch (e) {
@@ -54,7 +61,7 @@ class WordDefinitionService {
 
     // 3. Fallback structured entry when the external provider has no entry.
     final fallback = _buildFallbackEntry(clean, rawWord);
-    _cache[clean] = fallback;
+    if (generation == _cacheGeneration) _cache[clean] = fallback;
     return fallback;
   }
 

@@ -101,6 +101,9 @@ class ApiClient {
   }
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  // Requests and refreshes must only affect the session that started them.
+  static int _sessionGeneration = 0;
+  static int _sessionWrites = 0;
 
   Future<String?> getAccessToken() async =>
       await _storage.read(key: 'access_token');
@@ -117,28 +120,42 @@ class ApiClient {
     String? userId,
     bool appReviewSession = false,
   }) async {
-    await _storage.write(key: 'access_token', value: accessToken);
-    if (refreshToken != null && refreshToken.isNotEmpty) {
-      await _storage.write(key: 'refresh_token', value: refreshToken);
-    }
-    if (userId != null && userId.isNotEmpty) {
-      await _storage.write(key: 'user_id', value: userId);
-    }
-    if (appReviewSession) {
-      await _storage.write(key: 'app_review_session', value: 'true');
-    } else {
-      await _storage.delete(key: 'app_review_session');
+    _sessionGeneration++;
+    _refreshInFlight = null;
+    _sessionWrites++;
+    try {
+      await _storage.write(key: 'access_token', value: accessToken);
+      if (refreshToken != null && refreshToken.isNotEmpty) {
+        await _storage.write(key: 'refresh_token', value: refreshToken);
+      }
+      if (userId != null && userId.isNotEmpty) {
+        await _storage.write(key: 'user_id', value: userId);
+      }
+      if (appReviewSession) {
+        await _storage.write(key: 'app_review_session', value: 'true');
+      } else {
+        await _storage.delete(key: 'app_review_session');
+      }
+    } finally {
+      _sessionWrites--;
     }
   }
 
   Future<void> clearTokens() async {
-    for (final key in [
-      'access_token',
-      'refresh_token',
-      'user_id',
-      'app_review_session',
-    ]) {
-      await _storage.delete(key: key);
+    _sessionGeneration++;
+    _refreshInFlight = null;
+    _sessionWrites++;
+    try {
+      for (final key in [
+        'access_token',
+        'refresh_token',
+        'user_id',
+        'app_review_session',
+      ]) {
+        await _storage.delete(key: key);
+      }
+    } finally {
+      _sessionWrites--;
     }
   }
 
@@ -181,6 +198,7 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? idempotencyKey,
   }) async {
+    final sessionGeneration = _sessionGeneration;
     Future<http.Response> send() async {
       final request = http.Request(method, Uri.parse(_buildUrl(baseUrl, path)));
       request.headers.addAll(await _headers(path));
@@ -205,7 +223,7 @@ class ApiClient {
       }
     }
 
-    return _handleResponse(await send(), send);
+    return _handleResponse(await send(), send, sessionGeneration);
   }
 
   static String newIdempotencyKey() {
@@ -219,6 +237,9 @@ class ApiClient {
 
   Future<http.Response> put(String path, Map<String, dynamic> body) =>
       _request('PUT', path, body: body);
+
+  Future<http.Response> patch(String path, Map<String, dynamic> body) =>
+      _request('PATCH', path, body: body);
 
   Future<http.Response> delete(String path) => _request('DELETE', path);
 
@@ -244,6 +265,7 @@ class ApiClient {
     String? filePath,
     String fileField = 'file',
   }) async {
+    final sessionGeneration = _sessionGeneration;
     final requestKey = newIdempotencyKey();
     Future<http.Response> send() async {
       final request = http.MultipartRequest(
@@ -270,29 +292,40 @@ class ApiClient {
       }
     }
 
-    return _handleResponse(await send(), send);
+    return _handleResponse(await send(), send, sessionGeneration);
   }
 
   Future<http.Response> _handleResponse(
     http.Response response,
-    Future<http.Response> Function() retry, {
+    Future<http.Response> Function() retry,
+    int sessionGeneration, {
     bool allowRefresh = true,
   }) async {
     if (response.statusCode == 401) {
       for (final middleware in middlewares) {
         middleware.onUnauthorized(response);
       }
-      final refreshed = allowRefresh && await refreshToken();
-      if (refreshed) {
-        return _handleResponse(await retry(), retry, allowRefresh: false);
-      } else {
-        _notifyAuthExpired('Your session has expired. Please sign in again.');
+      if (sessionGeneration == _sessionGeneration && _sessionWrites == 0) {
+        final refreshed = allowRefresh && await refreshToken();
+        if (sessionGeneration == _sessionGeneration) {
+          if (refreshed) {
+            return _handleResponse(
+              await retry(),
+              retry,
+              sessionGeneration,
+              allowRefresh: false,
+            );
+          }
+          _notifyAuthExpired('Your session has expired. Please sign in again.');
+        }
       }
     }
 
     if (response.statusCode == 403) {
       if (_isAuthFailureResponse(response)) {
-        _notifyAuthExpired('Authentication required. Please sign in again.');
+        if (sessionGeneration == _sessionGeneration && _sessionWrites == 0) {
+          _notifyAuthExpired('Authentication required. Please sign in again.');
+        }
       } else {
         _handleForbidden(response);
       }
@@ -346,9 +379,10 @@ class ApiClient {
   }
 
   Future<bool> refreshToken() async {
+    if (_sessionWrites != 0) return false;
     final pending = _refreshInFlight;
     if (pending != null) return pending;
-    final operation = _performRefresh();
+    final operation = _performRefresh(_sessionGeneration);
     _refreshInFlight = operation;
     try {
       return await operation;
@@ -357,9 +391,13 @@ class ApiClient {
     }
   }
 
-  Future<bool> _performRefresh() async {
+  Future<bool> _performRefresh(int sessionGeneration) async {
     final refresh = await getRefreshToken();
-    if (refresh == null || refresh.isEmpty) return false;
+    if (refresh == null ||
+        refresh.isEmpty ||
+        sessionGeneration != _sessionGeneration) {
+      return false;
+    }
 
     final fullUrl = _buildUrl(baseUrl, '/api/v1/auth/refresh');
     final headers = {'Content-Type': 'application/json'};
@@ -370,17 +408,18 @@ class ApiClient {
           .post(Uri.parse(fullUrl), headers: headers, body: jsonEncode(body))
           .timeout(requestTimeout);
 
-      if (res.statusCode == 200) {
+      if (res.statusCode == 200 && sessionGeneration == _sessionGeneration) {
         final data = jsonDecode(res.body) as Map<String, dynamic>;
         final newAccessToken = (data['access_token'] ?? data['token'] ?? '')
             .toString();
         final newRefreshToken = (data['refresh_token'] ?? '').toString();
         if (newAccessToken.isNotEmpty) {
           await _storage.write(key: 'access_token', value: newAccessToken);
+          if (sessionGeneration != _sessionGeneration) return false;
           if (newRefreshToken.isNotEmpty) {
             await _storage.write(key: 'refresh_token', value: newRefreshToken);
           }
-          return true;
+          return sessionGeneration == _sessionGeneration;
         }
       }
     } catch (_) {

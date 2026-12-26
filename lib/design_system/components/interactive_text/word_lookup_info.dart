@@ -294,6 +294,7 @@ class WordLookupDictionaryService {
 
   /// Looks up real word definitions via Open-Source Free Dictionary API.
   Future<WordLookupInfo> lookupWord(String rawWord) async {
+    final epoch = _accountEpoch;
     await syncFromBackend();
     final clean = cleanToken(rawWord);
     if (clean.isEmpty) {
@@ -316,7 +317,7 @@ class WordLookupDictionaryService {
     try {
       final apiResult = await _fetchFromOpenSourceApi(clean, rawWord);
       if (apiResult != null) {
-        _liveCache[clean] = apiResult;
+        if (epoch == _accountEpoch) _liveCache[clean] = apiResult;
         return apiResult.copyWith(
           word: rawWord.trim(),
           isSaved: _savedWords.contains(clean),
@@ -338,7 +339,7 @@ class WordLookupDictionaryService {
           'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(clean)}&type=1',
       isSaved: _savedWords.contains(clean),
     );
-    _liveCache[clean] = notFound;
+    if (epoch == _accountEpoch) _liveCache[clean] = notFound;
     return notFound;
   }
 

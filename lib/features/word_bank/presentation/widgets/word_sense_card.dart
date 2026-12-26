@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -12,7 +12,7 @@ import '../../domain/entities/word_definition_entry.dart';
 class WordSenseCard extends StatefulWidget {
   final WordSense sense;
   final int index;
-  final AudioPlayer? sharedAudioPlayer;
+  final PronunciationPlayer? sharedAudioPlayer;
 
   const WordSenseCard({
     super.key,
@@ -26,10 +26,12 @@ class WordSenseCard extends StatefulWidget {
 }
 
 class _WordSenseCardState extends State<WordSenseCard> {
-  AudioPlayer? _localPlayer;
-  AudioPlayer get _audioPlayer => widget.sharedAudioPlayer ?? (_localPlayer ??= AudioPlayer());
+  PronunciationPlayer? _localPlayer;
+  PronunciationPlayer get _audioPlayer =>
+      widget.sharedAudioPlayer ?? (_localPlayer ??= PronunciationPlayer());
 
   String? _currentlyPlayingUrl;
+  int _audioRequest = 0;
 
   @override
   void dispose() {
@@ -41,15 +43,17 @@ class _WordSenseCardState extends State<WordSenseCard> {
     HapticFeedback.lightImpact();
     final url = directUrl ??
         'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(text)}&type=1';
+    final request = ++_audioRequest;
     setState(() => _currentlyPlayingUrl = url);
 
     try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(text, audioUrl: directUrl);
     } catch (e) {
       debugPrint('Audio playback error: $e');
     } finally {
-      if (mounted) setState(() => _currentlyPlayingUrl = null);
+      if (mounted && request == _audioRequest) {
+        setState(() => _currentlyPlayingUrl = null);
+      }
     }
   }
 

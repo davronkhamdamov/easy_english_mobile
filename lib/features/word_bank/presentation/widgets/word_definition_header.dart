@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -11,7 +11,7 @@ import '../../domain/entities/word_definition_entry.dart';
 /// part-of-speech indicators, and interactive UK/US phonetic pronunciations with audio.
 class WordDefinitionHeader extends StatefulWidget {
   final WordDefinitionEntry entry;
-  final AudioPlayer? sharedAudioPlayer;
+  final PronunciationPlayer? sharedAudioPlayer;
   final VoidCallback? onCopy;
 
   const WordDefinitionHeader({
@@ -26,10 +26,12 @@ class WordDefinitionHeader extends StatefulWidget {
 }
 
 class _WordDefinitionHeaderState extends State<WordDefinitionHeader> {
-  AudioPlayer? _localPlayer;
-  AudioPlayer get _audioPlayer => widget.sharedAudioPlayer ?? (_localPlayer ??= AudioPlayer());
+  PronunciationPlayer? _localPlayer;
+  PronunciationPlayer get _audioPlayer =>
+      widget.sharedAudioPlayer ?? (_localPlayer ??= PronunciationPlayer());
 
   String? _activeAudio;
+  int _audioRequest = 0;
 
   @override
   void dispose() {
@@ -63,22 +65,27 @@ class _WordDefinitionHeaderState extends State<WordDefinitionHeader> {
 
   Future<void> _playPronunciation({required bool isUk}) async {
     HapticFeedback.lightImpact();
-    final url = isUk
-        ? (widget.entry.ukAudioUrl ??
-            'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(widget.entry.word)}&type=1')
-        : (widget.entry.usAudioUrl ??
-            'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(widget.entry.word)}&type=2');
-
     final audioKey = isUk ? 'uk' : 'us';
+    final request = ++_audioRequest;
     setState(() => _activeAudio = audioKey);
 
     try {
-      await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(
+        widget.entry.word,
+        audioUrl: isUk ? widget.entry.ukAudioUrl : widget.entry.usAudioUrl,
+        isUk: isUk,
+      );
     } catch (e) {
       debugPrint('Pronunciation playback error: $e');
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Pronunciation audio is unavailable.')),
+        );
+      }
     } finally {
-      if (mounted) setState(() => _activeAudio = null);
+      if (mounted && request == _audioRequest) {
+        setState(() => _activeAudio = null);
+      }
     }
   }
 

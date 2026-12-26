@@ -77,16 +77,14 @@ class _NewDashboardHeaderWidgetState extends State<NewDashboardHeaderWidget> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<UserEntity?>(
+    valueListenable: AuthService.instance.userChanges,
+    builder: (context, user, _) => _buildHeader(context, user),
+  );
+
+  Widget _buildHeader(BuildContext context, UserEntity? user) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-
-    UserEntity? user;
-    try {
-      user = AuthService().currentUser;
-    } catch (_) {
-      user = null;
-    }
 
     final effectiveName =
         (widget.userName != null && widget.userName!.isNotEmpty)

@@ -32,9 +32,12 @@ class WordBankRemoteDataSourceImpl implements WordBankRemoteDataSource {
 
   Future<WordBankLocalDataSource?> _cache() async {
     if (_localDataSource != null) return _localDataSource;
+    final generation = WordBankLocalDataSource.generation;
     try {
       final userId = await _apiClient.getUserId();
-      if (userId != null && userId.isNotEmpty) {
+      if (userId != null &&
+          userId.isNotEmpty &&
+          generation == WordBankLocalDataSource.generation) {
         return _cacheFactory('${ApiClient.baseUrl}:$userId');
       }
     } catch (_) {}

@@ -1,6 +1,6 @@
-import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_palette.dart';
 import '../../../../core/theme/app_spacing.dart';
@@ -26,7 +26,7 @@ class WordDefinitionArticle extends StatelessWidget {
   final WordDefinitionEntry entry;
   final String selectedPosFilter;
   final ValueChanged<String> onFilterSelected;
-  final AudioPlayer audioPlayer;
+  final PronunciationPlayer audioPlayer;
   final VoidCallback onCopy;
   final bool isDark;
   final AppColorPalette palette;

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import '../../domain/entities/feedback_category.dart';
 import '../../domain/repositories/profile_repository.dart';
 import '../datasources/profile_remote_datasource.dart';
@@ -8,6 +10,15 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   ProfileRepositoryImpl({ProfileRemoteDatasource? remoteDatasource})
     : _remoteDatasource = remoteDatasource ?? ProfileRemoteDatasource();
+
+  @override
+  Future<UserProfileModel> editProfile({
+    String? fullName,
+    Uint8List? avatarImage,
+  }) => _remoteDatasource.editProfile(
+    fullName: fullName,
+    avatarImage: avatarImage,
+  );
 
   @override
   Future<void> submitFeedback({

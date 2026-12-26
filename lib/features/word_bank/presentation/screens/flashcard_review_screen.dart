@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:audioplayers/audioplayers.dart';
+import '../../../../core/audio/pronunciation_player.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/word_bank_repository_impl.dart';
 import '../../domain/entities/flashcard_item.dart';
@@ -32,7 +32,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   late SpacedRepetitionSession _session;
   late AnimationController _flipController;
   late Animation<double> _flipAnimation;
-  final AudioPlayer _audioPlayer = AudioPlayer();
+  final PronunciationPlayer _audioPlayer = PronunciationPlayer();
 
   bool _isFlipped = false;
   bool _isLoading = false;
@@ -154,10 +154,7 @@ class _FlashcardReviewScreenState extends State<FlashcardReviewScreen>
   Future<void> _playTts(String text) async {
     try {
       final cleanText = text.trim().replaceAll(RegExp(r'[^\w\s\-]'), '');
-      final url =
-          'https://dict.youdao.com/dictvoice?audio=${Uri.encodeComponent(cleanText)}&type=1';
-      await _audioPlayer.stop();
-      await _audioPlayer.play(UrlSource(url));
+      await _audioPlayer.play(cleanText);
     } catch (e) {
       debugPrint('TTS Error: $e');
     }
